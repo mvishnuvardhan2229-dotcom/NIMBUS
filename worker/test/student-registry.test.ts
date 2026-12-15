@@ -1,4 +1,7 @@
 import {
+  createStudent,
+  deactivateAllStudents,
+  deleteAllStudents,
   isValidStudentId,
   normalizeStudentEntry,
   normalizeStudentId,
@@ -60,5 +63,42 @@ describe('Permanent Student Registry Normalization & Validation', () => {
         fullName: '   ',
       }),
     ).toThrow(/INVALID_STUDENT_NAME:O210345/);
+  });
+});
+
+describe('Student Registry direct management operations', () => {
+  function makeEnv(runResult: { meta: { changes: number } }) {
+    const statements: string[] = [];
+    const db = {
+      prepare(sql: string) {
+        return {
+          bind() { return this; },
+          async run() { statements.push(sql); return runResult; },
+          async first() { return null; },
+        };
+      },
+      statements,
+    };
+    return { env: { STUDENT_REGISTRY: db } as unknown as import('../src/env').WorkerEnv, statements };
+  }
+
+  test('manual create uses insert-only SQL and never upserts', async () => {
+    const { env, statements } = makeEnv({ meta: { changes: 1 } });
+    await expect(createStudent(env, { studentId: 'o210345', fullName: 'Test Student', rollNumber: '17' }))
+      .rejects.toThrow('STUDENT_CREATE_FAILED');
+    expect(statements[0]).toContain('INSERT INTO students');
+    expect(statements[0]).not.toContain('ON CONFLICT');
+  });
+
+  test('deactivate-all changes only active records', async () => {
+    const { env, statements } = makeEnv({ meta: { changes: 4 } });
+    await expect(deactivateAllStudents(env)).resolves.toBe(4);
+    expect(statements[0]).toContain('WHERE is_active = 1');
+  });
+
+  test('delete-all targets only the students table', async () => {
+    const { env, statements } = makeEnv({ meta: { changes: 7 } });
+    await expect(deleteAllStudents(env)).resolves.toBe(7);
+    expect(statements[0]).toBe('DELETE FROM students');
   });
 });

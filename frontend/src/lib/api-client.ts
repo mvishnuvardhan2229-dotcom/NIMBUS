@@ -308,6 +308,14 @@ export class NimbusApiClient {
     return this.request(`/api/admin/students?${search.toString()}`, {}, true);
   }
 
+  createStudent(input: { readonly studentId: string; readonly fullName: string; readonly rollNumber?: string; readonly branch?: string; readonly section?: string }): Promise<{ readonly student: StudentRegistryRecord }> {
+    return this.request('/api/admin/students/manual', { method: 'POST', body: JSON.stringify(input) }, true);
+  }
+
+  bulkManageStudents(action: 'deactivate' | 'delete', confirmation: string): Promise<{ readonly action: 'deactivate' | 'delete'; readonly affectedRows: number }> {
+    return this.request('/api/admin/students/bulk', { method: 'POST', body: JSON.stringify({ action, confirmation }) }, true);
+  }
+
   updateStudentDetails(
     studentId: string,
     input: { readonly fullName: string; readonly rollNumber?: string; readonly branch?: string; readonly section?: string },

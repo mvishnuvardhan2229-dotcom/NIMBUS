@@ -529,6 +529,12 @@ export interface StudentRegistryRecord {
   readonly updatedAtMs: number;
 }
 
+export interface StudentManualCreateResponse { readonly student: StudentRegistryRecord; }
+export interface StudentBulkOperationResponse {
+  readonly action: 'deactivate' | 'delete';
+  readonly affectedRows: number;
+}
+
 export interface StudentSearchResponse {
   readonly students: readonly StudentRegistryRecord[];
   readonly total?: number;

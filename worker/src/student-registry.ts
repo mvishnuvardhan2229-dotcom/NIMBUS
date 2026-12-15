@@ -196,6 +196,34 @@ export async function searchStudents(
   return res.students;
 }
 
+export async function createStudent(
+  env: WorkerEnv,
+  entry: StudentRegistryEntry,
+): Promise<StudentRegistryRow> {
+  const normalized = normalizeStudentEntry(entry);
+  const db = database(env);
+  const now = Date.now();
+  await db.prepare(
+    'INSERT INTO students (student_id, full_name, roll_number, branch, section, is_active, created_at_ms, updated_at_ms) VALUES (?1, ?2, ?3, ?4, ?5, 1, ?6, ?6)',
+  ).bind(normalized.studentId, normalized.fullName, normalized.rollNumber ?? null,
+    normalized.branch ?? null, normalized.section ?? null, now).run();
+  const created = await getStudentById(env, normalized.studentId);
+  if (!created) throw new Error('STUDENT_CREATE_FAILED');
+  return created;
+}
+
+export async function deactivateAllStudents(env: WorkerEnv): Promise<number> {
+  const result = await database(env).prepare(
+    'UPDATE students SET is_active = 0, updated_at_ms = ?1 WHERE is_active = 1',
+  ).bind(Date.now()).run();
+  return Number(result.meta.changes ?? 0);
+}
+
+export async function deleteAllStudents(env: WorkerEnv): Promise<number> {
+  const result = await database(env).prepare('DELETE FROM students').run();
+  return Number(result.meta.changes ?? 0);
+}
+
 export async function updateStudentDetails(
   env: WorkerEnv,
   rawStudentId: string,

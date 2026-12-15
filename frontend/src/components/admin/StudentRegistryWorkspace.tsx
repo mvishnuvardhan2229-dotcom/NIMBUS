@@ -2,6 +2,8 @@ import {
   AlertTriangle,
   CheckCircle2,
   Database,
+  Plus,
+  Trash2,
   Pencil,
   RefreshCw,
   Search,
@@ -38,6 +40,12 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
   const [editingStudent, setEditingStudent] = useState<StudentRegistryRecord | null>(null);
   const [editForm, setEditForm] = useState({ fullName: '', rollNumber: '', branch: '', section: '' });
   const [savingEdit, setSavingEdit] = useState(false);
+  const [showAddStudent, setShowAddStudent] = useState(false);
+  const [newStudent, setNewStudent] = useState({ studentId: '', fullName: '', rollNumber: '', branch: '', section: '' });
+  const [savingNewStudent, setSavingNewStudent] = useState(false);
+  const [bulkAction, setBulkAction] = useState<'deactivate' | 'delete' | null>(null);
+  const [bulkConfirmation, setBulkConfirmation] = useState('');
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -151,6 +159,37 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
     } finally { setSavingEdit(false); }
   }
 
+  async function addStudent(): Promise<void> {
+    setSavingNewStudent(true); setError(''); setMessage('');
+    try {
+      const result = await client.createStudent(newStudent);
+      setShowAddStudent(false);
+      setNewStudent({ studentId: '', fullName: '', rollNumber: '', branch: '', section: '' });
+      setMessage(`Added ${result.student.studentId} to the permanent Student Registry.`);
+      await loadStudents();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not add student.');
+    } finally { setSavingNewStudent(false); }
+  }
+
+  async function runBulkAction(): Promise<void> {
+    if (!bulkAction) return;
+    const expected = bulkAction === 'delete' ? 'DELETE STUDENTS' : 'DEACTIVATE STUDENTS';
+    if (bulkConfirmation !== expected) return;
+    setBulkBusy(true); setError(''); setMessage('');
+    try {
+      const result = await client.bulkManageStudents(bulkAction, bulkConfirmation);
+      setMessage(bulkAction === 'delete'
+        ? `Permanently deleted ${result.affectedRows} student records. Import history and match archives were preserved.`
+        : `Deactivated ${result.affectedRows} active student records. They can be reactivated later.`);
+      setBulkAction(null); setBulkConfirmation('');
+      setStatusFilter('all'); setQuery(''); setBranchFilter(''); setSectionFilter('');
+      await loadStudents();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Bulk Student Registry operation failed.');
+    } finally { setBulkBusy(false); }
+  }
+
   return (
     <section className="space-y-6">
       {/* Header & KPI Strip */}
@@ -170,7 +209,10 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
           </p>
         </div>
 
-        <div className="flex gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button type="button" size="sm" variant="primary" onClick={() => { setShowAddStudent(true); setError(''); setMessage(''); }} leftIcon={<Plus className="h-4 w-4" />}>Add Student</Button>
+          <Button type="button" size="sm" variant="secondary" disabled={busy || totalCount === 0} onClick={() => { setBulkAction('deactivate'); setBulkConfirmation(''); }}>Deactivate All</Button>
+          <Button type="button" size="sm" variant="danger" disabled={busy || totalCount === 0} onClick={() => { setBulkAction('delete'); setBulkConfirmation(''); }} leftIcon={<Trash2 className="h-4 w-4" />}>Delete All</Button>
           <div className="rounded-2xl border border-slate-800 bg-[#0b1224] px-4 py-2.5 text-right">
             <p className="text-[10px] uppercase tracking-wider text-slate-400">Total Students</p>
             <p className="font-mono text-lg font-bold text-white tabular-nums">{totalCount}</p>
@@ -450,6 +492,36 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
         </div>
       </div>
 
+      {showAddStudent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-labelledby="add-student-title">
+          <div className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-700 bg-[#0b1224] p-5 shadow-2xl">
+            <div><h3 id="add-student-title" className="text-lg font-bold text-white">Add Student Manually</h3><p className="mt-1 text-xs text-slate-400">Student ID is the permanent unique identifier and cannot be changed later.</p></div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {([['studentId','Student ID'],['fullName','Full name'],['rollNumber','Class roll number'],['branch','Branch'],['section','Section']] as const).map(([field,label]) => (
+                <label key={field} className="space-y-1 text-xs text-slate-300">{label}
+                  <input required={field === 'studentId' || field === 'fullName'} value={newStudent[field]} onChange={(event) => setNewStudent((current) => ({ ...current, [field]: event.target.value }))} className="w-full rounded-xl border border-slate-700 bg-[#070c1b] px-3 py-2.5 text-sm text-white outline-none focus:border-cyan-400" />
+                </label>
+              ))}
+            </div>
+            <p className="text-[11px] text-slate-500">Student ID: 7 digits, or O/N/S/R followed by 6 digits. Roll number is stored separately.</p>
+            <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setShowAddStudent(false)}>Cancel</Button><Button type="button" loading={savingNewStudent} disabled={savingNewStudent || !newStudent.studentId.trim() || !newStudent.fullName.trim()} onClick={() => void addStudent()}>Save Student</Button></div>
+          </div>
+        </div>
+      )}
+      {bulkAction && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="alertdialog" aria-modal="true" aria-labelledby="bulk-student-title">
+          <div className="w-full max-w-lg space-y-4 rounded-2xl border border-rose-500/40 bg-[#0b1224] p-5 shadow-2xl">
+            <h3 id="bulk-student-title" className="text-lg font-bold text-white">{bulkAction === 'delete' ? 'Permanently delete all students?' : 'Deactivate all active students?'}</h3>
+            <p className="text-sm text-slate-300">{bulkAction === 'delete'
+              ? `This permanently removes all ${totalCount} student records from D1. Import history and existing match results/archives are not deleted. Students using Permanent Registry verification cannot join until their records are re-added.`
+              : 'This deactivates all currently active student records. Records remain in D1 and can be reactivated later. Existing match results and archives are unaffected.'}</p>
+            <label className="block space-y-1 text-xs text-slate-300">Type <strong className="font-mono text-white">{bulkAction === 'delete' ? 'DELETE STUDENTS' : 'DEACTIVATE STUDENTS'}</strong> to confirm
+              <input value={bulkConfirmation} onChange={(event) => setBulkConfirmation(event.target.value)} className="w-full rounded-xl border border-slate-700 bg-[#070c1b] px-3 py-2.5 text-sm text-white outline-none focus:border-rose-400" />
+            </label>
+            <div className="flex justify-end gap-2"><Button type="button" variant="ghost" disabled={bulkBusy} onClick={() => { setBulkAction(null); setBulkConfirmation(''); }}>Cancel</Button><Button type="button" variant="danger" loading={bulkBusy} disabled={bulkBusy || bulkConfirmation !== (bulkAction === 'delete' ? 'DELETE STUDENTS' : 'DEACTIVATE STUDENTS')} onClick={() => void runBulkAction()}>{bulkAction === 'delete' ? 'Permanently Delete All' : 'Deactivate All'}</Button></div>
+          </div>
+        </div>
+      )}
       {editingStudent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="edit-student-title">
           <div className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-700 bg-[#0b1224] p-5 shadow-2xl">

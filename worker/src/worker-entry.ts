@@ -14,6 +14,9 @@ import { GameRoom, GameRoomError } from './durable-objects/game-room';
 import { QuestionBank, QuestionBankError } from './durable-objects/question-bank';
 import type { WorkerEnv } from './env';
 import {
+  createStudent,
+  deactivateAllStudents,
+  deleteAllStudents,
   importStudents,
   searchStudentsWithMeta,
   setStudentActiveStatus,
@@ -565,6 +568,44 @@ async function handleHttpOrWsRoute(request: Request, env: WorkerEnv): Promise<Re
             throw err;
           }
         }
+      }
+
+      if (path === '/api/admin/students/manual' && request.method === 'POST') {
+        await requireAdmin(request, env);
+        if (!env.STUDENT_REGISTRY) return errorResponse('STUDENT_REGISTRY_NOT_CONFIGURED', 'The permanent student registry is not provisioned in this environment yet.', 503);
+        const body = await parseBoundedJsonBody(request, MAX_PUBLIC_HTTP_BODY_BYTES);
+        const parsed = AuthorizedRosterEntrySchema.safeParse(body);
+        if (!parsed.success) return errorResponse('VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid student details.', 400);
+        try {
+          const student = await createStudent(env, parsed.data);
+          return jsonResponse({ student }, 201);
+        } catch (err) {
+          const message = err instanceof Error ? err.message : '';
+          if (message.includes('UNIQUE constraint failed') || message.includes('students.student_id')) {
+            return errorResponse('STUDENT_ALREADY_EXISTS', 'This Student ID already exists. Edit the existing record instead.', 409);
+          }
+          if (message.startsWith('INVALID_STUDENT_')) return errorResponse('VALIDATION_ERROR', message, 400);
+          throw err;
+        }
+      }
+
+      if (path === '/api/admin/students/bulk' && request.method === 'POST') {
+        await requireAdmin(request, env);
+        if (!env.STUDENT_REGISTRY) return errorResponse('STUDENT_REGISTRY_NOT_CONFIGURED', 'The permanent student registry is not provisioned in this environment yet.', 503);
+        const body = await parseBoundedJsonBody(request, MAX_PUBLIC_HTTP_BODY_BYTES);
+        if (!body || typeof body !== 'object' || Array.isArray(body)) return errorResponse('VALIDATION_ERROR', 'Bulk operation details are required.', 400);
+        const input = body as Record<string, unknown>;
+        if (input.action === 'deactivate') {
+          if (input.confirmation !== 'DEACTIVATE STUDENTS') return errorResponse('CONFIRMATION_REQUIRED', 'Type DEACTIVATE STUDENTS to confirm this operation.', 400);
+          const affectedRows = await deactivateAllStudents(env);
+          return jsonResponse({ action: 'deactivate', affectedRows });
+        }
+        if (input.action === 'delete') {
+          if (input.confirmation !== 'DELETE STUDENTS') return errorResponse('CONFIRMATION_REQUIRED', 'Type DELETE STUDENTS to confirm permanent deletion.', 400);
+          const affectedRows = await deleteAllStudents(env);
+          return jsonResponse({ action: 'delete', affectedRows });
+        }
+        return errorResponse('VALIDATION_ERROR', 'Action must be deactivate or delete.', 400);
       }
 
       const studentStatusRoute = /^\/api\/admin\/students\/([^/]+)$/.exec(path);
