@@ -9,7 +9,6 @@ import {
   PauseCircle,
   Swords,
   Trophy,
-  Users,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FinishAttemptDialog } from '../components/arena/FinishAttemptDialog';
@@ -22,6 +21,7 @@ import { TugOfWarRope3D } from '../components/arena/TugOfWarRope3D';
 import { AppShell } from '../components/layout/AppShell';
 import { Button } from '../components/ui/Button';
 import { ConnectionStatus, type ConnectionHealthState } from '../components/ui/ConnectionStatus';
+import { WaitingRoomMascot } from '../components/ui/Mascots';
 import { MatchTypeBadge } from '../components/ui/StatusBadge';
 import type {
   GameMode,
@@ -1153,14 +1153,14 @@ export function StudentArenaPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-5xl">
-        <div className="mb-6 flex items-center justify-between gap-4">
+      <div className="mx-auto max-w-5xl min-w-0">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 transition-colors hover:text-cyan-200"
+            className="inline-flex min-h-10 items-center gap-2 text-xs font-extrabold text-[#544C63] transition-colors hover:text-[#1D1628]"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to overview
+            Back to Home
           </Link>
           {joined ? <ConnectionStatus state={mapConnectionHealth(realtime.status)} /> : null}
         </div>
@@ -1219,46 +1219,48 @@ export function StudentArenaPage() {
           /* ================= ACTIVE PARTICIPANT ARENA ================= */
           <div className="space-y-6">
             {/* Match Context Header */}
-            <section className="surface-panel flex flex-wrap items-center justify-between gap-4 rounded-3xl px-5 py-5 sm:px-7">
-              <div className="min-w-0">
+            <section className="tactile-card flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-white px-5 py-5 sm:px-7">
+              <div className="min-w-0 flex-1">
                 {gameType ? <MatchTypeBadge gameType={gameType} mode={gameMode} /> : null}
-                <h1 className="mt-1.5 truncate font-display text-2xl font-extrabold text-white sm:text-3xl">
+                <h1 className="mt-2 truncate font-display text-2xl font-black text-[#1D1628] sm:text-3xl">
                   {matchTitle}
                 </h1>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
-                  <span className="font-semibold text-slate-200">{displayName}</span>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-[#544C63]">
+                  <span className="font-extrabold text-[#1D1628]">{displayName}</span>
                   {joined.teamId ? (
                     <>
                       <span aria-hidden="true">·</span>
                       <span
                         className={
                           joined.teamId === 'A'
-                            ? 'font-semibold text-cyan-300'
-                            : 'font-semibold text-amber-300'
+                            ? 'font-extrabold text-[#E64946]'
+                            : 'font-extrabold text-[#2575FC]'
                         }
                       >
-                        Team {joined.teamId}
+                        Team {joined.teamId === 'A' ? 'Red (A)' : 'Blue (B)'}
                       </span>
                     </>
                   ) : null}
                   {joined.identityVerified ? (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="font-semibold text-emerald-300">Verified ID</span>
+                      <span className="font-extrabold text-[#1FA971]">ID Verified ✓</span>
                     </>
                   ) : null}
                   <span aria-hidden="true">·</span>
-                  <span className="font-mono">{joined.matchId}</span>
+                  <span className="font-mono font-bold text-[#1D1628]">{joined.matchId}</span>
                 </div>
               </div>
 
               <div className="flex items-center gap-3">
-                <div className="text-right font-mono tabular-nums">
-                  <p className="text-[11px] text-slate-400">Status</p>
-                  <p className="text-sm font-bold text-white">{formatMatchStatus(matchStatus)}</p>
+                <div className="rounded-xl border-2 border-[#1D1628] bg-[#FAF8F2] px-3 py-1.5 text-right font-mono tabular-nums">
+                  <p className="text-[10px] font-bold text-[#544C63] uppercase">Status</p>
+                  <p className="text-xs font-black text-[#1D1628]">
+                    {formatMatchStatus(matchStatus)}
+                  </p>
                 </div>
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
                   onClick={leaveArena}
                   leftIcon={<LogOut className="h-4 w-4" />}
@@ -1272,60 +1274,55 @@ export function StudentArenaPage() {
             {fatalSessionBanner ? (
               <div
                 role="alert"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-400/45 bg-rose-500/12 px-5 py-4 text-sm text-rose-100"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[#1D1628] bg-[#FDE5E4] px-5 py-4 text-sm font-bold text-[#B32624]"
               >
                 <div className="flex items-start gap-2.5">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{fatalSessionBanner}</span>
                 </div>
                 <Button size="sm" variant="secondary" onClick={leaveArena}>
-                  Return to Join Screen
+                  Back to Join Screen
                 </Button>
               </div>
             ) : realtime.status === 'reconnecting' || realtime.status === 'closed' ? (
               <div
                 role="status"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/35 bg-amber-500/10 px-5 py-3.5 text-sm text-amber-100"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[#1D1628] bg-[#FFF0D6] px-5 py-3.5 text-sm font-bold text-[#1D1628]"
               >
                 <span>
                   {realtime.status === 'reconnecting'
-                    ? 'Connection interrupted — reconnecting automatically and syncing server state…'
-                    : 'Disconnected from match server. Your progress is preserved on the server.'}
+                    ? 'Wi-Fi blinked — reconnecting you right now…'
+                    : 'Connection dropped. Sit tight — your answers are safe!'}
                 </span>
               </div>
             ) : null}
 
             {/* WAITING ROOM STATE */}
             {matchStatus === 'LOBBY' || matchStatus === 'CREATED' ? (
-              <section className="surface-panel rounded-3xl p-6 sm:p-9">
+              <section className="tactile-card-lg rounded-3xl bg-white p-6 sm:p-9">
                 <div className="mx-auto max-w-xl text-center">
-                  <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-cyan-400/30 bg-cyan-400/12 text-cyan-300">
-                    {gameType === 'TUG_OF_WAR' ? (
-                      <Swords className="h-7 w-7" />
-                    ) : (
-                      <Users className="h-7 w-7" />
-                    )}
+                  <div className="flex justify-center">
+                    <WaitingRoomMascot />
                   </div>
-                  <h2 className="mt-5 font-display text-2xl font-extrabold text-white sm:text-3xl">
-                    You&apos;re in the waiting room
+                  <h2 className="mt-5 font-display text-2xl font-black text-[#1D1628] sm:text-3xl">
+                    Hang tight, you&apos;re in!
                   </h2>
-                  <p className="mt-2.5 text-sm leading-relaxed text-slate-300">
-                    Keep this screen open. The host starts the competition manually once everyone is
-                    ready.
+                  <p className="mt-2 text-sm leading-relaxed font-medium text-[#544C63]">
+                    Keep this tab open on your phone. The host will kick off the match once the
+                    hall is ready!
                   </p>
 
-                  <div className="mt-6 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-400 tabular-nums">
-                    <span>
-                      Connected players:{' '}
-                      <strong className="text-white">{Math.max(participants.length, 1)}</strong>
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs font-bold text-[#1D1628] tabular-nums">
+                    <span className="rounded-full border-2 border-[#1D1628] bg-[#FAF8F2] px-3.5 py-1.5">
+                      Players here: <strong>{Math.max(participants.length, 1)}</strong>
                     </span>
-                    <span>
-                      Questions: <strong className="text-white">{questionCount}</strong>
+                    <span className="rounded-full border-2 border-[#1D1628] bg-[#FFF0D6] px-3.5 py-1.5">
+                      Questions: <strong>{questionCount}</strong>
                     </span>
                     {gameType === 'LIVE_QUIZ' && (
-                      <span>
+                      <span className="rounded-full border-2 border-[#1D1628] bg-[#EDE6FF] px-3.5 py-1.5">
                         Timer:{' '}
-                        <strong className="text-cyan-200">
+                        <strong>
                           {timerMode === 'WHOLE_QUIZ' ? 'Whole-Quiz' : 'Per-Question'}
                         </strong>
                       </span>
@@ -1340,41 +1337,45 @@ export function StudentArenaPage() {
                       onClick={toggleReady}
                       leftIcon={<CheckCircle2 className="h-4 w-4" />}
                     >
-                      {isReady ? 'Ready confirmed' : "I'm ready"}
+                      {isReady ? "I'm Ready! ✓" : "Tap When You're Ready"}
                     </Button>
                   </div>
                 </div>
 
                 {/* Live Lobby Roster */}
                 {participants.length > 0 && (
-                  <div className="mt-8 border-t border-slate-800/80 pt-6">
-                    <p className="mb-3 text-xs font-semibold text-slate-400">
-                      Participants in waiting room ({participants.length})
+                  <div className="mt-8 border-t-2 border-dashed border-[#DFD8C8] pt-6">
+                    <p className="mb-3 text-xs font-extrabold tracking-wider text-[#544C63] uppercase">
+                      In the room right now ({participants.length})
                     </p>
-                    <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+                    <div className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3">
                       {participants.map((p) => (
                         <div
                           key={p.participantId}
                           className={[
-                            'flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs',
+                            'flex items-center justify-between gap-2 rounded-xl border-2 border-[#1D1628] px-3.5 py-2.5 text-xs',
                             p.participantId === joined.participantId
-                              ? 'border-cyan-400/45 bg-cyan-400/10 text-white'
-                              : 'border-slate-800 bg-[#080d1d] text-slate-300',
+                              ? 'bg-[#EDE6FF] font-bold text-[#1D1628]'
+                              : 'bg-[#FAF8F2] text-[#1D1628]',
                           ].join(' ')}
                         >
-                          <span className="truncate font-medium">
+                          <span className="truncate font-bold">
                             {p.displayName}
                             {p.participantId === joined.participantId ? ' (You)' : ''}
                           </span>
-                          <span className="ml-2 shrink-0 text-[11px] font-semibold">
+                          <span className="ml-2 shrink-0 text-[11px] font-extrabold">
                             {p.teamId ? (
-                              <span className={p.teamId === 'A' ? 'text-cyan-300' : 'text-amber-300'}>
-                                Team {p.teamId}
+                              <span
+                                className={
+                                  p.teamId === 'A' ? 'text-[#E64946]' : 'text-[#2575FC]'
+                                }
+                              >
+                                Team {p.teamId === 'A' ? 'Red' : 'Blue'}
                               </span>
                             ) : p.connected ? (
-                              <span className="text-emerald-300">Online</span>
+                              <span className="text-[#1FA971]">Online</span>
                             ) : (
-                              <span className="text-slate-500">Offline</span>
+                              <span className="text-[#544C63]">Offline</span>
                             )}
                           </span>
                         </div>
@@ -1389,7 +1390,7 @@ export function StudentArenaPage() {
                 {/* Compact Telemetry Strip */}
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <StatTile
-                    label={gameType === 'TUG_OF_WAR' ? 'Your progress' : 'Question'}
+                    label={gameType === 'TUG_OF_WAR' ? 'Progress' : 'Question'}
                     value={
                       questionCount
                         ? `${Math.min(activeStepDisplay, questionCount)} / ${questionCount}`
@@ -1397,7 +1398,7 @@ export function StudentArenaPage() {
                     }
                   />
                   <StatTile
-                    label={isIndependentLiveQuiz && !globalPublished ? 'Answered' : 'My rank'}
+                    label={isIndependentLiveQuiz && !globalPublished ? 'Answered' : 'Your Rank'}
                     value={
                       isIndependentLiveQuiz && !globalPublished
                         ? `${answeredCount} / ${questionCount || '—'}`
@@ -1407,7 +1408,7 @@ export function StudentArenaPage() {
                     }
                   />
                   <StatTile
-                    label="My score"
+                    label="Your Score"
                     value={
                       myParticipant?.scoreMilli !== null && myParticipant?.scoreMilli !== undefined
                         ? `${formatScoreMilli(myParticipant.scoreMilli)} pts`
@@ -1417,12 +1418,12 @@ export function StudentArenaPage() {
                     }
                   />
                   <StatTile
-                    label="Answer time"
+                    label="Time Used"
                     value={formatDurationMs(myParticipant?.totalAnswerTimeMs)}
                   />
                 </div>
 
-                {/* Server-Driven 3D Tug of War Arena (COMPLETELY DECOUPLED FROM LIVE QUIZ) */}
+                {/* Live Tug of War Rope Arena */}
                 {gameType === 'TUG_OF_WAR' && tugState ? (
                   <TugOfWarRope3D
                     tugState={tugState}
@@ -1433,14 +1434,13 @@ export function StudentArenaPage() {
                 ) : gameType === 'TUG_OF_WAR' && matchStatus === 'IN_PROGRESS' ? (
                   <div
                     role="status"
-                    className="surface-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-3.5 text-xs text-slate-300"
+                    className="tactile-card flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FFF0D6] px-5 py-3.5 text-xs font-bold text-[#1D1628]"
                   >
                     <span className="flex items-center gap-2">
-                      <Swords className="h-4 w-4 shrink-0 text-cyan-300" />
+                      <Swords className="h-4 w-4 shrink-0 text-[#E64946]" />
                       <span>
-                        Live Tug of War rope is broadcast on the Host &amp; Projector screen. Student
-                        rope and team totals are held under{' '}
-                        <strong className="text-white">{formatRevealPolicy(revealPolicy)}</strong>.
+                        Watch the big screen for the live rope! Team totals unlock under{' '}
+                        <strong>{formatRevealPolicy(revealPolicy)}</strong>.
                       </span>
                     </span>
                   </div>
@@ -1451,12 +1451,12 @@ export function StudentArenaPage() {
                   <div className="space-y-4">
                     <section
                       aria-label="Active question"
-                      className="surface-panel overflow-hidden rounded-3xl"
+                      className="tactile-card-lg overflow-hidden rounded-3xl bg-white"
                     >
                       <StudentQuestionTimerHeader
                         questionLabel={
                           isWholeQuizLive
-                            ? `Question ${activeStepDisplay} of ${questionCount || quizQuestions.length} · Whole-Quiz Timer`
+                            ? `Q${activeStepDisplay} of ${questionCount || quizQuestions.length} · Whole-Quiz`
                             : `Question ${activeStepDisplay}${questionCount ? ` of ${questionCount}` : ''}`
                         }
                         pointsSummary={
@@ -1467,7 +1467,7 @@ export function StudentArenaPage() {
                               : previewMatch?.scoringProfile === 'ACCURACY_PLUS_SPEED' ||
                                   previewMatch?.scoringProfile === 'OFFICIAL_PDF' ||
                                   (gameType === 'LIVE_QUIZ' && gameMode === 'COMPETITION')
-                                ? `${question.basePoints} base pts + speed bonus`
+                                ? `${question.basePoints} pts + speed bonus`
                                 : `${question.basePoints} base pts`
                         }
                         deadlineAtMs={deadlineAtMs}
@@ -1479,8 +1479,8 @@ export function StudentArenaPage() {
                         onExpired={handleDeadlineExpired}
                       />
 
-                      <div className="px-5 pb-5 sm:px-8 sm:pb-8">
-                        <h2 className="mt-6 font-display text-xl font-bold leading-snug text-white sm:text-2xl lg:text-3xl">
+                      <div className="px-5 pb-6 sm:px-8 sm:pb-8">
+                        <h2 className="mt-6 font-display text-xl font-black leading-snug text-[#1D1628] sm:text-2xl lg:text-3xl">
                           {question.prompt}
                         </h2>
 
@@ -1497,9 +1497,9 @@ export function StudentArenaPage() {
                               <div>
                                 <label
                                   htmlFor="exact-match-input"
-                                  className="mb-2 block text-xs font-semibold text-cyan-200"
+                                  className="mb-2 block text-xs font-extrabold text-[#1D1628]"
                                 >
-                                  Exact-Match Blank Answer
+                                  Type Your Short Answer
                                 </label>
                                 <input
                                   id="exact-match-input"
@@ -1513,8 +1513,8 @@ export function StudentArenaPage() {
                                     realtime.status !== 'connected'
                                   }
                                   onChange={(e) => setBlankAnswerText(e.target.value)}
-                                  placeholder="Type your answer…"
-                                  className="w-full rounded-2xl border border-slate-700/80 bg-[#080d1d] px-4 py-3.5 text-base font-medium text-white placeholder:text-slate-500 outline-none focus:border-cyan-400 disabled:opacity-65"
+                                  placeholder="Type your answer here…"
+                                  className="min-h-12 w-full box-border rounded-2xl border-2 border-[#1D1628] bg-[#FAF8F2] px-4 py-3 text-base font-bold text-[#1D1628] placeholder:text-[#544C63]/50 focus:border-[#6C3CE9] focus:outline-none disabled:opacity-65"
                                 />
                               </div>
                               <Button
@@ -1529,7 +1529,7 @@ export function StudentArenaPage() {
                                 }
                                 loading={submittingAnswer}
                               >
-                                {accepted && allowAnswerChangeActive ? 'Update Answer' : 'Submit Answer'}
+                                {accepted && allowAnswerChangeActive ? 'Update Answer' : 'Lock In Answer'}
                               </Button>
                             </form>
                           ) : (
@@ -1542,12 +1542,12 @@ export function StudentArenaPage() {
                                   : false;
                                 const tileTone =
                                   isSelected && accepted?.isCorrect === true
-                                    ? 'answer-tile-correct text-emerald-50'
+                                    ? 'answer-tile-correct'
                                     : isSelected && accepted?.isCorrect === false
-                                      ? 'answer-tile-wrong text-rose-50'
+                                      ? 'answer-tile-wrong'
                                       : isSelected
-                                        ? 'answer-tile-selected text-cyan-50'
-                                        : 'text-slate-100';
+                                        ? 'answer-tile-selected'
+                                        : '';
 
                                 return (
                                   <button
@@ -1561,22 +1561,24 @@ export function StudentArenaPage() {
                                     }
                                     onClick={() => submitAnswer(opt.optionId)}
                                     className={[
-                                      'answer-tile flex min-h-16 items-center gap-4 px-4 py-4 text-left text-sm font-semibold sm:text-base',
+                                      'answer-tile flex min-h-16 items-center gap-4 px-4 py-4 text-left text-sm font-bold sm:text-base cursor-pointer',
                                       'disabled:cursor-not-allowed disabled:opacity-65',
                                       tileTone,
                                     ].join(' ')}
                                   >
                                     <span
                                       className={[
-                                        'grid h-9 w-9 shrink-0 place-items-center rounded-xl font-mono text-sm font-bold',
+                                        'grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-[#1D1628] font-mono text-sm font-black',
                                         isSelected
-                                          ? 'bg-cyan-400 text-slate-950'
-                                          : 'bg-slate-800/90 text-slate-300',
+                                          ? 'bg-[#6C3CE9] text-white'
+                                          : 'bg-[#FFF0D6] text-[#1D1628]',
                                       ].join(' ')}
                                     >
                                       {String.fromCharCode(65 + idx)}
                                     </span>
-                                    <span className="leading-snug">{opt.label}</span>
+                                    <span className="min-w-0 break-words leading-snug">
+                                      {opt.label}
+                                    </span>
                                   </button>
                                 );
                               })}
@@ -1584,30 +1586,30 @@ export function StudentArenaPage() {
                           )}
                         </div>
 
-                        {/* Submission / Acceptance Feedback + Finish My Attempt Bar */}
-                        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-slate-800/75 pt-5">
+                        {/* Submission Feedback + Finish My Attempt Bar */}
+                        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t-2 border-dashed border-[#DFD8C8] pt-5">
                           <div className="min-w-0 flex-1">
                             {submittingAnswer ? (
-                              <p role="status" className="text-xs font-medium text-cyan-200">
-                                Saving answer to server…
+                              <p role="status" className="text-xs font-extrabold text-[#6C3CE9]">
+                                Sending your answer…
                               </p>
                             ) : accepted && lastFeedback ? (
                               <div
                                 role="status"
                                 className={[
-                                  'inline-flex flex-wrap items-center gap-2 rounded-xl border px-3.5 py-2 text-xs',
+                                  'inline-flex flex-wrap items-center gap-2 rounded-xl border-2 border-[#1D1628] px-3.5 py-2 text-xs font-bold',
                                   lastFeedback.tone === 'emerald'
-                                    ? 'border-emerald-400/35 bg-emerald-500/12 text-emerald-100'
+                                    ? 'bg-[#DDF7EB] text-[#116944]'
                                     : lastFeedback.tone === 'rose'
-                                      ? 'border-rose-400/35 bg-rose-500/12 text-rose-100'
-                                      : 'border-cyan-400/35 bg-cyan-500/12 text-cyan-100',
+                                      ? 'bg-[#FDE5E4] text-[#B32624]'
+                                      : 'bg-[#EDE6FF] text-[#4E23C4]',
                                 ].join(' ')}
                               >
                                 <CheckCircle2 className="h-4 w-4 shrink-0" />
-                                <span className="font-medium">
+                                <span>
                                   {lastFeedback.text}
                                   {allowAnswerChangeActive
-                                    ? ' You can change your choice until the timer ends.'
+                                    ? ' You can switch your pick until the clock hits zero.'
                                     : ''}
                                 </span>
                                 <span className="font-mono opacity-80 tabular-nums">
@@ -1615,14 +1617,14 @@ export function StudentArenaPage() {
                                 </span>
                               </div>
                             ) : (
-                              <p className="text-xs text-slate-400">
+                              <p className="text-xs font-semibold text-[#544C63]">
                                 {(question.questionType ?? 'MULTIPLE_CHOICE') === 'EXACT_MATCH'
-                                  ? 'Type your answer above (case & extra spaces ignored).'
-                                  : `Select an option (or press keys 1–${question.options.length}).`}
+                                  ? 'Type your answer above (capital letters and extra spaces don’t matter).'
+                                  : `Tap an option (or press 1–${question.options.length} on a keyboard).`}
                                 {isWholeQuizLive
-                                  ? ' Navigate freely and update answers until the quiz timer ends.'
+                                  ? ' Jump between questions freely until the timer ends.'
                                   : isIndependentLiveQuiz
-                                    ? ' Submitting moves immediately to your next question.'
+                                    ? ' Answering moves you right to the next question.'
                                     : ''}
                               </p>
                             )}
@@ -1637,7 +1639,7 @@ export function StudentArenaPage() {
                               onClick={() => setFinishDialogOpen(true)}
                               leftIcon={<Flag className="h-3.5 w-3.5" />}
                             >
-                              Finish My Attempt
+                              Finish Attempt
                             </Button>
                           )}
                         </div>
@@ -1645,7 +1647,7 @@ export function StudentArenaPage() {
                         {answerError ? (
                           <p
                             role="alert"
-                            className="mt-3 rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200"
+                            className="mt-3 rounded-xl border-2 border-[#1D1628] bg-[#FDE5E4] px-4 py-3 text-xs font-bold text-[#B32624]"
                           >
                             {answerError}
                           </p>
@@ -1653,7 +1655,7 @@ export function StudentArenaPage() {
                       </div>
                     </section>
 
-                    {/* Whole-Quiz Timer Navigator (Previous / Next / Numbered Grid) */}
+                    {/* Whole-Quiz Timer Navigator */}
                     {isWholeQuizLive && quizQuestions.length > 1 && (
                       <LiveQuizNavigator
                         questions={quizQuestions}
@@ -1666,44 +1668,44 @@ export function StudentArenaPage() {
                   </div>
                 ) : (
                   /* NON-ACTIVE / WAITING / PAUSED / COMPLETED PANEL */
-                  <section className="surface-panel rounded-3xl p-8 text-center sm:p-10">
-                    <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-slate-700/80 bg-arena-elevated text-amber-300">
+                  <section className="tactile-card rounded-3xl bg-white p-8 text-center sm:p-10">
+                    <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border-2 border-[#1D1628] bg-[#FFF0D6] text-[#1D1628] shadow-[3px_3px_0px_#1D1628]">
                       {matchStatus === 'COMPLETED' ? (
-                        <Crown className="h-7 w-7" />
+                        <Crown className="h-7 w-7 text-[#F5B700]" />
                       ) : matchStatus === 'PAUSED' ? (
-                        <PauseCircle className="h-7 w-7" />
+                        <PauseCircle className="h-7 w-7 text-[#6C3CE9]" />
                       ) : (
-                        <Trophy className="h-7 w-7" />
+                        <Trophy className="h-7 w-7 text-[#6C3CE9]" />
                       )}
                     </div>
-                    <h2 className="mt-4 font-display text-2xl font-extrabold text-white">
+                    <h2 className="mt-4 font-display text-2xl font-black text-[#1D1628]">
                       {matchStatus === 'COMPLETED'
-                        ? 'Competition completed'
+                        ? 'Match Wrapped Up!'
                         : matchStatus === 'CANCELLED'
-                          ? 'Competition cancelled'
+                          ? 'Match Cancelled'
                           : matchStatus === 'PAUSED'
-                            ? 'Competition paused by host'
+                            ? 'Quick Timeout!'
                             : matchStatus === 'INTERRUPTED'
-                              ? 'Match paused for recovery'
+                              ? 'Match Paused for a Sec'
                               : participantCompleted
-                                ? 'Attempt submitted'
-                                : 'Waiting for next question'}
+                                ? 'All Done!'
+                                : 'Get Ready…'}
                     </h2>
-                    <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-slate-300">
+                    <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed font-medium text-[#544C63]">
                       {matchStatus === 'COMPLETED'
                         ? globalPublished
-                          ? 'Official global rankings and winners have been published by the host.'
-                          : 'Your individual performance report is ready below. Official rankings unlock once the host publishes results.'
+                          ? 'The host revealed the official winners and scoreboard below!'
+                          : 'Check your personal scorecard below. Hall rankings appear once the host hits reveal!'
                         : matchStatus === 'PAUSED'
-                          ? 'Your remaining timer is frozen safely on the server until the host resumes.'
+                          ? 'Your clock is safely frozen. Hang tight until the host resumes.'
                           : matchStatus === 'INTERRUPTED'
                             ? interruptedReason ||
-                              'The host is reviewing the round state and will resume or finalize shortly.'
+                              'The host is checking something quick and will resume shortly.'
                             : participantCompleted
                               ? gameType === 'TUG_OF_WAR'
-                                ? 'You have finished your entire question queue. Watch the live Tug of War arena as remaining teammates finish.'
-                                : 'Your attempt is locked and your personal breakdown is ready below. Global rankings will appear once the host publishes results.'
-                              : 'Stay connected. The host controls when the match starts.'}
+                                ? 'You answered all your questions! Watch the rope above as your teammates finish up.'
+                                : 'Your answers are locked in! Check your personal breakdown below while everyone else finishes.'
+                              : 'Stay on this screen—the host is about to start.'}
                     </p>
                   </section>
                 )}
@@ -1722,18 +1724,17 @@ export function StudentArenaPage() {
                       onRefresh={() => void fetchMyDetailedResults()}
                     />
                   ) : (
-                    /* Preserve Tug of War post-match review & standings untouched */
                     <>
-                      <section className="surface-panel rounded-3xl p-6">
+                      <section className="tactile-card rounded-3xl bg-white p-6">
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div>
-                            <h3 className="font-display text-lg font-bold text-white">
-                              Your Individual Performance &amp; Review
+                          <div className="min-w-0">
+                            <h3 className="font-display text-lg font-black text-[#1D1628]">
+                              Your Tug of War Stats
                             </h3>
-                            <p className="mt-0.5 text-xs text-slate-400">
+                            <p className="mt-0.5 text-xs font-semibold text-[#544C63]">
                               {myDetailedResults?.revealed
-                                ? `Policy: ${formatRevealPolicy(revealPolicy)}`
-                                : 'Waiting for results to become visible per competition policy.'}
+                                ? `Reveal mode: ${formatRevealPolicy(revealPolicy)}`
+                                : 'Waiting for the host to reveal final scores.'}
                             </p>
                           </div>
                           <Button
@@ -1742,43 +1743,43 @@ export function StudentArenaPage() {
                             loading={loadingMyResults}
                             onClick={() => void fetchMyDetailedResults()}
                           >
-                            Refresh My Results
+                            Refresh Stats
                           </Button>
                         </div>
 
                         {myDetailedResults?.revealed && myDetailedResults.myResult ? (
                           <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                            <div className="rounded-2xl border border-slate-800 bg-[#080d1d] p-3.5">
-                              <p className="text-[11px] text-slate-400">Final Rank</p>
-                              <p className="mt-1 font-mono text-xl font-bold text-amber-200 tabular-nums">
+                            <div className="rounded-2xl border-2 border-[#1D1628] bg-[#FFF0D6] p-3.5">
+                              <p className="text-[11px] font-bold text-[#544C63]">Rank</p>
+                              <p className="mt-1 font-mono text-xl font-black text-[#1D1628] tabular-nums">
                                 #{myDetailedResults.myResult.rank ?? '—'} /{' '}
                                 {myDetailedResults.myResult.totalParticipants}
                               </p>
                             </div>
-                            <div className="rounded-2xl border border-slate-800 bg-[#080d1d] p-3.5">
-                              <p className="text-[11px] text-slate-400">Your Score</p>
-                              <p className="mt-1 font-mono text-xl font-bold text-cyan-200 tabular-nums">
+                            <div className="rounded-2xl border-2 border-[#1D1628] bg-[#EDE6FF] p-3.5">
+                              <p className="text-[11px] font-bold text-[#4E23C4]">Your Score</p>
+                              <p className="mt-1 font-mono text-xl font-black text-[#6C3CE9] tabular-nums">
                                 {formatScoreMilli(myDetailedResults.myResult.scoreMilli)} pts
                               </p>
                             </div>
-                            <div className="rounded-2xl border border-slate-800 bg-[#080d1d] p-3.5">
-                              <p className="text-[11px] text-slate-400">Accuracy</p>
-                              <p className="mt-1 font-mono text-sm font-bold text-emerald-300 tabular-nums">
-                                {myDetailedResults.myResult.correctCount ?? 0} correct ·{' '}
+                            <div className="rounded-2xl border-2 border-[#1D1628] bg-[#DDF7EB] p-3.5">
+                              <p className="text-[11px] font-bold text-[#116944]">Accuracy</p>
+                              <p className="mt-1 font-mono text-sm font-black text-[#116944] tabular-nums">
+                                {myDetailedResults.myResult.correctCount ?? 0} right ·{' '}
                                 {myDetailedResults.myResult.wrongCount ?? 0} wrong
                               </p>
                             </div>
-                            <div className="rounded-2xl border border-slate-800 bg-[#080d1d] p-3.5">
-                              <p className="text-[11px] text-slate-400">Total Answer Time</p>
-                              <p className="mt-1 font-mono text-lg font-bold text-white tabular-nums">
+                            <div className="rounded-2xl border-2 border-[#1D1628] bg-[#FAF8F2] p-3.5">
+                              <p className="text-[11px] font-bold text-[#544C63]">Total Time</p>
+                              <p className="mt-1 font-mono text-lg font-black text-[#1D1628] tabular-nums">
                                 {formatDurationMs(myDetailedResults.myResult.totalAnswerTimeMs)}
                               </p>
                             </div>
                           </div>
                         ) : (
-                          <p className="mt-3 text-xs text-slate-400">
-                            Detailed scores are held until permitted by{' '}
-                            <strong className="text-slate-200">
+                          <p className="mt-3 text-xs font-medium text-[#544C63]">
+                            Detailed scores unlock under{' '}
+                            <strong className="text-[#1D1628]">
                               {formatRevealPolicy(revealPolicy)}
                             </strong>
                             .
@@ -1807,14 +1808,13 @@ export function StudentArenaPage() {
             {realtime.error ? (
               <div
                 role="alert"
-                className="flex items-center gap-2.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200"
+                className="flex items-center gap-2.5 rounded-xl border-2 border-[#1D1628] bg-[#FDE5E4] px-4 py-3 text-xs font-bold text-[#B32624]"
               >
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{realtime.error}</span>
               </div>
             ) : null}
 
-            {/* Accessible Finish My Attempt Confirmation Dialog */}
             <FinishAttemptDialog
               open={finishDialogOpen}
               answeredCount={answeredCount}
@@ -1832,9 +1832,9 @@ export function StudentArenaPage() {
 
 function StatTile({ label, value }: { readonly label: string; readonly value: string }) {
   return (
-    <div className="surface-panel rounded-2xl px-4 py-3.5">
-      <p className="text-xs text-slate-400">{label}</p>
-      <p className="mt-1.5 font-mono text-lg font-bold text-white tabular-nums">{value}</p>
+    <div className="tactile-card rounded-2xl bg-white px-4 py-3.5">
+      <p className="text-xs font-bold text-[#544C63]">{label}</p>
+      <p className="mt-1.5 font-mono text-lg font-black text-[#1D1628] tabular-nums">{value}</p>
     </div>
   );
 }

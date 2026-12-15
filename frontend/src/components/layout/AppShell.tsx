@@ -11,6 +11,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { usePreferences } from '../../hooks/usePreferences';
 import { Button } from '../ui/Button';
+import { NimbusBrandMark } from '../ui/Mascots';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -23,8 +24,8 @@ export interface AppShellProps {
 
 const NAV_ITEMS = [
   { to: '/', label: 'Overview', end: true },
-  { to: '/play', label: 'Student Arena', end: false },
-  { to: '/admin', label: 'Admin Console', end: false },
+  { to: '/play', label: 'Play Arena', end: false },
+  { to: '/admin', label: 'Host Console', end: false },
   { to: '/projector', label: 'Projector', end: false },
 ] as const;
 
@@ -77,23 +78,26 @@ export function AppShell({ children }: AppShellProps) {
   };
 
   return (
-    <div className="flex min-h-screen flex-col">
-      {/* Clean 3-Zone Top Bar: Brand — Single-Line Nav Links — Primary CTA */}
-      <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#050814]/92 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-3.5 sm:px-6">
+    <div className="arena-shell-bg flex min-h-screen w-full flex-col overflow-x-hidden text-[#1D1628]">
+      {/* Warm Tactile Top Bar */}
+      <header className="sticky top-0 z-40 border-b-2 border-[#1D1628] bg-[#FAF8F2]/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link
             to="/"
-            className="flex shrink-0 items-center gap-2.5 whitespace-nowrap transition-opacity hover:opacity-90"
+            className="flex min-w-0 shrink-0 items-center gap-2.5 whitespace-nowrap transition-transform hover:-translate-y-0.5"
           >
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-gradient-to-br from-cyan-300 via-sky-500 to-indigo-500 font-display text-sm font-black text-slate-950 shadow-[0_0_20px_rgba(34,211,238,0.3)]">
-              N
-            </span>
-            <span className="font-display text-lg font-black tracking-[0.16em] text-white">
-              NIMBUS
-            </span>
+            <NimbusBrandMark className="h-9 w-9 shrink-0" />
+            <div className="flex items-baseline gap-2">
+              <span className="font-display text-xl font-black tracking-tight text-[#1D1628]">
+                NIMBUS
+              </span>
+              <span className="hidden rounded-full border border-[#1D1628] bg-[#FFF0D6] px-2 py-0.5 text-[10px] font-bold text-[#1D1628] sm:inline-block">
+                AWS SBG · RGUKT Ongole
+              </span>
+            </div>
           </Link>
 
-          <nav aria-label="Primary navigation" className="hidden items-center gap-7 lg:flex">
+          <nav aria-label="Primary navigation" className="hidden items-center gap-1.5 lg:flex">
             {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.to}
@@ -101,10 +105,10 @@ export function AppShell({ children }: AppShellProps) {
                 end={item.end}
                 className={({ isActive }) =>
                   [
-                    'shrink-0 whitespace-nowrap text-sm font-medium transition-colors',
+                    'shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-bold transition-all',
                     isActive
-                      ? 'text-cyan-300 underline decoration-cyan-400/75 decoration-2 underline-offset-8'
-                      : 'text-slate-300 hover:text-white',
+                      ? 'border-2 border-[#1D1628] bg-[#F5B700] text-[#1D1628] shadow-[2px_2px_0px_#1D1628]'
+                      : 'border-2 border-transparent text-[#544C63] hover:bg-[#F3EFE4] hover:text-[#1D1628]',
                   ].join(' ')
                 }
               >
@@ -113,28 +117,58 @@ export function AppShell({ children }: AppShellProps) {
             ))}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleSound}
+              aria-pressed={soundEnabled}
+              aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
+              title={soundEnabled ? 'Sound On' : 'Sound Muted'}
+              className="hidden h-10 w-10 place-items-center rounded-xl border-2 border-[#1D1628] bg-white text-[#1D1628] shadow-[2px_2px_0px_#1D1628] transition-colors hover:bg-[#F3EFE4] sm:grid"
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-4 w-4 text-[#6C3CE9]" />
+              ) : (
+                <VolumeX className="h-4 w-4 text-[#544C63]" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleReducedMotion}
+              aria-pressed={reducedMotion}
+              aria-label={reducedMotion ? 'Enable standard motion' : 'Enable reduced motion'}
+              title={reducedMotion ? 'Reduced Motion' : 'Playful Motion'}
+              className="hidden h-10 w-10 place-items-center rounded-xl border-2 border-[#1D1628] bg-white text-[#1D1628] shadow-[2px_2px_0px_#1D1628] transition-colors hover:bg-[#F3EFE4] sm:grid"
+            >
+              <Sparkles
+                className={`h-4 w-4 ${reducedMotion ? 'text-[#544C63]/50' : 'text-[#F5B700]'}`}
+              />
+            </button>
+
             {installPrompt && !isStandalone && (
               <button
                 type="button"
                 onClick={() => void installPwa()}
-                className="hidden min-h-9 items-center gap-1.5 rounded-xl border border-cyan-400/40 bg-cyan-400/10 px-3 text-xs font-semibold text-cyan-200 transition-colors hover:bg-cyan-400/20 md:inline-flex"
+                className="hidden min-h-10 items-center gap-1.5 rounded-xl border-2 border-[#1D1628] bg-[#EDE6FF] px-3 text-xs font-bold text-[#1D1628] shadow-[2px_2px_0px_#1D1628] transition-colors hover:bg-[#E1D4FF] md:inline-flex"
               >
                 <Download className="h-3.5 w-3.5" />
-                Install App
+                Install
               </button>
             )}
+
             <Link to="/play" className="hidden sm:inline-flex">
-              <Button size="sm">Join Match</Button>
+              <Button size="sm">Join Game</Button>
             </Link>
+
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-expanded={mobileMenuOpen}
               aria-label="Toggle navigation menu"
-              className="grid h-10 w-10 place-items-center rounded-xl border border-slate-700/80 bg-arena-elevated text-slate-200 lg:hidden"
+              className="grid h-11 w-11 place-items-center rounded-xl border-2 border-[#1D1628] bg-white text-[#1D1628] shadow-[2px_2px_0px_#1D1628] lg:hidden"
             >
-              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
         </div>
@@ -143,12 +177,11 @@ export function AppShell({ children }: AppShellProps) {
         {!isOnline && (
           <div
             role="status"
-            className="border-t border-amber-400/35 bg-amber-500/12 px-4 py-2 text-center text-xs font-medium text-amber-100"
+            className="border-t-2 border-[#1D1628] bg-[#FFF0D6] px-4 py-2 text-center text-xs font-bold text-[#1D1628]"
           >
             <span className="inline-flex items-center gap-2">
-              <WifiOff className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-              You appear to be offline. Live competition state will automatically resynchronize when
-              network connectivity returns.
+              <WifiOff className="h-4 w-4 shrink-0 text-[#E64946]" />
+              Offline right now — don&apos;t close this tab! Your game syncs back as soon as Wi-Fi returns.
             </span>
           </div>
         )}
@@ -156,7 +189,7 @@ export function AppShell({ children }: AppShellProps) {
         {mobileMenuOpen && (
           <nav
             aria-label="Mobile navigation"
-            className="flex flex-col gap-1 border-t border-slate-800 bg-[#080d1d] px-4 py-3 lg:hidden"
+            className="flex flex-col gap-1.5 border-t-2 border-[#1D1628] bg-[#FAF8F2] px-4 py-3.5 lg:hidden"
           >
             {NAV_ITEMS.map((item) => (
               <NavLink
@@ -166,40 +199,42 @@ export function AppShell({ children }: AppShellProps) {
                 onClick={() => setMobileMenuOpen(false)}
                 className={({ isActive }) =>
                   [
-                    'rounded-xl px-3.5 py-3 text-sm font-semibold',
-                    isActive ? 'bg-cyan-400/12 text-cyan-200' : 'text-slate-300 hover:bg-white/5',
+                    'min-h-11 flex items-center rounded-xl px-3.5 py-2.5 text-sm font-bold',
+                    isActive
+                      ? 'border-2 border-[#1D1628] bg-[#F5B700] text-[#1D1628] shadow-[2px_2px_0px_#1D1628]'
+                      : 'text-[#544C63] hover:bg-[#F3EFE4] hover:text-[#1D1628]',
                   ].join(' ')
                 }
               >
                 {item.label}
               </NavLink>
             ))}
-            <div className="mt-2 flex flex-wrap gap-2 border-t border-slate-800 pt-3">
+            <div className="mt-2 flex flex-wrap gap-2 border-t-2 border-dashed border-[#DFD8C8] pt-3">
               <button
                 type="button"
                 onClick={toggleSound}
                 aria-pressed={soundEnabled}
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-700/80 px-3 text-xs font-medium text-slate-200"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-[#1D1628] bg-white px-3 text-xs font-bold text-[#1D1628]"
               >
-                {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-                {soundEnabled ? 'Sound On' : 'Sound Muted'}
+                {soundEnabled ? <Volume2 className="h-4 w-4 text-[#6C3CE9]" /> : <VolumeX className="h-4 w-4 text-[#544C63]" />}
+                {soundEnabled ? 'Sound On' : 'Sound Off'}
               </button>
               <button
                 type="button"
                 onClick={toggleReducedMotion}
                 aria-pressed={reducedMotion}
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-700/80 px-3 text-xs font-medium text-slate-200"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-[#1D1628] bg-white px-3 text-xs font-bold text-[#1D1628]"
               >
-                <Sparkles className="h-3.5 w-3.5" />
-                {reducedMotion ? 'Reduced Motion On' : 'Standard Motion'}
+                <Sparkles className="h-4 w-4 text-[#F5B700]" />
+                {reducedMotion ? 'Reduced Motion' : 'Full Motion'}
               </button>
               {installPrompt && !isStandalone ? (
                 <button
                   type="button"
                   onClick={() => void installPwa()}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-cyan-400/40 bg-cyan-400/10 px-3 text-xs font-semibold text-cyan-200"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-[#1D1628] bg-[#EDE6FF] px-3 text-xs font-bold text-[#1D1628]"
                 >
-                  <Download className="h-3.5 w-3.5" />
+                  <Download className="h-4 w-4" />
                   Install App
                 </button>
               ) : null}
@@ -208,87 +243,92 @@ export function AppShell({ children }: AppShellProps) {
         )}
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-9">{children}</main>
+      <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-10">
+        {children}
+      </main>
 
-      {/* Structured Multi-Column Arena Footer */}
-      <footer className="border-t border-slate-800/80 bg-[#050814]/95 px-4 pt-10 pb-8 sm:px-6">
-        <div className="mx-auto max-w-7xl">
+      {/* Playful Warm Campus Footer */}
+      <footer className="border-t-2 border-[#1D1628] bg-[#F3EFE4] px-4 pt-10 pb-8 sm:px-6">
+        <div className="mx-auto max-w-6xl">
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {/* Column 1: Brand & Platform Identity */}
+            {/* Column 1: Brand & Campus Credit */}
             <div className="space-y-3">
               <div className="flex items-center gap-2.5">
-                <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-cyan-300 via-sky-500 to-indigo-500 font-display text-xs font-black text-slate-950">
-                  N
-                </span>
-                <span className="font-display text-base font-black tracking-[0.16em] text-white">
-                  NIMBUS
-                </span>
+                <NimbusBrandMark className="h-8 w-8 shrink-0" />
+                <div>
+                  <span className="block font-display text-lg font-black tracking-tight text-[#1D1628]">
+                    NIMBUS
+                  </span>
+                  <span className="block text-[11px] font-bold text-[#6C3CE9]">
+                    AWS Student Builder Group · RGUKT Ongole
+                  </span>
+                </div>
               </div>
-              <p className="text-xs leading-relaxed text-slate-400">
-                Real-time campus competition platform for synchronized Live Quiz rounds and
-                head-to-head Tug of War team battles with server-authoritative timing and scoring.
+              <p className="text-xs leading-relaxed text-[#544C63]">
+                Built for campus game days at RGUKT Ongole. Grab a code, hop in from your phone,
+                and battle your hall live!
               </p>
             </div>
 
-            {/* Column 2: Participant Entry */}
+            {/* Column 2: Play */}
             <div className="space-y-2.5">
-              <p className="text-[11px] font-semibold tracking-[0.14em] text-slate-300 uppercase">
-                Competition Arena
+              <p className="font-display text-xs font-black tracking-wider text-[#1D1628] uppercase">
+                Jump In &amp; Play
               </p>
-              <ul className="space-y-2 text-xs text-slate-400">
+              <ul className="space-y-2 text-xs font-semibold text-[#544C63]">
                 <li>
-                  <Link to="/play?entry=arena" className="transition-colors hover:text-cyan-300">
+                  <Link to="/play?entry=arena" className="transition-colors hover:text-[#6C3CE9]">
                     Join Live Quiz
                   </Link>
                 </li>
                 <li>
-                  <Link to="/play?entry=team" className="transition-colors hover:text-amber-300">
+                  <Link to="/play?entry=team" className="transition-colors hover:text-[#E64946]">
                     Join Tug of War Team
                   </Link>
                 </li>
                 <li>
-                  <Link to="/projector" className="transition-colors hover:text-white">
-                    Auditorium Projector Display
+                  <Link to="/projector" className="transition-colors hover:text-[#1D1628]">
+                    Auditorium Projector Screen
                   </Link>
                 </li>
               </ul>
             </div>
 
-            {/* Column 3: Host & Operations */}
+            {/* Column 3: Host Tools */}
             <div className="space-y-2.5">
-              <p className="text-[11px] font-semibold tracking-[0.14em] text-slate-300 uppercase">
-                Host Operations
+              <p className="font-display text-xs font-black tracking-wider text-[#1D1628] uppercase">
+                For Hosts
               </p>
-              <ul className="space-y-2 text-xs text-slate-400">
+              <ul className="space-y-2 text-xs font-semibold text-[#544C63]">
                 <li>
-                  <Link to="/admin" className="transition-colors hover:text-white">
-                    Admin Command Center
+                  <Link to="/admin" className="transition-colors hover:text-[#1D1628]">
+                    Admin Console
                   </Link>
                 </li>
                 <li>
-                  <Link to="/admin/questions" className="transition-colors hover:text-white">
+                  <Link to="/questions" className="transition-colors hover:text-[#1D1628]">
                     Question Bank Studio
                   </Link>
                 </li>
                 <li>
-                  <Link to="/admin/login" className="transition-colors hover:text-white">
-                    Administrator Sign In
+                  <Link to="/admin/login" className="transition-colors hover:text-[#1D1628]">
+                    Host Sign In
                   </Link>
                 </li>
               </ul>
             </div>
 
-            {/* Column 4: Device & Accessibility Controls */}
+            {/* Column 4: Preferences & Install */}
             <div className="space-y-3">
-              <p className="text-[11px] font-semibold tracking-[0.14em] text-slate-300 uppercase">
-                Device &amp; Preferences
+              <p className="font-display text-xs font-black tracking-wider text-[#1D1628] uppercase">
+                Your Device
               </p>
               <div className="flex flex-wrap gap-2">
                 {installPrompt && !isStandalone && (
                   <button
                     type="button"
                     onClick={() => void installPwa()}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-cyan-400/35 bg-cyan-400/10 px-3 text-xs font-semibold text-cyan-200 transition-colors hover:bg-cyan-400/20"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border-2 border-[#1D1628] bg-[#EDE6FF] px-3 text-xs font-bold text-[#1D1628] shadow-[2px_2px_0px_#1D1628]"
                   >
                     <Download className="h-3.5 w-3.5" />
                     Install App
@@ -298,13 +338,12 @@ export function AppShell({ children }: AppShellProps) {
                   type="button"
                   onClick={toggleSound}
                   aria-pressed={soundEnabled}
-                  aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-800 bg-arena-surface px-3 text-xs font-medium text-slate-300 transition-colors hover:border-slate-700 hover:text-white"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border-2 border-[#1D1628] bg-white px-3 text-xs font-bold text-[#1D1628] shadow-[2px_2px_0px_#1D1628] hover:bg-[#FAF8F2]"
                 >
                   {soundEnabled ? (
-                    <Volume2 className="h-3.5 w-3.5 text-cyan-300" />
+                    <Volume2 className="h-3.5 w-3.5 text-[#6C3CE9]" />
                   ) : (
-                    <VolumeX className="h-3.5 w-3.5 text-slate-500" />
+                    <VolumeX className="h-3.5 w-3.5 text-[#544C63]" />
                   )}
                   <span>{soundEnabled ? 'Sound On' : 'Muted'}</span>
                 </button>
@@ -312,26 +351,25 @@ export function AppShell({ children }: AppShellProps) {
                   type="button"
                   onClick={toggleReducedMotion}
                   aria-pressed={reducedMotion}
-                  aria-label={reducedMotion ? 'Enable standard motion' : 'Enable reduced motion'}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-800 bg-arena-surface px-3 text-xs font-medium text-slate-300 transition-colors hover:border-slate-700 hover:text-white"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border-2 border-[#1D1628] bg-white px-3 text-xs font-bold text-[#1D1628] shadow-[2px_2px_0px_#1D1628] hover:bg-[#FAF8F2]"
                 >
                   <Sparkles
-                    className={`h-3.5 w-3.5 ${reducedMotion ? 'text-amber-300' : 'text-slate-400'}`}
+                    className={`h-3.5 w-3.5 ${reducedMotion ? 'text-[#544C63]' : 'text-[#F5B700]'}`}
                   />
                   <span>{reducedMotion ? 'Reduced Motion' : 'Full Motion'}</span>
                 </button>
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] font-medium text-[#544C63]">
                 {isStandalone
-                  ? 'Installed as a Progressive Web App.'
-                  : 'Installable PWA — add to your home screen for full-screen arena play.'}
+                  ? 'Installed on your home screen.'
+                  : 'Works great in your browser — or install as an app.'}
               </p>
             </div>
           </div>
 
-          <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-slate-800/80 pt-5 text-[11px] text-slate-500 sm:flex-row sm:items-center">
-            <p>© {new Date().getFullYear()} NIMBUS Competition Platform. Built for campus live events.</p>
-            <p>Live Quiz · Tug of War · Authoritative Real-Time Engine</p>
+          <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t-2 border-dashed border-[#DFD8C8] pt-5 text-xs font-semibold text-[#544C63] sm:flex-row sm:items-center">
+            <p>© {new Date().getFullYear()} NIMBUS · AWS Student Builder Group, RGUKT Ongole.</p>
+            <p>Pull. Quiz. Brag.</p>
           </div>
         </div>
       </footer>

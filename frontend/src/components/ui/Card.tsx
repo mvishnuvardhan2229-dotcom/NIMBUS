@@ -10,11 +10,11 @@ export interface CardProps {
 }
 
 const HIGHLIGHT_BORDER: Record<NonNullable<CardProps['highlight']>, string> = {
-  none: 'border-slate-700/40',
-  cyan: 'border-cyan-400/35',
-  amber: 'border-amber-400/35',
-  emerald: 'border-emerald-400/35',
-  violet: 'border-violet-400/35',
+  none: '',
+  cyan: 'border-[#2575FC]',
+  amber: 'border-[#F5B700]',
+  emerald: 'border-[#1FA971]',
+  violet: 'border-[#6C3CE9]',
 };
 
 export function Card({
@@ -28,7 +28,7 @@ export function Card({
   return (
     <section
       className={[
-        'surface-panel rounded-2xl p-5 sm:p-6',
+        'tactile-card rounded-3xl p-5 sm:p-6',
         HIGHLIGHT_BORDER[highlight],
         className,
       ].join(' ')}
@@ -37,11 +37,11 @@ export function Card({
         <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             {title ? (
-              <h2 className="font-display text-lg font-bold tracking-tight text-white">
+              <h2 className="font-display text-lg font-extrabold tracking-tight text-[#1D1628]">
                 {title}
               </h2>
             ) : null}
-            {subtitle ? <p className="mt-1 text-xs sm:text-sm text-slate-400">{subtitle}</p> : null}
+            {subtitle ? <p className="mt-1 text-xs sm:text-sm text-[#544C63]">{subtitle}</p> : null}
           </div>
           {headerAction ? <div className="shrink-0">{headerAction}</div> : null}
         </header>

@@ -10,29 +10,26 @@ export interface WinnersPodiumProps {
 
 const PODIUM_META = [
   {
-    placeLabel: '1st Place · Winner',
-    badgeClass: 'border-amber-300/60 bg-amber-400/18 text-amber-200',
-    cardClass:
-      'border-amber-400/50 bg-gradient-to-b from-amber-500/18 via-[#0d1429] to-[#080d1d] shadow-[0_0_32px_rgba(251,191,36,0.16)]',
-    scoreClass: 'text-amber-200',
+    placeLabel: '1st Place · Champ',
+    badgeClass: 'bg-[#F5B700] text-[#1D1628]',
+    cardClass: 'bg-[#FFF0D6] shadow-[5px_5px_0px_#1D1628]',
+    scoreClass: 'text-[#1D1628]',
     icon: Crown,
     orderClass: 'sm:order-2 sm:-mt-3',
   },
   {
-    placeLabel: '2nd Place · Runner-Up',
-    badgeClass: 'border-cyan-300/50 bg-cyan-400/15 text-cyan-200',
-    cardClass:
-      'border-cyan-400/35 bg-gradient-to-b from-cyan-500/12 via-[#0b1224] to-[#080d1d]',
-    scoreClass: 'text-cyan-200',
+    placeLabel: '2nd Place',
+    badgeClass: 'bg-[#EDE6FF] text-[#6C3CE9]',
+    cardClass: 'bg-white shadow-[4px_4px_0px_#1D1628]',
+    scoreClass: 'text-[#6C3CE9]',
     icon: Medal,
     orderClass: 'sm:order-1',
   },
   {
-    placeLabel: '3rd Place · Third Place',
-    badgeClass: 'border-slate-400/45 bg-slate-500/15 text-slate-200',
-    cardClass:
-      'border-slate-600/45 bg-gradient-to-b from-slate-500/12 via-[#0b1224] to-[#080d1d]',
-    scoreClass: 'text-slate-100',
+    placeLabel: '3rd Place',
+    badgeClass: 'bg-[#DDF7EB] text-[#116944]',
+    cardClass: 'bg-white shadow-[4px_4px_0px_#1D1628]',
+    scoreClass: 'text-[#1FA971]',
     icon: Award,
     orderClass: 'sm:order-3',
   },
@@ -49,14 +46,14 @@ export function WinnersPodium({
   return (
     <section
       aria-label="Top 3 winners podium"
-      className="surface-stage overflow-hidden rounded-3xl border border-amber-400/30 p-6 sm:p-8"
+      className="tactile-card-lg overflow-hidden rounded-3xl bg-white p-6 sm:p-8"
     >
       <div className="text-center">
-        <p className="text-xs font-semibold tracking-[0.16em] text-amber-300 uppercase">
-          Official Published Results
-        </p>
-        <h3 className="mt-1.5 font-display text-2xl font-black tracking-tight text-white sm:text-3xl">
-          Top {topThree.length} Winners Podium
+        <span className="inline-block rounded-full border-2 border-[#1D1628] bg-[#F5B700] px-3 py-1 text-xs font-black text-[#1D1628] uppercase">
+          Official Winners
+        </span>
+        <h3 className="mt-2.5 font-display text-2xl font-black tracking-tight text-[#1D1628] sm:text-3xl">
+          Top {topThree.length} Podium
         </h3>
       </div>
 
@@ -69,26 +66,26 @@ export function WinnersPodium({
             <article
               key={entry.participantId}
               className={[
-                'rounded-2xl border p-5 text-center',
+                'min-w-0 rounded-2xl border-2 border-[#1D1628] p-5 text-center',
                 meta.cardClass,
                 meta.orderClass,
-                !reducedMotion ? 'transition-transform duration-300 hover:-translate-y-0.5' : '',
+                !reducedMotion ? 'transition-transform duration-200 hover:-translate-y-1' : '',
               ].join(' ')}
             >
               <div
                 className={[
-                  'mx-auto inline-flex h-11 w-11 items-center justify-center rounded-2xl border',
+                  'mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-[#1D1628]',
                   meta.badgeClass,
                 ].join(' ')}
               >
-                <Icon className="h-5 w-5" />
+                <Icon className="h-6 w-6" />
               </div>
 
-              <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-slate-300">
-                #{entry.rank} · {idx === 0 ? 'Winner' : idx === 1 ? 'Runner-Up' : 'Third Place'}
+              <p className="mt-3 text-xs font-extrabold uppercase tracking-wider text-[#544C63]">
+                #{entry.rank} · {idx === 0 ? 'Winner' : idx === 1 ? 'Runner-Up' : '3rd Place'}
               </p>
 
-              <p className="mt-1 truncate font-display text-lg font-extrabold text-white">
+              <p className="mt-1 truncate font-display text-lg font-black text-[#1D1628]">
                 {entry.displayName}
                 {isMe ? ' (You)' : ''}
               </p>
@@ -97,8 +94,8 @@ export function WinnersPodium({
                 {formatScoreMilli(entry.scoreMilli)} pts
               </p>
 
-              <p className="mt-1.5 font-mono text-xs text-slate-400 tabular-nums">
-                {entry.correctCount ?? 0} correct · {formatDurationMs(entry.totalAnswerTimeMs)}
+              <p className="mt-1.5 font-mono text-xs font-bold text-[#544C63] tabular-nums">
+                {entry.correctCount ?? 0} right · {formatDurationMs(entry.totalAnswerTimeMs)}
               </p>
             </article>
           );

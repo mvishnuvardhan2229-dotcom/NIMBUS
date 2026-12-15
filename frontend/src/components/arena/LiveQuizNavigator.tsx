@@ -30,15 +30,15 @@ export function LiveQuizNavigator({
   return (
     <section
       aria-label="Question navigator"
-      className="surface-panel rounded-3xl p-4 sm:p-5"
+      className="tactile-card rounded-3xl p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-slate-200">Question Navigator</p>
-          <p className="mt-0.5 font-mono text-[11px] text-slate-400 tabular-nums">
-            <span className="text-emerald-300">{answeredCount} answered</span>
+          <p className="font-display text-sm font-black text-[#1D1628]">Question Navigator</p>
+          <p className="mt-0.5 font-mono text-xs font-bold text-[#544C63] tabular-nums">
+            <span className="text-[#1FA971]">{answeredCount} answered</span>
             <span aria-hidden="true"> · </span>
-            <span>{unansweredCount} remaining</span>
+            <span>{unansweredCount} left</span>
             <span aria-hidden="true"> · </span>
             <span>{questions.length} total</span>
           </p>
@@ -53,7 +53,7 @@ export function LiveQuizNavigator({
             onClick={() => onNavigate(currentIndex - 1)}
             leftIcon={<ChevronLeft className="h-4 w-4" />}
           >
-            Previous
+            Prev
           </Button>
           <Button
             type="button"
@@ -86,20 +86,20 @@ export function LiveQuizNavigator({
               aria-label={`Question ${idx + 1}${isCurrent ? ' (current)' : ''}${isAnswered ? ' (answered)' : ' (unanswered)'}`}
               onClick={() => onNavigate(idx)}
               className={[
-                'relative flex min-h-11 min-w-11 items-center justify-center rounded-xl border font-mono text-xs font-bold tabular-nums transition-all',
+                'relative flex min-h-11 min-w-11 items-center justify-center rounded-xl border-2 font-mono text-xs font-extrabold tabular-nums transition-all cursor-pointer',
                 'disabled:cursor-not-allowed disabled:opacity-50',
                 isCurrent
-                  ? 'border-cyan-400 bg-cyan-400/20 text-white shadow-[0_0_16px_rgba(34,211,238,0.28)]'
+                  ? 'border-[#1D1628] bg-[#6C3CE9] text-white shadow-[2px_2px_0px_#1D1628]'
                   : isAnswered
-                    ? 'border-emerald-400/45 bg-emerald-500/14 text-emerald-100 hover:border-emerald-300'
-                    : 'border-slate-700/80 bg-[#080d1d] text-slate-300 hover:border-slate-500 hover:text-white',
+                    ? 'border-[#1D1628] bg-[#DDF7EB] text-[#116944] hover:bg-[#C6F1DD]'
+                    : 'border-[#1D1628] bg-[#FAF8F2] text-[#1D1628] hover:bg-[#F3EFE4]',
               ].join(' ')}
             >
               <span>{idx + 1}</span>
               {isAnswered && (
                 <Check
                   aria-hidden="true"
-                  className="absolute top-1 right-1 h-2.5 w-2.5 text-emerald-300"
+                  className="absolute top-1 right-1 h-2.5 w-2.5"
                 />
               )}
             </button>
@@ -108,17 +108,17 @@ export function LiveQuizNavigator({
       </div>
 
       {/* Compact State Legend */}
-      <div className="mt-3 flex flex-wrap items-center gap-4 text-[11px] text-slate-400">
+      <div className="mt-3 flex flex-wrap items-center gap-4 text-[11px] font-bold text-[#544C63]">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm border border-cyan-400 bg-cyan-400/30" />
+          <span className="h-3 w-3 rounded-sm border-2 border-[#1D1628] bg-[#6C3CE9]" />
           Current
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm border border-emerald-400/60 bg-emerald-500/25" />
+          <span className="h-3 w-3 rounded-sm border-2 border-[#1D1628] bg-[#DDF7EB]" />
           Answered
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm border border-slate-700 bg-[#080d1d]" />
+          <span className="h-3 w-3 rounded-sm border-2 border-[#1D1628] bg-[#FAF8F2]" />
           Unanswered
         </span>
       </div>

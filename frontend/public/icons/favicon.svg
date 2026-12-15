@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Tactile Warm Offset Shadow -->
+  <rect x="8" y="8" width="50" height="50" rx="14" fill="#1D1628" />
+  <!-- Badge Body -->
+  <rect x="4" y="4" width="50" height="50" rx="14" fill="#6C3CE9" stroke="#1D1628" stroke-width="3.5" />
+  <!-- Playful Marigold Sparkle Top-Right -->
+  <circle cx="44" cy="14" r="7" fill="#F5B700" stroke="#1D1628" stroke-width="2.5" />
+  <!-- Crisp Friendly 'N' Lettermark -->
+  <path
+    d="M17.5 41.5V19.5h6.5l11 14.5V19.5h6v22h-6.2l-11.3-14.8v14.8h-6Z"
+    fill="#FAF8F2"
+    stroke="#1D1628"
+    stroke-width="1.5"
+    stroke-linejoin="round"
+  />
+</svg>

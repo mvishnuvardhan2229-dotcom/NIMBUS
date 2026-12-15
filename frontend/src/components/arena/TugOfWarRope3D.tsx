@@ -34,146 +34,151 @@ export function TugOfWarRope3D({
   const winnerLabel =
     tugState.leadingTeamId === 'TIE'
       ? isCompleted
-        ? 'Exact tie'
-        : 'Deadlocked at center'
+        ? 'Dead Heat Tie!'
+        : 'Tied in the Middle!'
       : isCompleted
-        ? `Team ${tugState.leadingTeamId} wins the arena`
-        : `Team ${tugState.leadingTeamId} leads`;
+        ? `Team ${tugState.leadingTeamId} Wins!`
+        : `Team ${tugState.leadingTeamId} is Pulling Ahead!`;
 
   return (
     <section
       aria-label="Tug of War live rope arena"
-      className="surface-panel overflow-hidden rounded-3xl"
+      className="tactile-card-lg overflow-hidden rounded-3xl bg-white"
     >
-      {/* Top scoreboard bar */}
-      <div className="grid grid-cols-1 gap-4 border-b border-slate-800/80 px-5 py-5 sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:px-7">
-        {/* Team A (Left — Electric Cyan) */}
-        <div className="flex items-center justify-between gap-4 sm:justify-start">
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-cyan-400/35 bg-cyan-500/15 font-display text-xl font-black text-cyan-200">
+      {/* Top Team Scoreboard Bar */}
+      <div className="grid grid-cols-1 gap-4 border-b-2 border-[#1D1628] bg-white px-5 py-5 sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:px-7">
+        {/* Team A (Left — Team Red #E64946) */}
+        <div className="flex min-w-0 items-center justify-between gap-3 sm:justify-start">
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-2 border-[#1D1628] bg-[#E64946] font-display text-xl font-black text-white shadow-[2px_2px_0px_#1D1628]">
             A
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h3 className={`font-display font-bold text-white ${projectorScale ? 'text-2xl' : 'text-lg'}`}>
-                Team A
+            <div className="flex flex-wrap items-center gap-2">
+              <h3
+                className={`font-display font-black text-[#1D1628] ${projectorScale ? 'text-2xl' : 'text-lg'}`}
+              >
+                Team Red (A)
               </h3>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs font-bold text-[#544C63]">
                 {teamA.playerCount} {teamA.playerCount === 1 ? 'player' : 'players'}
               </span>
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 tabular-nums">
-              <span>{teamA.totalCorrect} correct</span>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold text-[#544C63] tabular-nums">
+              <span>{teamA.totalCorrect} right</span>
               <span aria-hidden="true">·</span>
-              <span>{teamA.finishedCount}/{teamA.playerCount} finished</span>
+              <span>
+                {teamA.finishedCount}/{teamA.playerCount} done
+              </span>
               <span aria-hidden="true">·</span>
               <span>{formatDurationMs(teamA.aggregateAnswerTimeMs)}</span>
             </div>
           </div>
           <div className="ml-auto text-right">
-            <p className={`font-mono font-bold text-cyan-200 tabular-nums ${projectorScale ? 'text-4xl' : 'text-2xl sm:text-3xl'}`}>
+            <p
+              className={`font-mono font-black text-[#E64946] tabular-nums ${projectorScale ? 'text-4xl' : 'text-2xl sm:text-3xl'}`}
+            >
               {formatScoreMilli(teamA.totalScoreMilli)}
             </p>
-            <p className="text-[11px] text-slate-400">pts</p>
+            <p className="text-[11px] font-bold text-[#544C63]">pts</p>
           </div>
         </div>
 
         {/* Center Status / Lead */}
-        <div className="flex flex-col items-center justify-center text-center">
-          <div className="flex items-center gap-2 font-display text-sm font-bold text-white sm:text-base">
+        <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-[#1D1628] bg-[#FFF0D6] px-4 py-2 text-center shadow-[2px_2px_0px_#1D1628]">
+          <div className="flex items-center gap-2 font-display text-sm font-black text-[#1D1628] sm:text-base">
             {isCompleted && tugState.leadingTeamId !== 'TIE' ? (
-              <Crown className="h-4 w-4 text-amber-300" />
+              <Crown className="h-4 w-4 text-[#F5B700]" />
             ) : (
-              <Shield className="h-4 w-4 text-slate-400" />
+              <Shield className="h-4 w-4 text-[#6C3CE9]" />
             )}
             <span>{winnerLabel}</span>
           </div>
-          <p className="mt-1 font-mono text-xs text-slate-400 tabular-nums">
-            Rope {tugState.ropePosition > 0 ? `+${tugState.ropePosition} A` : tugState.ropePosition < 0 ? `${tugState.ropePosition} B` : '0 Center'}
+          <p className="mt-0.5 font-mono text-xs font-bold text-[#544C63] tabular-nums">
+            Rope:{' '}
+            {tugState.ropePosition > 0
+              ? `+${tugState.ropePosition} Red`
+              : tugState.ropePosition < 0
+                ? `${Math.abs(tugState.ropePosition)} Blue`
+                : '0 Center'}
           </p>
         </div>
 
-        {/* Team B (Right — Championship Amber) */}
-        <div className="flex items-center justify-between gap-4 sm:flex-row-reverse sm:justify-start">
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-amber-400/35 bg-amber-500/15 font-display text-xl font-black text-amber-200">
+        {/* Team B (Right — Team Blue #2575FC) */}
+        <div className="flex min-w-0 items-center justify-between gap-3 sm:flex-row-reverse sm:justify-start">
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-2 border-[#1D1628] bg-[#2575FC] font-display text-xl font-black text-white shadow-[2px_2px_0px_#1D1628]">
             B
           </div>
           <div className="min-w-0 sm:text-right">
-            <div className="flex items-center gap-2 sm:justify-end">
-              <h3 className={`font-display font-bold text-white ${projectorScale ? 'text-2xl' : 'text-lg'}`}>
-                Team B
+            <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+              <h3
+                className={`font-display font-black text-[#1D1628] ${projectorScale ? 'text-2xl' : 'text-lg'}`}
+              >
+                Team Blue (B)
               </h3>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs font-bold text-[#544C63]">
                 {teamB.playerCount} {teamB.playerCount === 1 ? 'player' : 'players'}
               </span>
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 tabular-nums sm:justify-end">
-              <span>{teamB.totalCorrect} correct</span>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold text-[#544C63] tabular-nums sm:justify-end">
+              <span>{teamB.totalCorrect} right</span>
               <span aria-hidden="true">·</span>
-              <span>{teamB.finishedCount}/{teamB.playerCount} finished</span>
+              <span>
+                {teamB.finishedCount}/{teamB.playerCount} done
+              </span>
               <span aria-hidden="true">·</span>
               <span>{formatDurationMs(teamB.aggregateAnswerTimeMs)}</span>
             </div>
           </div>
-          <div className="ml-auto text-right sm:ml-0 sm:mr-auto sm:text-left">
-            <p className={`font-mono font-bold text-amber-200 tabular-nums ${projectorScale ? 'text-4xl' : 'text-2xl sm:text-3xl'}`}>
+          <div className="ml-auto text-right sm:mr-auto sm:ml-0 sm:text-left">
+            <p
+              className={`font-mono font-black text-[#2575FC] tabular-nums ${projectorScale ? 'text-4xl' : 'text-2xl sm:text-3xl'}`}
+            >
               {formatScoreMilli(teamB.totalScoreMilli)}
             </p>
-            <p className="text-[11px] text-slate-400">pts</p>
+            <p className="text-[11px] font-bold text-[#544C63]">pts</p>
           </div>
         </div>
       </div>
 
-      {/* Dimensional 3D Braided Rope Arena Stage */}
-      <div className={`tug-pit-floor relative px-5 ${projectorScale ? 'py-14 sm:px-10' : 'py-9 sm:px-8'}`}>
-        {/* Perspective arena floor guidelines */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 opacity-35"
-          style={{
-            backgroundImage:
-              'linear-gradient(90deg, rgba(148,163,184,0.18) 1px, transparent 1px)',
-            backgroundSize: '10% 100%',
-            maskImage: 'linear-gradient(to top, #000, transparent)',
-          }}
-        />
-
-        {/* End-zone victory markers */}
-        <div className="mb-3 flex items-center justify-between text-[11px] font-semibold text-slate-400">
-          <span className="text-cyan-300">Team A Pull Zone</span>
-          <span>Center Line</span>
-          <span className="text-amber-300">Team B Pull Zone</span>
+      {/* Warm Sunny Turf Tug-of-War Rope Track */}
+      <div
+        className={`tug-pit-floor relative px-5 ${projectorScale ? 'py-14 sm:px-10' : 'py-9 sm:px-8'}`}
+      >
+        <div className="mb-3 flex items-center justify-between text-xs font-extrabold">
+          <span className="text-[#E64946]">← Team Red Pull Zone</span>
+          <span className="text-[#544C63]">Center Chalk Line</span>
+          <span className="text-[#2575FC]">Team Blue Pull Zone →</span>
         </div>
 
-        {/* Rope Track Container */}
         <div className="relative h-20 w-full select-none">
-          {/* Team A Zone Highlight */}
+          {/* Team Red Zone Highlight */}
           <div
             aria-hidden="true"
-            className="absolute inset-y-3 left-0 w-1/2 rounded-l-2xl border-y border-l border-cyan-400/20 bg-gradient-to-r from-cyan-500/15 to-transparent"
+            className="absolute inset-y-3 left-0 w-1/2 rounded-l-2xl border-y-2 border-l-2 border-[#1D1628] bg-[#FFE0DC]/75"
           />
-          {/* Team B Zone Highlight */}
+          {/* Team Blue Zone Highlight */}
           <div
             aria-hidden="true"
-            className="absolute inset-y-3 right-0 w-1/2 rounded-r-2xl border-y border-r border-amber-400/20 bg-gradient-to-l from-amber-500/15 to-transparent"
-          />
-
-          {/* Center Pit Line */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-y-1 left-1/2 w-0.5 -translate-x-1/2 bg-white/45 shadow-[0_0_12px_rgba(255,255,255,0.45)]"
+            className="absolute inset-y-3 right-0 w-1/2 rounded-r-2xl border-y-2 border-r-2 border-[#1D1628] bg-[#DCEBFF]/75"
           />
 
-          {/* Scale Tick Marks (-75, -50, -25, +25, +50, +75) */}
+          {/* Center Chalk Line */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-y-1 left-1/2 w-1 -translate-x-1/2 rounded-full bg-[#1D1628]"
+          />
+
+          {/* Scale Tick Marks */}
           {[12.5, 25, 37.5, 62.5, 75, 87.5].map((pct) => (
             <div
               key={pct}
               aria-hidden="true"
-              className="absolute top-3 bottom-3 w-px bg-slate-600/35"
+              className="absolute top-4 bottom-4 w-0.5 bg-[#1D1628]/20"
               style={{ left: `${pct}%` }}
             />
           ))}
 
-          {/* Realistic Braided Dimensional Rope SVG */}
+          {/* Tactile Braided Rope SVG */}
           <div className="absolute inset-x-2 top-1/2 -translate-y-1/2 overflow-hidden rounded-full">
             <svg
               viewBox="0 0 1000 32"
@@ -181,44 +186,44 @@ export function TugOfWarRope3D({
               className="tug-rope-smooth h-5 w-full sm:h-6"
               style={{
                 transform: `translateX(${(clampedPercent - 50) * 0.25}%)`,
-                filter: 'drop-shadow(0 8px 10px rgba(0, 0, 0, 0.72))',
               }}
               aria-hidden="true"
             >
               <defs>
-                <linearGradient id="nimbusRopeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="#fde68a" />
-                  <stop offset="35%" stopColor="#d97706" />
-                  <stop offset="70%" stopColor="#92400e" />
-                  <stop offset="100%" stopColor="#451a03" />
-                </linearGradient>
                 <pattern
-                  id="nimbusRopeBraid"
-                  width="22"
+                  id="nimbusWarmRopeBraid"
+                  width="24"
                   height="32"
                   patternUnits="userSpaceOnUse"
-                  patternTransform="skewX(-28)"
+                  patternTransform="skewX(-25)"
                 >
-                  <rect width="22" height="32" fill="url(#nimbusRopeGrad)" />
+                  <rect width="24" height="32" fill="#F5B700" />
                   <path
-                    d="M0 0 L11 32 M11 0 L22 32"
-                    stroke="rgba(255,251,235,0.34)"
-                    strokeWidth="2.4"
+                    d="M0 0 L12 32 M12 0 L24 32"
+                    stroke="#FFF7D6"
+                    strokeWidth="3"
                   />
                   <path
-                    d="M5 0 L16 32"
-                    stroke="rgba(69,26,3,0.48)"
-                    strokeWidth="2.8"
+                    d="M6 0 L18 32"
+                    stroke="#1D1628"
+                    strokeWidth="2.5"
                   />
                 </pattern>
               </defs>
-              <rect x="0" y="6" width="1000" height="20" rx="10" fill="url(#nimbusRopeBraid)" />
-              {/* Top specular fiber highlight */}
-              <rect x="0" y="8" width="1000" height="3.5" rx="2" fill="rgba(255,255,255,0.22)" />
+              <rect
+                x="0"
+                y="5"
+                width="1000"
+                height="22"
+                rx="11"
+                fill="url(#nimbusWarmRopeBraid)"
+                stroke="#1D1628"
+                strokeWidth="4"
+              />
             </svg>
           </div>
 
-          {/* Authoritative Center Flag / Knot Marker */}
+          {/* Authoritative Center Knot & Flag Marker */}
           <div
             data-testid="tug-rope-knot"
             data-rope-position={tugState.ropePosition}
@@ -228,23 +233,22 @@ export function TugOfWarRope3D({
             <div className="relative flex flex-col items-center">
               <div
                 className={[
-                  'h-10 w-5 rounded-md border-2 shadow-[0_8px_22px_rgba(0,0,0,0.75)]',
+                  'h-10 w-5 rounded-lg border-2 border-[#1D1628] shadow-[2px_2px_0px_#1D1628]',
                   tugState.leadingTeamId === 'A'
-                    ? 'border-cyan-200 bg-gradient-to-b from-cyan-300 to-blue-600'
+                    ? 'bg-[#E64946]'
                     : tugState.leadingTeamId === 'B'
-                      ? 'border-amber-100 bg-gradient-to-b from-amber-300 to-orange-600'
-                      : 'border-white bg-gradient-to-b from-slate-200 to-slate-500',
+                      ? 'bg-[#2575FC]'
+                      : 'bg-[#6C3CE9]',
                 ].join(' ')}
               />
-              {/* Hanging pennant marker */}
               <div
                 className={[
-                  'mt-0.5 h-3.5 w-3.5 rotate-45 rounded-xs border',
+                  'mt-0.5 h-3.5 w-3.5 rotate-45 rounded-xs border-2 border-[#1D1628]',
                   tugState.leadingTeamId === 'A'
-                    ? 'border-cyan-200 bg-cyan-400'
+                    ? 'bg-[#E64946]'
                     : tugState.leadingTeamId === 'B'
-                      ? 'border-amber-200 bg-amber-400'
-                      : 'border-slate-200 bg-slate-300',
+                      ? 'bg-[#2575FC]'
+                      : 'bg-[#F5B700]',
                 ].join(' ')}
               />
             </div>
@@ -252,33 +256,33 @@ export function TugOfWarRope3D({
         </div>
       </div>
 
-      {/* Team Rosters when available */}
+      {/* Team Rosters */}
       {(teamAMembers.length > 0 || teamBMembers.length > 0) && (
-        <div className="grid gap-4 border-t border-slate-800/80 px-5 py-4 sm:grid-cols-2 sm:px-7">
-          <div>
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-cyan-200">
-              <Users className="h-3.5 w-3.5" /> Team A Roster ({teamAMembers.length}/5)
+        <div className="grid gap-4 border-t-2 border-[#1D1628] bg-[#FAF8F2] px-5 py-4 sm:grid-cols-2 sm:px-7">
+          <div className="min-w-0">
+            <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-[#E64946]">
+              <Users className="h-3.5 w-3.5" /> Team Red Squad ({teamAMembers.length}/5)
             </p>
             <div className="space-y-1.5">
               {teamAMembers.map((p) => (
                 <div
                   key={p.participantId}
                   className={[
-                    'flex items-center justify-between rounded-xl border px-3 py-2 text-xs',
+                    'flex items-center justify-between gap-2 rounded-xl border-2 border-[#1D1628] px-3 py-2 text-xs',
                     p.participantId === myParticipantId
-                      ? 'border-cyan-400/40 bg-cyan-500/10 text-white'
-                      : 'border-slate-800 bg-slate-900/50 text-slate-300',
+                      ? 'bg-[#FFE0DC] font-bold text-[#1D1628]'
+                      : 'bg-white text-[#1D1628]',
                   ].join(' ')}
                 >
-                  <span className="truncate font-medium">
+                  <span className="truncate font-bold">
                     {p.displayName}
                     {p.participantId === myParticipantId ? ' (You)' : ''}
                   </span>
-                  <span className="flex shrink-0 items-center gap-2.5 font-mono tabular-nums">
+                  <span className="flex shrink-0 items-center gap-2 font-mono font-bold tabular-nums">
                     {p.scoreMilli !== null ? (
-                      <span className="text-cyan-200">{formatScoreMilli(p.scoreMilli)} pts</span>
+                      <span className="text-[#E64946]">{formatScoreMilli(p.scoreMilli)} pts</span>
                     ) : null}
-                    <span className={p.connected ? 'text-emerald-300' : 'text-slate-500'}>
+                    <span className={p.connected ? 'text-[#1FA971]' : 'text-[#544C63]'}>
                       {p.connected ? 'Online' : 'Offline'}
                     </span>
                   </span>
@@ -286,30 +290,31 @@ export function TugOfWarRope3D({
               ))}
             </div>
           </div>
-          <div>
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-amber-200">
-              <Users className="h-3.5 w-3.5" /> Team B Roster ({teamBMembers.length}/5)
+
+          <div className="min-w-0">
+            <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-[#2575FC]">
+              <Users className="h-3.5 w-3.5" /> Team Blue Squad ({teamBMembers.length}/5)
             </p>
             <div className="space-y-1.5">
               {teamBMembers.map((p) => (
                 <div
                   key={p.participantId}
                   className={[
-                    'flex items-center justify-between rounded-xl border px-3 py-2 text-xs',
+                    'flex items-center justify-between gap-2 rounded-xl border-2 border-[#1D1628] px-3 py-2 text-xs',
                     p.participantId === myParticipantId
-                      ? 'border-amber-400/40 bg-amber-500/10 text-white'
-                      : 'border-slate-800 bg-slate-900/50 text-slate-300',
+                      ? 'bg-[#DCEBFF] font-bold text-[#1D1628]'
+                      : 'bg-white text-[#1D1628]',
                   ].join(' ')}
                 >
-                  <span className="truncate font-medium">
+                  <span className="truncate font-bold">
                     {p.displayName}
                     {p.participantId === myParticipantId ? ' (You)' : ''}
                   </span>
-                  <span className="flex shrink-0 items-center gap-2.5 font-mono tabular-nums">
+                  <span className="flex shrink-0 items-center gap-2 font-mono font-bold tabular-nums">
                     {p.scoreMilli !== null ? (
-                      <span className="text-amber-200">{formatScoreMilli(p.scoreMilli)} pts</span>
+                      <span className="text-[#2575FC]">{formatScoreMilli(p.scoreMilli)} pts</span>
                     ) : null}
-                    <span className={p.connected ? 'text-emerald-300' : 'text-slate-500'}>
+                    <span className={p.connected ? 'text-[#1FA971]' : 'text-[#544C63]'}>
                       {p.connected ? 'Online' : 'Offline'}
                     </span>
                   </span>

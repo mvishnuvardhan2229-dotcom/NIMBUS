@@ -36,7 +36,7 @@ export function FinishAttemptDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#1D1628]/55 p-4 backdrop-blur-xs"
       onClick={(e) => {
         if (e.target === e.currentTarget && !loading) onCancel();
       }}
@@ -46,43 +46,43 @@ export function FinishAttemptDialog({
         aria-modal="true"
         aria-labelledby="finish-attempt-title"
         aria-describedby="finish-attempt-desc"
-        className="w-full max-w-md rounded-3xl border border-amber-400/35 bg-[#0b1224] p-6 shadow-2xl"
+        className="tactile-card-lg w-full max-w-md rounded-3xl bg-white p-6"
       >
         <div className="flex items-start gap-3.5">
-          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-amber-400/35 bg-amber-500/12 text-amber-300">
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border-2 border-[#1D1628] bg-[#FFF0D6] text-[#1D1628]">
             <Flag className="h-5 w-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h3
               id="finish-attempt-title"
-              className="font-display text-lg font-extrabold text-white"
+              className="font-display text-lg font-black text-[#1D1628]"
             >
-              Finish your quiz attempt?
+              Lock in your answers?
             </h3>
-            <p id="finish-attempt-desc" className="mt-1.5 text-sm leading-relaxed text-slate-300">
-              Submitting now locks your attempt immediately and shows your individual performance
-              report. Other participants will continue without interruption.
+            <p id="finish-attempt-desc" className="mt-1.5 text-sm leading-relaxed text-[#544C63]">
+              Once you finish, your score locks in and your personal review opens right away.
+              Everyone else can keep playing until time runs out.
             </p>
           </div>
         </div>
 
-        <dl className="mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-slate-800 bg-[#070c1b] p-3.5 text-center font-mono tabular-nums">
+        <dl className="mt-5 grid grid-cols-2 gap-3 rounded-2xl border-2 border-[#1D1628] bg-[#FAF8F2] p-3.5 text-center font-mono tabular-nums">
           <div>
-            <dt className="text-[11px] text-slate-400">Answered</dt>
-            <dd className="mt-0.5 text-lg font-bold text-emerald-300">{answeredCount}</dd>
+            <dt className="text-[11px] font-bold text-[#544C63]">Answered</dt>
+            <dd className="mt-0.5 text-xl font-black text-[#1FA971]">{answeredCount}</dd>
           </div>
           <div>
-            <dt className="text-[11px] text-slate-400">Unanswered</dt>
-            <dd className="mt-0.5 text-lg font-bold text-amber-300">{unansweredCount}</dd>
+            <dt className="text-[11px] font-bold text-[#544C63]">Unanswered</dt>
+            <dd className="mt-0.5 text-xl font-black text-[#E64946]">{unansweredCount}</dd>
           </div>
         </dl>
 
         {unansweredCount > 0 && (
-          <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-100">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+          <div className="mt-4 flex items-start gap-2 rounded-xl border-2 border-[#1D1628] bg-[#FFF0D6] px-3.5 py-2.5 text-xs font-semibold text-[#1D1628]">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#E64946]" />
             <span>
-              {unansweredCount} unanswered question{unansweredCount === 1 ? '' : 's'} will be locked
-              as unanswered and scored zero. You cannot reopen your attempt after finishing.
+              You still have {unansweredCount} blank question{unansweredCount === 1 ? '' : 's'} —
+              those will score zero if you finish now.
             </span>
           </div>
         )}
@@ -90,12 +90,12 @@ export function FinishAttemptDialog({
         <div className="mt-6 flex flex-wrap justify-end gap-2.5">
           <Button
             type="button"
-            variant="ghost"
+            variant="secondary"
             size="md"
             disabled={loading}
             onClick={onCancel}
           >
-            Continue Quiz
+            Keep Playing
           </Button>
           <Button
             type="button"
@@ -104,7 +104,7 @@ export function FinishAttemptDialog({
             loading={loading}
             onClick={onConfirm}
           >
-            Confirm Finish Attempt
+            Yes, Finish Attempt
           </Button>
         </div>
       </div>

@@ -804,7 +804,7 @@ export function AdminAccessPage() {
   if (checkingSession && !api) {
     return (
       <AppShell>
-        <div className="mx-auto max-w-md py-16 text-center text-sm text-slate-400">
+        <div className="mx-auto max-w-md py-16 text-center text-sm font-semibold text-[#544C63]">
           Verifying administrator session…
         </div>
       </AppShell>
@@ -815,69 +815,67 @@ export function AdminAccessPage() {
   if (!api) {
     return (
       <AppShell>
-        <div className="mx-auto max-w-5xl">
+        <div className="mx-auto max-w-5xl min-w-0">
           <Link
             to="/"
-            className="mb-6 inline-flex items-center gap-2 text-xs font-medium text-slate-400 transition-colors hover:text-cyan-200"
+            className="mb-6 inline-flex min-h-10 items-center gap-2 text-xs font-bold text-[#544C63] transition-colors hover:text-[#1D1628]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to overview
           </Link>
 
-          <div className="surface-panel grid overflow-hidden rounded-[2rem] lg:grid-cols-2">
+          <div className="tactile-card-lg grid overflow-hidden rounded-3xl bg-white lg:grid-cols-2">
             {/* Left Command Brand Panel */}
-            <div className="relative flex min-h-[420px] flex-col justify-between bg-gradient-to-br from-[#0e1938] via-[#090f24] to-[#081b2a] p-8 sm:p-10">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-cyan-500/12 blur-3xl"
-              />
+            <div className="relative flex min-h-[360px] flex-col justify-between border-b-2 border-[#1D1628] bg-[#EDE6FF] p-7 sm:p-10 lg:border-r-2 lg:border-b-0">
               <div className="relative">
-                <div className="mb-6 grid h-12 w-12 place-items-center rounded-2xl border border-cyan-400/35 bg-cyan-500/15 text-cyan-200">
+                <div className="mb-6 grid h-12 w-12 place-items-center rounded-2xl border-2 border-[#1D1628] bg-[#F5B700] text-[#1D1628] shadow-[2px_2px_0px_#1D1628]">
                   <ShieldCheck className="h-6 w-6" />
                 </div>
-                <p className="text-xs font-semibold text-cyan-300">Operator Console</p>
-                <h1 className="mt-2 font-display text-4xl font-black tracking-tight text-white">
+                <p className="text-xs font-extrabold tracking-wider text-[#4E23C4] uppercase">
+                  Host Console
+                </p>
+                <h1 className="mt-2 font-display text-3xl font-black tracking-tight text-[#1D1628] sm:text-4xl">
                   Command the Arena.
                 </h1>
-                <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-300">
+                <p className="mt-4 max-w-sm text-sm leading-relaxed font-medium text-[#544C63]">
                   Launch official Live Quiz or Tug of War matches, manage waiting rooms with QR
-                  check-in, broadcast to projectors, and inspect permanent DynamoDB archives.
+                  check-in, project to big screens, and inspect permanent archives.
                 </p>
 
-                <ul className="mt-6 space-y-2.5 text-xs text-slate-300">
+                <ul className="mt-6 space-y-2.5 text-xs font-bold text-[#1D1628]">
                   <li className="flex items-center gap-2.5">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-300" />
-                    Single-active-match concurrency enforced by Cloudflare Coordinator
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1FA971]" />
+                    Single-active-match guard via Cloudflare Coordinator
                   </li>
                   <li className="flex items-center gap-2.5">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-300" />
-                    Server-authoritative Live Quiz &amp; Tug of War scoring across 4 profiles
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1FA971]" />
+                    Live Quiz &amp; Tug of War scoring across 4 profiles
                   </li>
                   <li className="flex items-center gap-2.5">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-300" />
-                    Permanent D1 student registry, session revocation, and DynamoDB archival
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1FA971]" />
+                    D1 student directory, session controls &amp; DynamoDB archive
                   </li>
                 </ul>
               </div>
 
-              <p className="relative mt-8 text-xs text-slate-400">
-                Single-administrator password authentication · NIMBUS Arena Console
+              <p className="relative mt-8 text-xs font-bold text-[#544C63]">
+                AWS SBG · RGUKT Ongole · Host Sign In
               </p>
             </div>
 
             {/* Right Sign-In Form */}
-            <div className="flex flex-col justify-center p-7 sm:p-10">
-              <p className="text-xs font-semibold text-cyan-300">Administrator Access</p>
-              <h2 className="mt-1.5 font-display text-2xl font-bold text-white">
+            <div className="flex min-w-0 flex-col justify-center p-7 sm:p-10">
+              <p className="text-xs font-extrabold text-[#6C3CE9]">Administrator Access</p>
+              <h2 className="mt-1.5 font-display text-2xl font-black text-[#1D1628]">
                 Admin Login
               </h2>
-              <p className="mt-2 text-sm text-slate-400">
-                Enter the NIMBUS administrator password to open the Command Center.
+              <p className="mt-2 text-sm text-[#544C63]">
+                Enter the NIMBUS administrator password to open the console.
               </p>
 
               {returnTo && (
-                <div className="mt-4 rounded-xl border border-cyan-400/30 bg-cyan-500/8 px-3.5 py-2.5 text-xs text-cyan-100">
-                  Sign in required to open <code className="font-mono">{returnTo}</code>.
+                <div className="mt-4 rounded-xl border border-[#6C3CE9]/35 bg-[#EDE6FF]/60 px-3.5 py-2.5 text-xs font-semibold text-[#1D1628]">
+                  Sign in required to open <code className="font-mono font-bold">{returnTo}</code>.
                   You will be redirected automatically after verification.
                 </div>
               )}
@@ -887,7 +885,7 @@ export function AdminAccessPage() {
                   <div className="mb-1.5 flex items-center justify-between">
                     <label
                       htmlFor="admin-password-input"
-                      className="text-xs font-medium text-slate-300"
+                      className="text-xs font-bold text-[#1D1628]"
                     >
                       Admin Password
                     </label>
@@ -895,7 +893,7 @@ export function AdminAccessPage() {
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-slate-200"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#544C63] hover:text-[#1D1628]"
                     >
                       {showPassword ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                       {showPassword ? 'Hide' : 'Show'}
@@ -911,14 +909,14 @@ export function AdminAccessPage() {
                     onChange={(e) => setPasswordInput(e.target.value)}
                     required
                     maxLength={128}
-                    className="w-full rounded-xl border border-slate-700/80 bg-[#080d1d] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-cyan-400"
+                    className="min-h-11 w-full box-border rounded-xl border-2 border-[#1D1628] bg-[#FAF8F2] px-3.5 py-2.5 text-sm text-[#1D1628] placeholder:text-[#544C63]/55 outline-none focus:border-[#6C3CE9]"
                   />
                 </div>
 
                 {notice && (
                   <div
                     role="status"
-                    className="rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-100"
+                    className="rounded-xl border border-[#1FA971]/40 bg-[#DDF7EB] p-3.5 text-xs font-bold text-[#116944]"
                   >
                     {notice}
                   </div>
@@ -927,7 +925,7 @@ export function AdminAccessPage() {
                 {error && (
                   <div
                     role="alert"
-                    className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-3.5 text-xs text-rose-100"
+                    className="rounded-xl border border-[#E64946]/45 bg-[#FDE5E4] p-3.5 text-xs font-bold text-[#B32624]"
                   >
                     {error}
                   </div>
@@ -938,9 +936,9 @@ export function AdminAccessPage() {
                 </Button>
               </form>
 
-              <p className="mt-5 text-xs leading-relaxed text-slate-400">
-                Sessions are verified server-side and protected with a secure 8-hour HttpOnly cookie.
-                Students do not need an administrator password to join public competitions.
+              <p className="mt-5 text-xs leading-relaxed text-[#544C63]">
+                Sessions use a secure 8-hour HttpOnly cookie. Students do not need an admin
+                password to join competitions.
               </p>
             </div>
           </div>
@@ -949,16 +947,16 @@ export function AdminAccessPage() {
     );
   }
 
-  // AUTHENTICATED ADMIN COMMAND CENTER
+  // AUTHENTICATED ADMIN COMMAND CENTER (Calm Warm Light Productivity Dashboard)
   return (
     <AppShell>
-      <div className="mx-auto max-w-7xl space-y-6">
+      <div className="mx-auto max-w-6xl min-w-0 space-y-6">
         {/* Top Command Header */}
-        <section className="surface-panel flex flex-wrap items-center justify-between gap-4 rounded-3xl p-5 sm:p-6">
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-                Admin Command Center
+        <section className="calm-panel flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5 sm:p-6">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-display text-2xl font-black tracking-tight text-[#1D1628] sm:text-3xl">
+                Admin Console
               </h1>
               <StatusBadge
                 label={
@@ -969,14 +967,14 @@ export function AdminAccessPage() {
                 tone="emerald"
               />
               {adminPrincipal && (
-                <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                <span className="font-mono text-[11px] font-semibold text-[#544C63] tabular-nums">
                   {formatRemainingExpiry(adminPrincipal.expiresAtMs)}
                 </span>
               )}
             </div>
-            <p className="mt-1 text-xs text-slate-400">
-              Manage Live Quiz & Tug of War matches, question sets, projector display, and archive
-              status.
+            <p className="mt-1 text-xs text-[#544C63]">
+              Manage Live Quiz &amp; Tug of War matches, question packs, projector display, and
+              archive status.
             </p>
           </div>
 
@@ -1012,10 +1010,10 @@ export function AdminAccessPage() {
           </div>
         </section>
 
-        {/* Primary Workspace Tabs */}
+        {/* Primary Workspace Tabs (Clean Responsive Bar) */}
         <nav
           aria-label="Admin sections"
-          className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-slate-800/90 bg-[#080d1d] p-1.5"
+          className="calm-panel flex max-w-full items-center gap-1.5 overflow-x-auto rounded-2xl p-1.5"
         >
           {(
             [
@@ -1033,10 +1031,10 @@ export function AdminAccessPage() {
               type="button"
               onClick={() => setActiveTab(id)}
               className={[
-                'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors',
+                'inline-flex min-h-10 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer',
                 activeTab === id
-                  ? 'bg-cyan-500/18 text-cyan-100'
-                  : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200',
+                  ? 'bg-[#6C3CE9] text-white'
+                  : 'text-[#544C63] hover:bg-[#FAF8F2] hover:text-[#1D1628]',
               ].join(' ')}
             >
               <Icon className="h-4 w-4" />
@@ -1049,19 +1047,19 @@ export function AdminAccessPage() {
         {error && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-2xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-100"
+            className="flex items-start gap-2.5 rounded-xl border border-[#E64946]/45 bg-[#FDE5E4] px-4 py-3 text-xs font-bold text-[#B32624]"
           >
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
-            <span>{error}</span>
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span className="min-w-0 break-words">{error}</span>
           </div>
         )}
         {notice && (
           <div
             role="status"
-            className="flex items-start gap-2.5 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-100"
+            className="flex items-start gap-2.5 rounded-xl border border-[#1FA971]/40 bg-[#DDF7EB] px-4 py-3 text-xs font-bold text-[#116944]"
           >
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
-            <span>{notice}</span>
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+            <span className="min-w-0 break-words">{notice}</span>
           </div>
         )}
 
@@ -1070,50 +1068,50 @@ export function AdminAccessPage() {
           <div className="space-y-6">
             {/* Compact KPI Row */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="surface-panel rounded-2xl p-5">
-                <div className="flex items-center justify-between text-slate-400">
-                  <span className="text-xs font-medium">Server Matches</span>
-                  <Activity className="h-4 w-4 text-cyan-300" />
+              <div className="calm-panel rounded-2xl p-5">
+                <div className="flex items-center justify-between text-[#544C63]">
+                  <span className="text-xs font-bold">Server Matches</span>
+                  <Activity className="h-4 w-4 text-[#6C3CE9]" />
                 </div>
-                <p className="mt-3 font-mono text-3xl font-bold text-white tabular-nums">
+                <p className="mt-3 font-mono text-3xl font-black text-[#1D1628] tabular-nums">
                   {matches.length}
                 </p>
-                <p className="mt-1 text-xs text-slate-400">Recent coordinator history</p>
+                <p className="mt-1 text-xs text-[#544C63]">Recent coordinator history</p>
               </div>
 
-              <div className="surface-panel rounded-2xl p-5">
-                <div className="flex items-center justify-between text-slate-400">
-                  <span className="text-xs font-medium">Completed</span>
-                  <Trophy className="h-4 w-4 text-amber-300" />
+              <div className="calm-panel rounded-2xl p-5">
+                <div className="flex items-center justify-between text-[#544C63]">
+                  <span className="text-xs font-bold">Completed</span>
+                  <Trophy className="h-4 w-4 text-[#F5B700]" />
                 </div>
-                <p className="mt-3 font-mono text-3xl font-bold text-white tabular-nums">
+                <p className="mt-3 font-mono text-3xl font-black text-[#1D1628] tabular-nums">
                   {matches.filter((m) => m.status === 'COMPLETED').length}
                 </p>
-                <p className="mt-1 text-xs text-slate-400">Ready for archive review</p>
+                <p className="mt-1 text-xs text-[#544C63]">Ready for archive review</p>
               </div>
 
-              <div className="surface-panel rounded-2xl p-5">
-                <div className="flex items-center justify-between text-slate-400">
-                  <span className="text-xs font-medium">Saved Packs</span>
-                  <BookOpen className="h-4 w-4 text-violet-300" />
+              <div className="calm-panel rounded-2xl p-5">
+                <div className="flex items-center justify-between text-[#544C63]">
+                  <span className="text-xs font-bold">Saved Packs</span>
+                  <BookOpen className="h-4 w-4 text-[#6C3CE9]" />
                 </div>
-                <p className="mt-3 font-mono text-3xl font-bold text-white tabular-nums">
+                <p className="mt-3 font-mono text-3xl font-black text-[#1D1628] tabular-nums">
                   {packs.length}
                 </p>
-                <p className="mt-1 text-xs text-slate-400 tabular-nums">
+                <p className="mt-1 text-xs text-[#544C63] tabular-nums">
                   {totalLocalQuestions} local questions
                 </p>
               </div>
 
-              <div className="surface-panel rounded-2xl p-5">
-                <div className="flex items-center justify-between text-slate-400">
-                  <span className="text-xs font-medium">Active Arena</span>
-                  <Clock3 className="h-4 w-4 text-emerald-300" />
+              <div className="calm-panel rounded-2xl p-5">
+                <div className="flex items-center justify-between text-[#544C63]">
+                  <span className="text-xs font-bold">Active Arena</span>
+                  <Clock3 className="h-4 w-4 text-[#1FA971]" />
                 </div>
-                <p className="mt-3 font-display text-lg font-bold text-white truncate">
+                <p className="mt-3 truncate font-display text-lg font-black text-[#1D1628]">
                   {activeMatchSummary ? formatMatchStatus(activeMatchSummary.status) : 'Idle'}
                 </p>
-                <p className="mt-1 truncate text-xs text-slate-400">
+                <p className="mt-1 truncate text-xs text-[#544C63]">
                   {activeMatchSummary ? activeMatchSummary.title : 'Ready to launch a match'}
                 </p>
               </div>
@@ -1121,13 +1119,13 @@ export function AdminAccessPage() {
 
             {/* Active Match Spotlight */}
             {activeMatchSummary && (
-              <section className="surface-panel flex flex-wrap items-center justify-between gap-4 rounded-3xl border-cyan-400/35 p-6">
-                <div>
-                  <StatusBadge label="Active Match Running" tone="cyan" liveDot />
-                  <h2 className="mt-2 font-display text-xl font-bold text-white">
+              <section className="calm-panel flex flex-wrap items-center justify-between gap-4 rounded-2xl border-[#6C3CE9]/45 bg-[#EDE6FF]/40 p-6">
+                <div className="min-w-0">
+                  <StatusBadge label="Active Match Running" tone="violet" liveDot />
+                  <h2 className="mt-2 font-display text-xl font-bold text-[#1D1628]">
                     {activeMatchSummary.title}
                   </h2>
-                  <p className="mt-1 font-mono text-xs text-slate-400">
+                  <p className="mt-1 font-mono text-xs text-[#544C63]">
                     {activeMatchSummary.matchId} · {formatMatchStatus(activeMatchSummary.status)}
                   </p>
                 </div>
@@ -1150,11 +1148,11 @@ export function AdminAccessPage() {
             )}
 
             {/* Recent Matches Table */}
-            <section className="surface-panel overflow-hidden rounded-3xl">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 px-6 py-4">
-                <div>
-                  <h2 className="font-display text-lg font-bold text-white">Recent Competitions</h2>
-                  <p className="text-xs text-slate-400">
+            <section className="calm-panel overflow-hidden rounded-2xl">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DFD8C8] bg-[#FAF8F2] px-5 py-4 sm:px-6">
+                <div className="min-w-0">
+                  <h2 className="font-display text-lg font-bold text-[#1D1628]">Recent Competitions</h2>
+                  <p className="text-xs text-[#544C63]">
                     Up to 25 recent matches tracked by the Cloudflare GameCoordinator
                   </p>
                 </div>
@@ -1170,11 +1168,11 @@ export function AdminAccessPage() {
 
               {matches.length === 0 ? (
                 <div className="p-10 text-center">
-                  <Swords className="mx-auto h-9 w-9 text-cyan-300" />
-                  <p className="mt-3 font-display text-base font-bold text-white">
+                  <Swords className="mx-auto h-9 w-9 text-[#6C3CE9]" />
+                  <p className="mt-3 font-display text-base font-bold text-[#1D1628]">
                     No competitions created yet
                   </p>
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-[#544C63]">
                     Create your first Live Quiz or Tug of War match from your Question Bank.
                   </p>
                   <Button
@@ -1190,18 +1188,18 @@ export function AdminAccessPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
-                      <tr className="border-b border-slate-800/80 text-xs text-slate-400">
-                        <th className="px-6 py-3 font-medium">Competition</th>
-                        <th className="px-3 py-3 font-medium">Status</th>
-                        <th className="hidden px-3 py-3 font-medium sm:table-cell">Match ID</th>
-                        <th className="hidden px-3 py-3 font-medium md:table-cell">Created</th>
-                        <th className="px-6 py-3 text-right font-medium">Actions</th>
+                      <tr className="border-b border-[#DFD8C8] bg-[#FAF8F2] text-xs font-bold text-[#544C63]">
+                        <th className="px-5 py-3 sm:px-6">Competition</th>
+                        <th className="px-3 py-3">Status</th>
+                        <th className="hidden px-3 py-3 sm:table-cell">Match ID</th>
+                        <th className="hidden px-3 py-3 md:table-cell">Created</th>
+                        <th className="px-5 py-3 text-right sm:px-6">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60">
+                    <tbody className="divide-y divide-[#DFD8C8]/70">
                       {matches.map((m) => (
-                        <tr key={m.matchId} className="hover:bg-white/[0.02]">
-                          <td className="px-6 py-3.5 font-semibold text-white">{m.title}</td>
+                        <tr key={m.matchId} className="hover:bg-[#FAF8F2]">
+                          <td className="px-5 py-3.5 font-bold text-[#1D1628] sm:px-6">{m.title}</td>
                           <td className="px-3 py-3.5">
                             <StatusBadge
                               label={formatMatchStatus(m.status)}
@@ -1209,13 +1207,13 @@ export function AdminAccessPage() {
                               liveDot={m.status === 'IN_PROGRESS'}
                             />
                           </td>
-                          <td className="hidden px-3 py-3.5 font-mono text-xs text-slate-400 sm:table-cell">
+                          <td className="hidden px-3 py-3.5 font-mono text-xs text-[#544C63] sm:table-cell">
                             {m.matchId}
                           </td>
-                          <td className="hidden px-3 py-3.5 text-xs text-slate-400 tabular-nums md:table-cell">
+                          <td className="hidden px-3 py-3.5 text-xs text-[#544C63] tabular-nums md:table-cell">
                             {formatTimestamp(m.createdAtMs)}
                           </td>
-                          <td className="px-6 py-3.5 text-right">
+                          <td className="px-5 py-3.5 text-right sm:px-6">
                             <div className="inline-flex items-center gap-2">
                               <Button
                                 size="sm"
@@ -1235,14 +1233,14 @@ export function AdminAccessPage() {
                                   variant="ghost"
                                   title="Delete completed or cancelled competition"
                                   onClick={() => setDeleteTarget(m)}
-                                  leftIcon={<Trash2 className="h-3.5 w-3.5 text-rose-300" />}
+                                  leftIcon={<Trash2 className="h-3.5 w-3.5 text-[#E64946]" />}
                                 >
                                   Delete
                                 </Button>
                               ) : (
                                 <span
                                   title="End or cancel this active match before deleting"
-                                  className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-slate-500"
+                                  className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#544C63]"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                   Active
@@ -1266,21 +1264,21 @@ export function AdminAccessPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-match-title"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D1628]/55 p-4 backdrop-blur-xs"
           >
-            <div className="w-full max-w-md rounded-3xl border border-rose-500/40 bg-[#0b1224] p-6 shadow-2xl">
+            <div className="calm-panel w-full max-w-md rounded-2xl border-2 border-[#1D1628] p-6 shadow-xl">
               <div className="flex items-start gap-3">
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-rose-500/35 bg-rose-500/15 text-rose-300">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#E64946]/35 bg-[#FDE5E4] text-[#B32624]">
                   <Trash2 className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 id="delete-match-title" className="font-display text-lg font-bold text-white">
+                  <h3 id="delete-match-title" className="font-display text-lg font-bold text-[#1D1628]">
                     Delete Competition?
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                  <p className="mt-1 text-xs leading-relaxed text-[#544C63]">
                     This permanently deletes live room data and removes{' '}
-                    <strong className="text-white">{deleteTarget.title}</strong> (
-                    <code className="font-mono text-cyan-200">{deleteTarget.matchId}</code>) from
+                    <strong className="text-[#1D1628]">{deleteTarget.title}</strong> (
+                    <code className="font-mono font-bold text-[#6C3CE9]">{deleteTarget.matchId}</code>) from
                     the competition list. Completed DynamoDB archives remain untouched.
                   </p>
                 </div>
@@ -1327,16 +1325,16 @@ export function AdminAccessPage() {
         {activeTab === 'live' && (
           <div className="space-y-6">
             {!selectedMatch ? (
-              <section className="surface-panel rounded-3xl p-10 text-center">
-                <Swords className="mx-auto h-10 w-10 text-cyan-300" />
-                <h2 className="mt-4 font-display text-xl font-bold text-white">
+              <section className="calm-panel rounded-2xl p-10 text-center">
+                <Swords className="mx-auto h-10 w-10 text-[#6C3CE9]" />
+                <h2 className="mt-4 font-display text-xl font-bold text-[#1D1628]">
                   No competition selected
                 </h2>
-                <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-400">
+                <p className="mx-auto mt-1.5 max-w-md text-sm text-[#544C63]">
                   Pick an existing match from Overview or create a new Live Quiz / Tug of War
                   competition to control it here.
                 </p>
-                <div className="mt-5 flex justify-center gap-2.5">
+                <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                   <Button variant="primary" onClick={() => setActiveTab('create')}>
                     Create Match
                   </Button>
@@ -1348,17 +1346,17 @@ export function AdminAccessPage() {
             ) : (
               <>
                 {/* Match Header & Host Lifecycle Controls */}
-                <section className="surface-panel rounded-3xl p-6">
-                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800/80 pb-5">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-3">
+                <section className="calm-panel rounded-2xl p-5 sm:p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#DFD8C8] pb-5">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
                         <StatusBadge
                           label={
                             selectedMatch.engine.gameType === 'LIVE_QUIZ'
                               ? 'Live Quiz'
                               : 'Tug of War'
                           }
-                          tone="cyan"
+                          tone="violet"
                         />
                         <StatusBadge
                           label={
@@ -1374,10 +1372,10 @@ export function AdminAccessPage() {
                           liveDot={selectedMatch.engine.status === 'IN_PROGRESS'}
                         />
                       </div>
-                      <h2 className="mt-2 font-display text-2xl font-extrabold text-white">
+                      <h2 className="mt-2 font-display text-2xl font-black text-[#1D1628]">
                         {selectedMatch.engine.title}
                       </h2>
-                      <p className="mt-1 font-mono text-xs text-slate-400">
+                      <p className="mt-1 font-mono text-xs text-[#544C63]">
                         Match ID: {selectedMatch.engine.matchId} · Event Seq #
                         {selectedMatch.engine.eventSeq}
                       </p>
@@ -1416,35 +1414,35 @@ export function AdminAccessPage() {
                   </div>
 
                   {/* Quick Telemetry Strip */}
-                  <div className="mt-5 grid gap-3 sm:grid-cols-4">
-                    <div className="rounded-2xl border border-slate-800 bg-[#080d1d] p-4">
-                      <p className="text-xs text-slate-400">Question Progress</p>
-                      <p className="mt-1 font-mono text-xl font-bold text-white tabular-nums">
+                  <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div className="calm-subpanel rounded-xl p-4">
+                      <p className="text-xs font-bold text-[#544C63]">Question Progress</p>
+                      <p className="mt-1 font-mono text-xl font-bold text-[#1D1628] tabular-nums">
                         {Math.max(0, selectedMatch.engine.currentQuestionIndex + 1)} /{' '}
                         {selectedMatch.engine.questionCount}
                       </p>
                     </div>
-                    <div className="rounded-2xl border border-slate-800 bg-[#080d1d] p-4">
-                      <p className="text-xs text-slate-400">Participants Joined</p>
-                      <p className="mt-1 font-mono text-xl font-bold text-cyan-200 tabular-nums">
+                    <div className="calm-subpanel rounded-xl p-4">
+                      <p className="text-xs font-bold text-[#544C63]">Participants Joined</p>
+                      <p className="mt-1 font-mono text-xl font-bold text-[#6C3CE9] tabular-nums">
                         {participants.length}
                       </p>
                     </div>
-                    <div className="rounded-2xl border border-slate-800 bg-[#080d1d] p-4">
-                      <p className="text-xs text-slate-400">Online Right Now</p>
-                      <p className="mt-1 font-mono text-xl font-bold text-emerald-300 tabular-nums">
+                    <div className="calm-subpanel rounded-xl p-4">
+                      <p className="text-xs font-bold text-[#544C63]">Online Right Now</p>
+                      <p className="mt-1 font-mono text-xl font-bold text-[#1FA971] tabular-nums">
                         {participants.filter((p) => p.connected).length}
                       </p>
                     </div>
-                    <div className="rounded-2xl border border-slate-800 bg-[#080d1d] p-4">
-                      <p className="text-xs text-slate-400">Results Reveal</p>
-                      <p className="mt-1 text-sm font-semibold text-white">
+                    <div className="calm-subpanel rounded-xl p-4">
+                      <p className="text-xs font-bold text-[#544C63]">Results Reveal</p>
+                      <p className="mt-1 text-sm font-bold text-[#1D1628]">
                         {selectedMatch.engine.resultsPublished ? 'Published' : 'Unpublished'}
                       </p>
                     </div>
                   </div>
 
-                  {/* Tug of War Question Distribution & Roster Divisibility Status */}
+                  {/* Tug of War Question Distribution */}
                   {selectedMatch.engine.gameType === 'TUG_OF_WAR' && (() => {
                     const teamACount = participants.filter((p) => p.teamId === 'A').length;
                     const teamBCount = participants.filter((p) => p.teamId === 'B').length;
@@ -1452,18 +1450,18 @@ export function AdminAccessPage() {
                     const qCount = selectedMatch.engine.questionCount;
                     const summary = selectedMatch.engine.uniqueAllocationSummary;
                     return (
-                      <div className="mt-4 rounded-2xl border border-slate-800 bg-[#080d1d] p-4 text-xs">
-                        <p className="font-semibold text-slate-200">
+                      <div className="calm-subpanel mt-4 rounded-xl p-4 text-xs">
+                        <p className="font-bold text-[#1D1628]">
                           Question distribution:{' '}
                           {selectedMatch.engine.questionDistributionMode === 'UNIQUE_PER_PLAYER'
                             ? 'Mirrored Unique Allocation · Custom'
                             : 'Shared set · Official PDF'}
                         </p>
                         {selectedMatch.engine.questionDistributionMode === 'UNIQUE_PER_PLAYER' && (
-                          <p className="mt-1 leading-relaxed text-slate-400 tabular-nums">
+                          <p className="mt-1 leading-relaxed text-[#544C63] tabular-nums">
                             Team A: {teamACount} · Team B: {teamBCount} · Shared Pool: {qCount} questions ·{' '}
                             {summary ? (
-                              <span className="font-semibold text-emerald-300">
+                              <span className="font-bold text-[#116944]">
                                 Mirrored slots active (A:[{summary.teamASlotCounts.join(', ')}] · B:[
                                 {summary.teamBSlotCounts.join(', ')}] · Rotation #{summary.remainderRotationOffset}
                                 {summary.exactDivisible ? ' · Exact split' : ' · Balanced ±1'})
@@ -1471,15 +1469,15 @@ export function AdminAccessPage() {
                             ) : teamACount < 1 || teamBCount < 1 ? (
                               'Waiting for at least 1 player on each team (Team A & Team B).'
                             ) : qCount < maxTeamSize ? (
-                              <span className="font-semibold text-rose-300">
+                              <span className="font-bold text-[#B32624]">
                                 Pool too small ({qCount} questions &lt; max team size {maxTeamSize}) — add questions or reduce team size.
                               </span>
                             ) : teamACount === teamBCount && qCount % teamACount === 0 ? (
-                              <span className="font-semibold text-emerald-300">
+                              <span className="font-bold text-[#116944]">
                                 Exact mirrored split ({qCount / teamACount} per slot on both teams) — ready to start.
                               </span>
                             ) : (
-                              <span className="font-semibold text-cyan-300">
+                              <span className="font-bold text-[#6C3CE9]">
                                 Balanced mirrored split ready (remainder rotates deterministically across matches).
                               </span>
                             )}
@@ -1490,7 +1488,7 @@ export function AdminAccessPage() {
                   })()}
 
                   {rosterStatus?.required && (
-                    <div className="mt-4 rounded-2xl border border-cyan-400/25 bg-cyan-500/8 p-4 text-xs text-cyan-100 tabular-nums">
+                    <div className="mt-4 rounded-xl border border-[#6C3CE9]/30 bg-[#EDE6FF]/50 p-4 text-xs font-semibold text-[#1D1628] tabular-nums">
                       Authorized Roster Verification Active:{' '}
                       <strong>{rosterStatus.verifiedCount}</strong> /{' '}
                       <strong>{rosterStatus.totalAuthorized}</strong> students verified
@@ -1499,26 +1497,26 @@ export function AdminAccessPage() {
                     </div>
                   )}
 
-                  {/* Independent Live Quiz Completion Banner OR Host-Paced Active Question Preview */}
+                  {/* Independent Live Quiz Banner OR Host-Paced Question Preview */}
                   {selectedMatch.engine.status === 'IN_PROGRESS' &&
                   selectedMatch.engine.gameType === 'LIVE_QUIZ' &&
                   (selectedMatch.engine.progressionMode ?? 'INDEPENDENT') === 'INDEPENDENT' ? (
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-400/25 bg-cyan-500/8 p-4 text-xs text-cyan-100">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#6C3CE9]/30 bg-[#EDE6FF]/50 p-4 text-xs text-[#1D1628]">
                       <div>
-                        <p className="font-semibold text-white">
+                        <p className="font-bold">
                           Independent Live Quiz In Progress (
                           {selectedMatch.engine.timerMode === 'WHOLE_QUIZ'
                             ? 'Whole-Quiz Timer'
                             : 'Per-Question Timer'}
                           )
                         </p>
-                        <p className="mt-0.5 text-cyan-100/80">
+                        <p className="mt-0.5 text-[#544C63]">
                           Participants progress automatically without host Next Question clicks. End
                           the match when ready, then click Publish Results to reveal global ranks
                           and Top 3 winners.
                         </p>
                       </div>
-                      <div className="font-mono text-sm font-bold text-cyan-200 tabular-nums">
+                      <div className="font-mono text-sm font-bold text-[#4E23C4] tabular-nums">
                         Finished: {selectedMatch.engine.finishedParticipantCount ?? 0} /{' '}
                         {selectedMatch.engine.participantCount ?? participants.length}
                       </div>
@@ -1526,29 +1524,29 @@ export function AdminAccessPage() {
                   ) : (
                     selectedMatch.engine.status === 'IN_PROGRESS' &&
                     liveQuestion && (
-                      <div className="mt-4 rounded-2xl border border-cyan-400/25 bg-cyan-500/6 p-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-cyan-200">
-                          <span className="font-semibold">
+                      <div className="mt-4 rounded-xl border border-[#6C3CE9]/30 bg-[#EDE6FF]/45 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#4E23C4]">
+                          <span className="font-bold">
                             Active Q#{liveQuestion.questionIndex + 1} (
                             {liveQuestion.questionType === 'EXACT_MATCH'
                               ? 'Exact-Match Blank'
                               : 'Multiple Choice'}
                             )
                           </span>
-                          <span className="font-mono tabular-nums">
+                          <span className="font-mono font-bold tabular-nums">
                             {liveDeadlineMs
                               ? `Deadline ${new Date(liveDeadlineMs).toLocaleTimeString()}`
                               : `${liveQuestion.timeLimitSec}s limit`}
                           </span>
                         </div>
-                        <p className="mt-1.5 text-sm font-medium text-white">{liveQuestion.prompt}</p>
+                        <p className="mt-1.5 text-sm font-bold text-[#1D1628]">{liveQuestion.prompt}</p>
                       </div>
                     )
                   )}
 
                   {/* Lobby Reminder (Non-Auto-Start) */}
                   {selectedMatch.engine.status === 'LOBBY' && lobbyElapsedSec >= 180 && (
-                    <div className="mt-4 rounded-2xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-100">
+                    <div className="mt-4 rounded-xl border border-[#F5B700]/60 bg-[#FFF0D6] px-4 py-3 text-xs font-semibold text-[#1D1628]">
                       Waiting room reminder: Lobby has been open for{' '}
                       <span className="font-mono font-bold tabular-nums">
                         {Math.floor(lobbyElapsedSec / 60)}m {lobbyElapsedSec % 60}s
@@ -1594,8 +1592,8 @@ export function AdminAccessPage() {
 
                   {/* Inline Destructive Confirmation Bar */}
                   {pendingConfirm && (
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4">
-                      <p className="text-xs font-medium text-rose-100">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E64946]/45 bg-[#FDE5E4] p-4">
+                      <p className="text-xs font-bold text-[#B32624]">
                         {pendingConfirm.confirmText}
                       </p>
                       <div className="flex items-center gap-2">
@@ -1620,11 +1618,11 @@ export function AdminAccessPage() {
 
                   {/* Interrupted Recovery Controls */}
                   {selectedMatch.engine.status === 'INTERRUPTED' && (
-                    <div className="mt-5 rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4">
-                      <p className="text-sm font-bold text-rose-100">
+                    <div className="mt-5 rounded-xl border border-[#E64946]/45 bg-[#FDE5E4] p-4">
+                      <p className="text-sm font-bold text-[#B32624]">
                         Match Interrupted — Select Authoritative Recovery Action
                       </p>
-                      <p className="mt-1 text-xs text-rose-200/80">
+                      <p className="mt-1 text-xs text-[#544C63]">
                         Reason: {selectedMatch.engine.interruptedReason ?? 'Reported interruption'}
                       </p>
                       <div className="mt-3 flex flex-wrap gap-2">
@@ -1650,7 +1648,7 @@ export function AdminAccessPage() {
                             })
                           }
                         >
-                          Close Round & Continue
+                          Close Round &amp; Continue
                         </Button>
                         <Button
                           size="sm"
@@ -1668,20 +1666,20 @@ export function AdminAccessPage() {
                     </div>
                   )}
 
-                  {/* Custom Mode Navigation Jump (Host-Paced legacy matches only) */}
+                  {/* Custom Mode Navigation Jump */}
                   {selectedMatch.engine.mode === 'CUSTOM' &&
                     selectedMatch.engine.gameType === 'LIVE_QUIZ' &&
                     selectedMatch.engine.progressionMode === 'HOST_PACED' &&
                     selectedMatch.engine.status === 'IN_PROGRESS' && (
-                      <div className="mt-5 flex flex-wrap items-end gap-3 rounded-2xl border border-amber-400/25 bg-amber-500/8 p-4">
-                        <div className="w-48">
-                          <label className="mb-1 block text-xs font-medium text-amber-200">
+                      <div className="mt-5 flex flex-wrap items-end gap-3 rounded-xl border border-[#F5B700]/60 bg-[#FFF0D6] p-4">
+                        <div className="w-48 max-w-full">
+                          <label className="mb-1 block text-xs font-bold text-[#1D1628]">
                             Custom Jump to Question
                           </label>
                           <select
                             value={jumpQuestionIdx}
                             onChange={(e) => setJumpQuestionIdx(Number(e.target.value))}
-                            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                            className="min-h-10 w-full box-border rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 text-xs font-semibold text-[#1D1628]"
                           >
                             {Array.from(
                               { length: selectedMatch.engine.questionCount },
@@ -1709,7 +1707,7 @@ export function AdminAccessPage() {
                     )}
                 </section>
 
-                {/* Live Tug of War 3D Rope */}
+                {/* Live Tug of War Rope */}
                 {selectedMatch.engine.tugState && (
                   <TugOfWarRope3D
                     tugState={selectedMatch.engine.tugState}
@@ -1719,14 +1717,14 @@ export function AdminAccessPage() {
                 )}
 
                 {/* QR Check-in + Participant Roster Grid */}
-                <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-                  <section className="surface-panel flex flex-col items-center justify-center rounded-3xl p-6">
-                    <h3 className="mb-4 font-display text-base font-bold text-white">
+                <div className="grid min-w-0 gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+                  <section className="calm-panel flex min-w-0 flex-col items-center justify-center rounded-2xl p-6">
+                    <h3 className="mb-4 font-display text-base font-bold text-[#1D1628]">
                       Student Lobby QR
                     </h3>
                     <QrCodeCard url={joinUrl} matchId={selectedMatch.engine.matchId} />
                     {['IN_PROGRESS', 'PAUSED'].includes(selectedMatch.engine.status) && (
-                      <div className="mt-5 w-full border-t border-slate-800/80 pt-4">
+                      <div className="mt-5 w-full border-t border-[#DFD8C8] pt-4">
                         <Input
                           label="Interruption note (if needed)"
                           value={interruptReason}
@@ -1767,18 +1765,18 @@ export function AdminAccessPage() {
           />
         )}
 
-        {/* TAB 5: RESULTS & ARCHIVE */}
+        {/* TAB 5: STUDENTS & ARCHIVE */}
         {activeTab === 'students' && <StudentRegistryWorkspace api={api} />}
 
         {activeTab === 'archive' && (
           <div className="space-y-6">
-            <section className="surface-panel rounded-3xl p-6">
+            <section className="calm-panel rounded-2xl p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h2 className="font-display text-xl font-bold text-white">
-                    Results & Permanent DynamoDB Archive
+                <div className="min-w-0">
+                  <h2 className="font-display text-xl font-bold text-[#1D1628]">
+                    Results &amp; Permanent DynamoDB Archive
                   </h2>
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-[#544C63]">
                     Inspect authoritative publication state and Durable Object archive outbox
                     delivery to Amazon DynamoDB.
                   </p>
@@ -1791,7 +1789,7 @@ export function AdminAccessPage() {
                     onChange={(e) => {
                       if (e.target.value) void openMatch(e.target.value, 'archive');
                     }}
-                    className="rounded-xl border border-slate-700/80 bg-[#080d1d] px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"
+                    className="min-h-10 max-w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3 py-2 text-xs font-semibold text-[#1D1628] outline-none focus:border-[#6C3CE9]"
                   >
                     <option value="">Select a match…</option>
                     {matches.map((m) => (
@@ -1816,39 +1814,39 @@ export function AdminAccessPage() {
               {selectedMatch ? (
                 <div className="mt-6 grid gap-5 lg:grid-cols-2">
                   {/* Match Summary & Publish */}
-                  <div className="rounded-2xl border border-slate-800 bg-[#080d1d] p-5 space-y-3">
+                  <div className="calm-subpanel space-y-3 rounded-xl p-5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-cyan-300">Match Publication</span>
+                      <span className="text-xs font-bold text-[#6C3CE9]">Match Publication</span>
                       <StatusBadge
                         label={selectedMatch.engine.resultsPublished ? 'Published' : 'Unpublished'}
                         tone={selectedMatch.engine.resultsPublished ? 'emerald' : 'amber'}
                       />
                     </div>
-                    <h3 className="font-display text-lg font-bold text-white">
+                    <h3 className="font-display text-lg font-bold text-[#1D1628]">
                       {selectedMatch.engine.title}
                     </h3>
                     <dl className="grid grid-cols-2 gap-3 pt-2 text-xs">
                       <div>
-                        <dt className="text-slate-400">Status</dt>
-                        <dd className="mt-0.5 font-semibold text-white">
+                        <dt className="text-[#544C63]">Status</dt>
+                        <dd className="mt-0.5 font-bold text-[#1D1628]">
                           {formatMatchStatus(selectedMatch.engine.status)}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-slate-400">Reveal Policy</dt>
-                        <dd className="mt-0.5 font-semibold text-white">
+                        <dt className="text-[#544C63]">Reveal Policy</dt>
+                        <dd className="mt-0.5 font-bold text-[#1D1628]">
                           {formatRevealPolicy(selectedMatch.engine.resultRevealPolicy)}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-slate-400">Published Version</dt>
-                        <dd className="mt-0.5 font-mono text-white tabular-nums">
+                        <dt className="text-[#544C63]">Published Version</dt>
+                        <dd className="mt-0.5 font-mono font-bold text-[#1D1628] tabular-nums">
                           v{selectedMatch.engine.publishedVersion}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-slate-400">Ended At</dt>
-                        <dd className="mt-0.5 text-slate-200 tabular-nums">
+                        <dt className="text-[#544C63]">Ended At</dt>
+                        <dd className="mt-0.5 text-[#1D1628] tabular-nums">
                           {formatTimestamp(selectedMatch.registry.endedAtMs)}
                         </dd>
                       </div>
@@ -1880,9 +1878,9 @@ export function AdminAccessPage() {
                   </div>
 
                   {/* DynamoDB Outbox Telemetry */}
-                  <div className="rounded-2xl border border-slate-800 bg-[#080d1d] p-5 space-y-3">
+                  <div className="calm-subpanel space-y-3 rounded-xl p-5">
                     <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-2 text-xs font-semibold text-violet-300">
+                      <span className="flex items-center gap-2 text-xs font-bold text-[#6C3CE9]">
                         <Database className="h-4 w-4" />
                         DynamoDB Archive Outbox
                       </span>
@@ -1905,46 +1903,46 @@ export function AdminAccessPage() {
                     {archiveOutbox ? (
                       <dl className="grid grid-cols-2 gap-3 text-xs">
                         <div>
-                          <dt className="text-slate-400">Archive Attempts</dt>
-                          <dd className="mt-0.5 font-mono text-white tabular-nums">
+                          <dt className="text-[#544C63]">Archive Attempts</dt>
+                          <dd className="mt-0.5 font-mono font-bold text-[#1D1628] tabular-nums">
                             {archiveOutbox.attempts}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-slate-400">Publish Sync</dt>
-                          <dd className="mt-0.5 font-mono text-white">
+                          <dt className="text-[#544C63]">Publish Sync</dt>
+                          <dd className="mt-0.5 font-mono font-bold text-[#1D1628]">
                             {archiveOutbox.publish_sync_status} ({archiveOutbox.publish_sync_attempts})
                           </dd>
                         </div>
-                        <div className="col-span-2">
-                          <dt className="text-slate-400">Archive Digest (SHA-256)</dt>
-                          <dd className="mt-0.5 truncate font-mono text-[11px] text-cyan-200">
+                        <div className="col-span-2 min-w-0">
+                          <dt className="text-[#544C63]">Archive Digest (SHA-256)</dt>
+                          <dd className="mt-0.5 truncate font-mono text-[11px] font-bold text-[#6C3CE9]">
                             {archiveOutbox.archive_digest}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-slate-400">Completed At</dt>
-                          <dd className="mt-0.5 text-slate-200 tabular-nums">
+                          <dt className="text-[#544C63]">Completed At</dt>
+                          <dd className="mt-0.5 text-[#1D1628] tabular-nums">
                             {formatTimestamp(archiveOutbox.completed_at_ms)}
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-slate-400">Last Error / Next Retry</dt>
-                          <dd className="mt-0.5 text-slate-200 tabular-nums">
+                          <dt className="text-[#544C63]">Last Error / Next Retry</dt>
+                          <dd className="mt-0.5 text-[#1D1628] tabular-nums">
                             {archiveOutbox.last_error_code ?? 'None'} ·{' '}
                             {formatTimestamp(archiveOutbox.next_retry_at_ms)}
                           </dd>
                         </div>
                       </dl>
                     ) : (
-                      <p className="text-xs leading-relaxed text-slate-400">
+                      <p className="text-xs leading-relaxed text-[#544C63]">
                         No archive outbox record yet. Completed matches enqueue automatically into
                         Durable Object SQLite and retry asynchronously via Cloudflare Alarms until
                         archived in Amazon DynamoDB.
                       </p>
                     )}
 
-                    <p className="border-t border-slate-800/80 pt-3 text-[11px] leading-relaxed text-slate-400">
+                    <p className="border-t border-[#DFD8C8] pt-3 text-[11px] leading-relaxed text-[#544C63]">
                       Retries run automatically via Durable Object Alarms; failed archives never
                       erase live match results.
                     </p>
@@ -1963,7 +1961,7 @@ export function AdminAccessPage() {
                   </div>
                 </div>
               ) : (
-                <p className="mt-6 rounded-2xl border border-dashed border-slate-800 p-8 text-center text-xs text-slate-400">
+                <p className="mt-6 rounded-xl border border-dashed border-[#DFD8C8] p-8 text-center text-xs text-[#544C63]">
                   Select a competition above to inspect its publication state and DynamoDB archive
                   outbox status.
                 </p>
@@ -1991,7 +1989,7 @@ export function AdminAccessPage() {
                 return (
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                      <span className="text-xs font-semibold text-emerald-300">
+                      <span className="text-xs font-bold text-[#116944]">
                         Participant Standings ({leaderboard.length})
                       </span>
                       <div className="flex flex-wrap items-center gap-2">
@@ -2019,14 +2017,14 @@ export function AdminAccessPage() {
 
               if (resultsState === 'loading') {
                 return (
-                  <section className="surface-panel rounded-3xl p-6">
+                  <section className="calm-panel rounded-2xl p-6">
                     <div className="flex items-center justify-between gap-3">
-                      <h3 className="font-display text-base font-bold text-white">
+                      <h3 className="font-display text-base font-bold text-[#1D1628]">
                         Participant Standings
                       </h3>
-                      <StatusBadge label="Results Loading" tone="cyan" />
+                      <StatusBadge label="Results Loading" tone="violet" />
                     </div>
-                    <p className="mt-3 text-xs text-slate-400">
+                    <p className="mt-3 text-xs text-[#544C63]">
                       Loading match details and DynamoDB archive outbox status from the Worker…
                     </p>
                   </section>
@@ -2035,9 +2033,9 @@ export function AdminAccessPage() {
 
               if (resultsState === 'archive_pending') {
                 return (
-                  <section className="surface-panel rounded-3xl p-6">
+                  <section className="calm-panel rounded-2xl p-6">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <h3 className="font-display text-base font-bold text-white">
+                      <h3 className="font-display text-base font-bold text-[#1D1628]">
                         Participant Standings
                       </h3>
                       <div className="flex flex-wrap items-center gap-2">
@@ -2045,11 +2043,11 @@ export function AdminAccessPage() {
                         <StatusBadge label="Standings Unavailable via HTTP" tone="neutral" />
                       </div>
                     </div>
-                    <p className="mt-3 text-xs leading-relaxed text-slate-300">
+                    <p className="mt-3 text-xs leading-relaxed text-[#544C63]">
                       This match&apos;s permanent archive write to Amazon DynamoDB is still in
                       progress ({archiveOutbox?.status}). Final results are durably stored in the
                       GameRoom Durable Object, and the current{' '}
-                      <code className="font-mono text-slate-200">GET /api/matches/:matchId</code>{' '}
+                      <code className="rounded bg-[#F3EFE4] px-1 font-mono text-[#1D1628]">GET /api/matches/:matchId</code>{' '}
                       endpoint does not return historical participant leaderboard rows once the live
                       host socket closes.
                     </p>
@@ -2059,16 +2057,16 @@ export function AdminAccessPage() {
 
               if (resultsState === 'unavailable_backend') {
                 return (
-                  <section className="surface-panel rounded-3xl p-6">
+                  <section className="calm-panel rounded-2xl p-6">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <h3 className="font-display text-base font-bold text-white">
+                      <h3 className="font-display text-base font-bold text-[#1D1628]">
                         Participant Standings
                       </h3>
                       <StatusBadge label="Unavailable from Current Backend" tone="neutral" />
                     </div>
-                    <p className="mt-3 text-xs leading-relaxed text-slate-300">
+                    <p className="mt-3 text-xs leading-relaxed text-[#544C63]">
                       Historical participant standings are not exposed by the current Worker HTTP
-                      API (<code className="font-mono text-slate-200">GET /api/matches/:matchId</code>{' '}
+                      API (<code className="rounded bg-[#F3EFE4] px-1 font-mono text-[#1D1628]">GET /api/matches/:matchId</code>{' '}
                       returns match metadata and Tug of War team summary only, and DynamoDB read
                       endpoints are not yet deployed). No placeholder standings are fabricated here.
                     </p>
@@ -2077,14 +2075,14 @@ export function AdminAccessPage() {
               }
 
               return (
-                <section className="surface-panel rounded-3xl p-6">
+                <section className="calm-panel rounded-2xl p-6">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="font-display text-base font-bold text-white">
+                    <h3 className="font-display text-base font-bold text-[#1D1628]">
                       Participant Standings
                     </h3>
-                    <StatusBadge label="Match In Progress / Waiting" tone="cyan" />
+                    <StatusBadge label="Match In Progress / Waiting" tone="violet" />
                   </div>
-                  <p className="mt-3 text-xs leading-relaxed text-slate-400">
+                  <p className="mt-3 text-xs leading-relaxed text-[#544C63]">
                     Standings populate automatically via the live Host WebSocket once participants
                     join and submit answers.
                   </p>
@@ -2094,18 +2092,18 @@ export function AdminAccessPage() {
 
             {/* Question-Level Performance Breakdown */}
             {selectedMatch && resultQuestions.length > 0 && (
-              <section className="surface-panel rounded-3xl p-6 space-y-4">
+              <section className="calm-panel space-y-4 rounded-2xl p-6">
                 <div>
-                  <h3 className="font-display text-base font-bold text-white">
+                  <h3 className="font-display text-base font-bold text-[#1D1628]">
                     Question-Level Performance Breakdown
                   </h3>
-                  <p className="mt-0.5 text-xs text-slate-400">
+                  <p className="mt-0.5 text-xs text-[#544C63]">
                     Authoritative answer accuracy and average response duration per question.
                   </p>
                 </div>
-                <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-[#070c1b]">
+                <div className="overflow-x-auto rounded-xl border border-[#DFD8C8] bg-white">
                   <table className="w-full min-w-[600px] text-left text-xs">
-                    <thead className="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400">
+                    <thead className="border-b border-[#DFD8C8] bg-[#FAF8F2] text-[10px] font-bold uppercase tracking-wider text-[#544C63]">
                       <tr>
                         <th className="px-3.5 py-2.5">#</th>
                         <th className="px-3.5 py-2.5">Prompt</th>
@@ -2115,40 +2113,40 @@ export function AdminAccessPage() {
                         <th className="px-3.5 py-2.5">Avg Time</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/70 text-slate-200">
+                    <tbody className="divide-y divide-[#DFD8C8]/70 text-[#1D1628]">
                       {resultQuestions.map((q) => {
                         const answered = q.answeredCount ?? 0;
                         const correct = q.correctCount ?? 0;
                         const pct = answered > 0 ? Math.round((correct / answered) * 100) : 0;
                         return (
-                          <tr key={q.questionId} className="hover:bg-slate-900/50">
-                            <td className="px-3.5 py-2.5 font-mono text-cyan-300">
+                          <tr key={q.questionId} className="hover:bg-[#FAF8F2]">
+                            <td className="px-3.5 py-2.5 font-mono font-bold text-[#6C3CE9]">
                               Q{q.questionIndex + 1}
                             </td>
                             <td className="max-w-md px-3.5 py-2.5">
-                              <p className="line-clamp-2 font-medium text-white">{q.prompt}</p>
+                              <p className="line-clamp-2 font-semibold text-[#1D1628]">{q.prompt}</p>
                               {q.topic && (
-                                <span className="text-[10px] text-slate-400">{q.topic}</span>
+                                <span className="text-[10px] text-[#544C63]">{q.topic}</span>
                               )}
                             </td>
                             <td className="px-3.5 py-2.5 font-mono tabular-nums">{answered}</td>
-                            <td className="px-3.5 py-2.5 font-mono text-emerald-300 tabular-nums">
+                            <td className="px-3.5 py-2.5 font-mono font-bold text-[#116944] tabular-nums">
                               {correct}
                             </td>
-                            <td className="px-3.5 py-2.5 font-mono tabular-nums">
+                            <td className="px-3.5 py-2.5 font-mono font-bold tabular-nums">
                               <span
                                 className={
                                   pct >= 70
-                                    ? 'text-emerald-300'
+                                    ? 'text-[#116944]'
                                     : pct >= 40
-                                      ? 'text-amber-300'
-                                      : 'text-rose-300'
+                                      ? 'text-[#8F6500]'
+                                      : 'text-[#B32624]'
                                 }
                               >
                                 {answered > 0 ? `${pct}%` : '—'}
                               </span>
                             </td>
-                            <td className="px-3.5 py-2.5 font-mono text-slate-300 tabular-nums">
+                            <td className="px-3.5 py-2.5 font-mono text-[#544C63] tabular-nums">
                               {formatDurationMs(q.avgDurationMs)}
                             </td>
                           </tr>
@@ -2161,54 +2159,55 @@ export function AdminAccessPage() {
             )}
           </div>
         )}
+
         {/* TAB 6: PASSWORD & SECURITY */}
         {activeTab === 'security' && (
           <div className="grid gap-6 lg:grid-cols-[0.95fr_1.05fr]">
-            <section className="surface-panel rounded-3xl p-6">
+            <section className="calm-panel min-w-0 rounded-2xl p-6">
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-cyan-400/25 bg-cyan-500/12 text-cyan-300">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#6C3CE9]/30 bg-[#EDE6FF] text-[#6C3CE9]">
                   <ShieldCheck className="h-5 w-5" />
                 </div>
-                <div>
-                  <h2 className="font-display text-lg font-bold text-white">
+                <div className="min-w-0">
+                  <h2 className="font-display text-lg font-bold text-[#1D1628]">
                     Active Administrator Session
                   </h2>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                  <p className="mt-1 text-xs leading-relaxed text-[#544C63]">
                     NIMBUS uses single-administrator password authentication backed by server-verified
                     8-hour HttpOnly session cookies.
                   </p>
                 </div>
               </div>
 
-              <div className="mt-5 space-y-3 rounded-2xl border border-slate-800/90 bg-[#070b18] p-4 text-xs">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-slate-400">Administrator</span>
-                  <span className="font-mono font-semibold text-white">
+              <div className="calm-subpanel mt-5 space-y-3 rounded-xl p-4 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-[#544C63]">Administrator</span>
+                  <span className="font-mono font-bold text-[#1D1628]">
                     {adminPrincipal?.adminId ?? 'nimbus_admin'}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-slate-400">Role</span>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-[#544C63]">Role</span>
                   <StatusBadge label={adminPrincipal?.role ?? 'ADMIN'} tone="emerald" />
                 </div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-slate-400">Session issued</span>
-                  <span className="font-mono text-slate-200">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-[#544C63]">Session issued</span>
+                  <span className="font-mono text-[#1D1628]">
                     {formatTimestamp(adminPrincipal?.issuedAtMs)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-slate-400">Session expires</span>
-                  <span className="font-mono text-slate-200">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-[#544C63]">Session expires</span>
+                  <span className="font-mono text-[#1D1628]">
                     {formatTimestamp(adminPrincipal?.expiresAtMs)}
                     {adminPrincipal ? ` (${formatRemainingExpiry(adminPrincipal.expiresAtMs)})` : ''}
                   </span>
                 </div>
               </div>
 
-              <div className="mt-5 rounded-2xl border border-amber-400/25 bg-amber-500/8 p-4 text-xs leading-relaxed text-amber-100">
+              <div className="mt-5 rounded-xl border border-[#F5B700]/60 bg-[#FFF0D6] p-4 text-xs leading-relaxed text-[#1D1628]">
                 <div className="flex items-start gap-2.5">
-                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#8F6500]" />
                   <p>
                     Always sign out when stepping away from a shared auditorium or projector laptop.
                     Changing your password also immediately invalidates every active administrator
@@ -2229,16 +2228,16 @@ export function AdminAccessPage() {
               </div>
             </section>
 
-            <section className="surface-panel rounded-3xl p-6">
+            <section className="calm-panel min-w-0 rounded-2xl p-6">
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-cyan-400/25 bg-cyan-500/12 text-cyan-300">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#6C3CE9]/30 bg-[#EDE6FF] text-[#6C3CE9]">
                   <KeyRound className="h-5 w-5" />
                 </div>
-                <div>
-                  <h2 className="font-display text-lg font-bold text-white">
+                <div className="min-w-0">
+                  <h2 className="font-display text-lg font-bold text-[#1D1628]">
                     Change Administrator Password
                   </h2>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                  <p className="mt-1 text-xs leading-relaxed text-[#544C63]">
                     Update the password directly from this console without terminal commands. After
                     updating, you will be redirected to sign in again.
                   </p>
@@ -2250,7 +2249,7 @@ export function AdminAccessPage() {
                   <div className="mb-1.5 flex items-center justify-between">
                     <label
                       htmlFor="current-password-input"
-                      className="text-xs font-medium text-slate-300"
+                      className="text-xs font-bold text-[#1D1628]"
                     >
                       Current password
                     </label>
@@ -2258,7 +2257,7 @@ export function AdminAccessPage() {
                       type="button"
                       onClick={() => setShowCurrentPassword((v) => !v)}
                       aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-slate-200"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#544C63] hover:text-[#1D1628]"
                     >
                       {showCurrentPassword ? (
                         <EyeOff className="h-3 w-3" />
@@ -2278,7 +2277,7 @@ export function AdminAccessPage() {
                     required
                     maxLength={128}
                     placeholder="Enter your current password"
-                    className="w-full rounded-xl border border-slate-700/80 bg-[#080d1d] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-cyan-400"
+                    className="min-h-11 w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3.5 py-2.5 text-sm text-[#1D1628] placeholder:text-[#544C63]/55 outline-none focus:border-[#6C3CE9]"
                   />
                 </div>
 
@@ -2286,7 +2285,7 @@ export function AdminAccessPage() {
                   <div className="mb-1.5 flex items-center justify-between">
                     <label
                       htmlFor="new-password-input"
-                      className="text-xs font-medium text-slate-300"
+                      className="text-xs font-bold text-[#1D1628]"
                     >
                       New password
                     </label>
@@ -2294,7 +2293,7 @@ export function AdminAccessPage() {
                       type="button"
                       onClick={() => setShowNewPassword((v) => !v)}
                       aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-slate-200"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#544C63] hover:text-[#1D1628]"
                     >
                       {showNewPassword ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                       {showNewPassword ? 'Hide' : 'Show'}
@@ -2311,9 +2310,9 @@ export function AdminAccessPage() {
                     minLength={12}
                     maxLength={128}
                     placeholder="Minimum 12 characters"
-                    className="w-full rounded-xl border border-slate-700/80 bg-[#080d1d] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-cyan-400"
+                    className="min-h-11 w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3.5 py-2.5 text-sm text-[#1D1628] placeholder:text-[#544C63]/55 outline-none focus:border-[#6C3CE9]"
                   />
-                  <p className="mt-1.5 text-[11px] text-slate-400">
+                  <p className="mt-1.5 text-[11px] text-[#544C63]">
                     Use at least 12 characters with a mix of at least two character types (letters,
                     numbers, or symbols).
                   </p>
@@ -2323,7 +2322,7 @@ export function AdminAccessPage() {
                   <div className="mb-1.5 flex items-center justify-between">
                     <label
                       htmlFor="confirm-password-input"
-                      className="text-xs font-medium text-slate-300"
+                      className="text-xs font-bold text-[#1D1628]"
                     >
                       Confirm new password
                     </label>
@@ -2331,7 +2330,7 @@ export function AdminAccessPage() {
                       type="button"
                       onClick={() => setShowConfirmPassword((v) => !v)}
                       aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-slate-200"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#544C63] hover:text-[#1D1628]"
                     >
                       {showConfirmPassword ? (
                         <EyeOff className="h-3 w-3" />
@@ -2352,16 +2351,16 @@ export function AdminAccessPage() {
                     minLength={12}
                     maxLength={128}
                     placeholder="Re-enter your new password"
-                    className="w-full rounded-xl border border-slate-700/80 bg-[#080d1d] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-cyan-400"
+                    className="min-h-11 w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3.5 py-2.5 text-sm text-[#1D1628] placeholder:text-[#544C63]/55 outline-none focus:border-[#6C3CE9]"
                   />
                 </div>
 
                 {passwordChangeError && (
                   <div
                     role="alert"
-                    className="flex items-start gap-2.5 rounded-2xl border border-rose-500/35 bg-rose-500/10 p-3.5 text-xs text-rose-100"
+                    className="flex items-start gap-2.5 rounded-xl border border-[#E64946]/45 bg-[#FDE5E4] p-3.5 text-xs font-bold text-[#B32624]"
                   >
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>{passwordChangeError}</span>
                   </div>
                 )}

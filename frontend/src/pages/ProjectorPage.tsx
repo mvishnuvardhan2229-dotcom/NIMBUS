@@ -24,6 +24,7 @@ import { WinnersPodium } from '../components/arena/WinnersPodium';
 import { Button } from '../components/ui/Button';
 import { ConnectionStatus, type ConnectionHealthState } from '../components/ui/ConnectionStatus';
 import { LoadingIndicator } from '../components/ui/LoadingIndicator';
+import { NimbusBrandMark } from '../components/ui/Mascots';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import type {
   CoordinatorMatchSummary,
@@ -368,24 +369,21 @@ export function ProjectorPage() {
     : '';
 
   return (
-    <div className="arena-shell-bg flex min-h-screen flex-col text-slate-100">
-      {/* Minimal Cinema Top Bar */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 bg-[#050814]/88 px-5 py-3 backdrop-blur-xl sm:px-8">
-        <div className="flex items-center gap-4">
+    <div className="arena-shell-bg flex min-h-screen w-full flex-col overflow-x-hidden text-[#1D1628]">
+      {/* Warm High-Contrast Auditorium Top Bar */}
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#1D1628] bg-[#FAF8F2]/95 px-4 py-3 backdrop-blur-md sm:px-8">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <Link
             to="/admin"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 transition-colors hover:text-cyan-200"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border-2 border-[#1D1628] bg-white px-3 text-xs font-extrabold text-[#1D1628] shadow-[2px_2px_0px_#1D1628] transition-colors hover:bg-[#F3EFE4]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Admin
           </Link>
-          <span aria-hidden="true" className="text-slate-700">
-            |
-          </span>
           <div className="flex items-center gap-2">
-            <Radio className="h-4 w-4 text-cyan-300" />
-            <span className="font-display text-sm font-extrabold tracking-tight text-white">
-              NIMBUS PROJECTOR STAGE
+            <NimbusBrandMark className="h-7 w-7 shrink-0" />
+            <span className="font-display text-sm font-black tracking-tight text-[#1D1628] sm:text-base">
+              NIMBUS PROJECTOR
             </span>
           </div>
           {selectedMatch && (
@@ -408,7 +406,7 @@ export function ProjectorPage() {
                   void loadMatch(e.target.value);
                 }
               }}
-              className="rounded-xl border border-slate-700/80 bg-[#090f22] px-3 py-1.5 text-xs text-white outline-none focus:border-cyan-400"
+              className="min-h-9 max-w-full rounded-xl border-2 border-[#1D1628] bg-white px-3 py-1.5 text-xs font-bold text-[#1D1628] outline-none focus:border-[#6C3CE9]"
             >
               {matches.map((m) => (
                 <option key={m.matchId} value={m.matchId}>
@@ -428,9 +426,13 @@ export function ProjectorPage() {
             type="button"
             onClick={toggleSound}
             aria-label={soundEnabled ? 'Mute projector audio' : 'Enable projector audio'}
-            className="rounded-xl border border-slate-800 bg-slate-900/70 p-2 text-slate-300 hover:border-slate-700 hover:text-white"
+            className="grid h-9 w-9 place-items-center rounded-xl border-2 border-[#1D1628] bg-white text-[#1D1628] shadow-[2px_2px_0px_#1D1628] hover:bg-[#F3EFE4]"
           >
-            {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            {soundEnabled ? (
+              <Volume2 className="h-4 w-4 text-[#6C3CE9]" />
+            ) : (
+              <VolumeX className="h-4 w-4 text-[#544C63]" />
+            )}
           </button>
 
           <button
@@ -438,9 +440,9 @@ export function ProjectorPage() {
             onClick={toggleReducedMotion}
             aria-label={reducedMotion ? 'Enable animations' : 'Reduce motion'}
             title={reducedMotion ? 'Motion reduced' : 'Full motion'}
-            className="rounded-xl border border-slate-800 bg-slate-900/70 p-2 text-slate-300 hover:border-slate-700 hover:text-white"
+            className="grid h-9 w-9 place-items-center rounded-xl border-2 border-[#1D1628] bg-white text-[#1D1628] shadow-[2px_2px_0px_#1D1628] hover:bg-[#F3EFE4]"
           >
-            <Sparkles className={`h-4 w-4 ${reducedMotion ? 'opacity-40' : 'text-cyan-300'}`} />
+            <Sparkles className={`h-4 w-4 ${reducedMotion ? 'opacity-40' : 'text-[#F5B700]'}`} />
           </button>
 
           <Button
@@ -468,19 +470,20 @@ export function ProjectorPage() {
       </header>
 
       {/* Main 16:9 Auditorium Stage */}
-      <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-center px-6 py-8 sm:px-10">
+      <main className="mx-auto flex w-full max-w-[1600px] min-w-0 flex-1 flex-col justify-center px-4 py-8 sm:px-10">
         {loading ? (
           <LoadingIndicator centered size="lg" label="Connecting to projector stage…" />
         ) : !selectedMatch ? (
-          <div className="surface-panel mx-auto max-w-xl rounded-3xl p-10 text-center">
-            <h1 className="font-display text-3xl font-extrabold text-white">
-              No Active Competition Ready
+          <div className="tactile-card-lg mx-auto max-w-xl rounded-3xl bg-white p-10 text-center">
+            <Radio className="mx-auto h-10 w-10 text-[#6C3CE9]" />
+            <h1 className="mt-4 font-display text-3xl font-black text-[#1D1628]">
+              No Match Ready for the Big Screen
             </h1>
-            <p className="mt-3 text-base text-slate-400">
-              Create a Live Quiz or Tug of War competition in the Admin Command Center to broadcast
-              it on this auditorium display.
+            <p className="mt-3 text-base font-medium text-[#544C63]">
+              Create a Live Quiz or Tug of War match in the Admin Console to project it here for
+              the hall.
             </p>
-            <div className="mt-6 flex justify-center gap-3">
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link to="/admin">
                 <Button variant="primary" size="lg">
                   Open Admin Console
@@ -501,7 +504,7 @@ export function ProjectorPage() {
             {error && (
               <div
                 role="alert"
-                className="rounded-2xl border border-rose-500/40 bg-rose-500/12 px-5 py-3 text-sm text-rose-100"
+                className="rounded-2xl border-2 border-[#1D1628] bg-[#FDE5E4] px-5 py-3 text-sm font-bold text-[#B32624]"
               >
                 {error}
               </div>
@@ -509,11 +512,11 @@ export function ProjectorPage() {
 
             {/* Auditorium Header Banner */}
             <div className="flex flex-wrap items-end justify-between gap-6">
-              <div>
-                <p className="text-sm font-semibold text-cyan-300">
+              <div className="min-w-0">
+                <span className="inline-block rounded-full border-2 border-[#1D1628] bg-[#EDE6FF] px-3.5 py-1 text-xs font-extrabold text-[#4E23C4]">
                   {selectedMatch.engine.gameType === 'LIVE_QUIZ'
-                    ? 'NIMBUS Live Quiz Arena'
-                    : 'NIMBUS Tug of War Arena'}{' '}
+                    ? 'NIMBUS Live Quiz'
+                    : 'NIMBUS Tug of War'}{' '}
                   ·{' '}
                   {formatTimerMode(
                     selectedMatch.engine.timerMode ??
@@ -523,16 +526,16 @@ export function ProjectorPage() {
                   {formatScoringProfile(
                     selectedMatch.engine.scoringProfile ?? 'OFFICIAL_PDF',
                   )}
-                </p>
-                <h1 className="mt-1 font-display text-4xl font-black tracking-tight text-white sm:text-5xl">
+                </span>
+                <h1 className="mt-2 font-display text-4xl font-black tracking-tight text-[#1D1628] sm:text-5xl">
                   {selectedMatch.engine.title}
                 </h1>
               </div>
 
-              <div className="flex items-center gap-6">
-                <div className="text-right">
-                  <p className="text-xs font-medium text-slate-400">Joined Players</p>
-                  <p className="font-mono text-3xl font-bold text-cyan-200 tabular-nums">
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="rounded-2xl border-2 border-[#1D1628] bg-white px-5 py-2.5 text-right shadow-[3px_3px_0px_#1D1628]">
+                  <p className="text-xs font-extrabold text-[#544C63] uppercase">Joined</p>
+                  <p className="font-mono text-3xl font-black text-[#6C3CE9] tabular-nums">
                     {participants.length}
                   </p>
                 </div>
@@ -550,32 +553,32 @@ export function ProjectorPage() {
               </div>
             </div>
 
-            {/* STAGE 1: LOBBY / CREATED (Big QR + Live Roster) */}
+            {/* STAGE 1: LOBBY / CREATED (Huge QR + Live Roster) */}
             {['CREATED', 'LOBBY'].includes(selectedMatch.engine.status) && (
-              <div className="grid gap-8 lg:grid-cols-[420px_1fr]">
-                <section className="surface-stage flex flex-col items-center justify-center rounded-[2rem] p-8">
-                  <p className="mb-4 font-display text-xl font-bold text-white">
-                    Scan to Enter Arena
+              <div className="grid gap-8 lg:grid-cols-[400px_1fr]">
+                <section className="tactile-card-lg flex flex-col items-center justify-center rounded-[2rem] bg-[#FFF0D6] p-8">
+                  <p className="mb-4 font-display text-2xl font-black text-[#1D1628]">
+                    Scan to Join!
                   </p>
                   <QrCodeCard
                     url={joinUrl}
                     matchId={selectedMatch.engine.matchId}
                     size="lg"
                   />
-                  <p className="mt-4 text-xs text-slate-400">
-                    Open on any phone browser · Student ID check-in
+                  <p className="mt-4 text-xs font-bold text-[#544C63]">
+                    Open your phone camera · Enter your Student ID
                   </p>
                 </section>
 
-                <section className="surface-panel rounded-[2rem] p-8">
-                  <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
+                <section className="tactile-card-lg min-w-0 rounded-[2rem] bg-white p-7 sm:p-8">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#1D1628] pb-4">
                     <div className="flex items-center gap-3">
-                      <Users className="h-6 w-6 text-cyan-300" />
-                      <h2 className="font-display text-2xl font-bold text-white">
-                        Live Waiting Room Roster
+                      <Users className="h-6 w-6 text-[#6C3CE9]" />
+                      <h2 className="font-display text-2xl font-black text-[#1D1628]">
+                        Waiting Room
                       </h2>
                     </div>
-                    <span className="font-mono text-lg font-bold text-cyan-200 tabular-nums">
+                    <span className="rounded-full border-2 border-[#1D1628] bg-[#DDF7EB] px-3.5 py-1 font-mono text-base font-black text-[#116944] tabular-nums">
                       {participants.length} ready
                     </span>
                   </div>
@@ -586,30 +589,35 @@ export function ProjectorPage() {
                         const members = participants.filter((p) => p.teamId === team);
                         const accent =
                           team === 'A'
-                            ? 'border-cyan-400/35 bg-cyan-500/8 text-cyan-200'
-                            : 'border-amber-400/35 bg-amber-500/8 text-amber-200';
+                            ? 'bg-[#FFE0DC] text-[#E64946]'
+                            : 'bg-[#DCEBFF] text-[#2575FC]';
                         return (
-                          <div key={team} className={`rounded-3xl border p-6 ${accent}`}>
+                          <div
+                            key={team}
+                            className={`rounded-3xl border-2 border-[#1D1628] p-6 shadow-[4px_4px_0px_#1D1628] ${accent}`}
+                          >
                             <div className="flex items-center justify-between">
-                              <h3 className="font-display text-2xl font-black text-white">
-                                Team {team}
+                              <h3 className="font-display text-2xl font-black text-[#1D1628]">
+                                Team {team === 'A' ? 'Red (A)' : 'Blue (B)'}
                               </h3>
-                              <span className="font-mono text-lg font-bold tabular-nums">
+                              <span className="font-mono text-lg font-black tabular-nums">
                                 {members.length} / 5
                               </span>
                             </div>
                             <div className="mt-4 space-y-2.5">
                               {members.length === 0 ? (
-                                <p className="text-sm text-slate-400">Waiting for players…</p>
+                                <p className="text-sm font-semibold text-[#544C63]">
+                                  Waiting for players…
+                                </p>
                               ) : (
                                 members.map((m) => (
                                   <div
                                     key={m.participantId}
-                                    className="flex items-center justify-between rounded-2xl bg-slate-950/65 px-4 py-3 text-base font-semibold text-white"
+                                    className="flex items-center justify-between rounded-2xl border-2 border-[#1D1628] bg-white px-4 py-3 text-base font-bold text-[#1D1628]"
                                   >
                                     <span className="truncate">{m.displayName}</span>
                                     <span
-                                      className={`text-xs ${m.connected ? 'text-emerald-300' : 'text-slate-500'}`}
+                                      className={`text-xs font-extrabold ${m.connected ? 'text-[#1FA971]' : 'text-[#544C63]'}`}
                                     >
                                       {m.connected ? 'Online' : 'Offline'}
                                     </span>
@@ -623,11 +631,11 @@ export function ProjectorPage() {
                     </div>
                   ) : participants.length === 0 ? (
                     <div className="flex min-h-[260px] flex-col items-center justify-center text-center">
-                      <p className="font-display text-2xl font-bold text-slate-300">
-                        Waiting for students to check in…
+                      <p className="font-display text-2xl font-black text-[#1D1628]">
+                        Waiting for students to scan in…
                       </p>
-                      <p className="mt-2 text-sm text-slate-400">
-                        Project this QR code on the main hall screen for instant mobile entry.
+                      <p className="mt-2 text-sm font-medium text-[#544C63]">
+                        Names pop right up here as soon as everyone enters the code.
                       </p>
                     </div>
                   ) : (
@@ -635,13 +643,13 @@ export function ProjectorPage() {
                       {participants.slice(0, 32).map((p) => (
                         <div
                           key={p.participantId}
-                          className="truncate rounded-2xl border border-slate-800 bg-[#080d1d] px-4 py-3 text-base font-semibold text-white"
+                          className="truncate rounded-2xl border-2 border-[#1D1628] bg-[#FAF8F2] px-4 py-3 text-base font-bold text-[#1D1628]"
                         >
                           {p.displayName}
                         </div>
                       ))}
                       {participants.length > 32 && (
-                        <div className="flex items-center justify-center rounded-2xl border border-cyan-400/30 bg-cyan-500/10 px-4 py-3 font-mono text-sm font-bold text-cyan-200 tabular-nums">
+                        <div className="flex items-center justify-center rounded-2xl border-2 border-[#1D1628] bg-[#EDE6FF] px-4 py-3 font-mono text-sm font-black text-[#6C3CE9] tabular-nums">
                           +{participants.length - 32} more
                         </div>
                       )}
@@ -664,10 +672,10 @@ export function ProjectorPage() {
                   />
                 ) : (
                   <div className="grid gap-8 lg:grid-cols-[1.25fr_0.75fr]">
-                    <section className="surface-stage rounded-[2rem] p-8 sm:p-10">
+                    <section className="tactile-card-lg min-w-0 rounded-[2rem] bg-white p-8 sm:p-10">
                       {activeQuestion ? (
                         <>
-                          <div className="flex items-center justify-between text-sm font-semibold text-cyan-300 tabular-nums">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold text-[#6C3CE9] tabular-nums">
                             <span>
                               Question {activeQuestion.questionIndex + 1} of{' '}
                               {selectedMatch.engine.questionCount}
@@ -680,16 +688,16 @@ export function ProjectorPage() {
                                   : `${activeQuestion.basePoints} base pts + speed bonus`}
                             </span>
                           </div>
-                          <h2 className="mt-4 font-display text-3xl font-extrabold leading-snug text-white sm:text-4xl">
+                          <h2 className="mt-4 font-display text-3xl font-black leading-snug text-[#1D1628] sm:text-4xl">
                             {activeQuestion.prompt}
                           </h2>
                           {(activeQuestion.questionType ?? 'MULTIPLE_CHOICE') === 'EXACT_MATCH' ? (
-                            <div className="mt-8 rounded-2xl border border-cyan-400/35 bg-cyan-500/10 p-6 text-center">
-                              <p className="font-display text-xl font-bold text-cyan-100">
-                                Exact-Match Blank Question
+                            <div className="mt-8 rounded-2xl border-2 border-[#1D1628] bg-[#EDE6FF] p-6 text-center">
+                              <p className="font-display text-xl font-black text-[#1D1628]">
+                                Short-Answer Question
                               </p>
-                              <p className="mt-2 text-sm text-slate-300">
-                                Participants type their answer directly on their device.
+                              <p className="mt-2 text-sm font-semibold text-[#544C63]">
+                                Students are typing their answer directly on their phones!
                               </p>
                             </div>
                           ) : (
@@ -697,12 +705,12 @@ export function ProjectorPage() {
                               {activeQuestion.options.map((opt) => (
                                 <div
                                   key={opt.optionId}
-                                  className="flex items-center gap-4 rounded-2xl border border-slate-700/90 bg-[#0b132b]/90 p-5"
+                                  className="flex items-center gap-4 rounded-2xl border-2 border-[#1D1628] bg-[#FAF8F2] p-5 shadow-[3px_3px_0px_#1D1628]"
                                 >
-                                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-cyan-400/40 bg-cyan-500/15 font-mono text-lg font-black uppercase text-cyan-200">
+                                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border-2 border-[#1D1628] bg-[#F5B700] font-mono text-lg font-black uppercase text-[#1D1628]">
                                     {opt.optionId}
                                   </span>
-                                  <span className="text-xl font-semibold text-white">
+                                  <span className="text-xl font-extrabold text-[#1D1628]">
                                     {opt.label}
                                   </span>
                                 </div>
@@ -712,36 +720,36 @@ export function ProjectorPage() {
                         </>
                       ) : (selectedMatch.engine.progressionMode ?? 'INDEPENDENT') === 'INDEPENDENT' ? (
                         <div className="flex min-h-[320px] flex-col items-center justify-center text-center">
-                          <p className="text-sm font-semibold tracking-wider text-cyan-300 uppercase">
-                            Independent Live Quiz Active
+                          <span className="rounded-full border-2 border-[#1D1628] bg-[#DDF7EB] px-4 py-1 text-xs font-black tracking-wider text-[#116944] uppercase">
+                            Quiz In Progress
+                          </span>
+                          <p className="mt-3 font-display text-3xl font-black text-[#1D1628] sm:text-4xl">
+                            Students Answering Live!
                           </p>
-                          <p className="mt-2 font-display text-3xl font-extrabold text-white sm:text-4xl">
-                            Students Competing Live
+                          <p className="mt-3 max-w-lg text-base font-medium text-[#544C63]">
+                            Everyone is racing through {selectedMatch.engine.questionCount}{' '}
+                            questions on their phones. Use the host dock below when it&apos;s time
+                            to wrap up and reveal results.
                           </p>
-                          <p className="mt-3 max-w-lg text-base text-slate-300">
-                            Participants are answering all {selectedMatch.engine.questionCount}{' '}
-                            questions independently on their devices. Use the host dock below to
-                            pause, end the match, and publish final standings.
-                          </p>
-                          <p className="mt-5 font-mono text-xl font-bold text-cyan-200 tabular-nums">
+                          <p className="mt-5 rounded-2xl border-2 border-[#1D1628] bg-[#FFF0D6] px-5 py-2.5 font-mono text-xl font-black text-[#1D1628] tabular-nums">
                             Finished: {selectedMatch.engine.finishedParticipantCount ?? 0} /{' '}
                             {selectedMatch.engine.participantCount ?? participants.length}
                           </p>
                         </div>
                       ) : (
                         <div className="flex min-h-[320px] flex-col items-center justify-center text-center">
-                          <p className="font-display text-3xl font-bold text-white">
+                          <p className="font-display text-3xl font-black text-[#1D1628]">
                             Round Ready
                           </p>
-                          <p className="mt-2 text-base text-slate-400">
-                            Press <strong>Next Question</strong> in the host dock below to broadcast
-                            the next question to all students.
+                          <p className="mt-2 text-base font-medium text-[#544C63]">
+                            Hit <strong>Next Question</strong> in the dock below to show the next
+                            question to the hall.
                           </p>
                         </div>
                       )}
                     </section>
 
-                    <div>
+                    <div className="min-w-0">
                       <LeaderboardTable
                         entries={leaderboard}
                         maxRows={10}
@@ -756,16 +764,16 @@ export function ProjectorPage() {
 
             {/* STAGE 3: PAUSED / INTERRUPTED */}
             {['PAUSED', 'INTERRUPTED'].includes(selectedMatch.engine.status) && (
-              <section className="surface-stage rounded-[2rem] p-12 text-center">
-                <PauseCircle className="mx-auto h-16 w-16 text-amber-300" />
-                <h2 className="mt-5 font-display text-4xl font-black text-white">
+              <section className="tactile-card-lg rounded-[2rem] bg-[#FFF0D6] p-12 text-center">
+                <PauseCircle className="mx-auto h-16 w-16 text-[#6C3CE9]" />
+                <h2 className="mt-5 font-display text-4xl font-black text-[#1D1628]">
                   {selectedMatch.engine.status === 'PAUSED'
-                    ? 'Competition Paused'
-                    : 'Competition Temporarily Interrupted'}
+                    ? 'Quick Timeout!'
+                    : 'Match Paused for a Moment'}
                 </h2>
-                <p className="mx-auto mt-3 max-w-xl text-lg text-slate-300">
-                  Server timers are frozen safely. Players remain connected and will resume
-                  automatically when the host continues the match.
+                <p className="mx-auto mt-3 max-w-xl text-lg font-semibold text-[#544C63]">
+                  All timers are safely paused. Stay on the page—play resumes as soon as the host
+                  is ready!
                 </p>
               </section>
             )}
@@ -773,20 +781,20 @@ export function ProjectorPage() {
             {/* STAGE 4: COMPLETED */}
             {selectedMatch.engine.status === 'COMPLETED' && (
               <div className="space-y-8">
-                <section className="surface-stage rounded-[2rem] p-10 text-center">
-                  <Crown className="mx-auto h-14 w-14 text-amber-300" />
-                  <p className="mt-3 text-sm font-semibold text-amber-300">
-                    Official Arena Results
+                <section className="tactile-card-lg rounded-[2rem] bg-[#FFF0D6] p-10 text-center">
+                  <Crown className="mx-auto h-14 w-14 text-[#F5B700]" />
+                  <p className="mt-3 text-sm font-extrabold text-[#6C3CE9] uppercase">
+                    Official Results
                   </p>
-                  <h2 className="mt-1 font-display text-4xl font-black text-white sm:text-5xl">
+                  <h2 className="mt-1 font-display text-4xl font-black text-[#1D1628] sm:text-5xl">
                     {selectedMatch.engine.gameType === 'TUG_OF_WAR' &&
                     selectedMatch.engine.tugState
                       ? selectedMatch.engine.tugState.leadingTeamId === 'TIE'
-                        ? 'Exact Arena Tie'
-                        : `Team ${selectedMatch.engine.tugState.leadingTeamId} Champions!`
+                        ? 'Dead Heat Tie!'
+                        : `Team ${selectedMatch.engine.tugState.leadingTeamId === 'A' ? 'Red (A)' : 'Blue (B)'} Takes the Trophy!`
                       : leaderboard[0]
                         ? `${leaderboard[0].displayName} Takes #1!`
-                        : 'Competition Complete'}
+                        : 'Match Complete!'}
                   </h2>
                 </section>
 
@@ -807,7 +815,7 @@ export function ProjectorPage() {
                   <LeaderboardTable
                     entries={leaderboard}
                     maxRows={10}
-                    title="Final Championship Standings"
+                    title="Final Championship Board"
                     projectorScale
                   />
                 )}
@@ -819,13 +827,13 @@ export function ProjectorPage() {
 
       {/* Collapsible Bottom Host Control Dock */}
       {selectedMatch && availableCommands.length > 0 && (
-        <aside className="sticky bottom-0 z-30 border-t border-slate-800/90 bg-[#050814]/92 backdrop-blur-xl">
-          <div className="mx-auto max-w-[1600px] px-6 py-2.5 sm:px-10">
+        <aside className="sticky bottom-0 z-30 border-t-2 border-[#1D1628] bg-[#FAF8F2]/95 backdrop-blur-md">
+          <div className="mx-auto max-w-[1600px] px-4 py-2.5 sm:px-10">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setDockOpen((v) => !v)}
-                className="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 hover:text-white"
+                className="inline-flex items-center gap-2 text-xs font-extrabold text-[#1D1628] hover:text-[#6C3CE9]"
               >
                 {dockOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
                 Host Stage Controls

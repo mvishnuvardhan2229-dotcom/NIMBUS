@@ -7,6 +7,7 @@ import {
   saveAdminPrincipal,
   verifyAdminSessionOnce,
 } from '../../lib/admin-session';
+import { LoadingIndicator } from '../ui/LoadingIndicator';
 
 export function RequireAdmin({ children }: { children: ReactNode }) {
   const cachedPrincipal = getAdminPrincipal();
@@ -37,8 +38,8 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
 
   if (status === 'checking') {
     return (
-      <div className="min-h-screen bg-[#070b16] p-8 text-center text-sm text-slate-400">
-        Verifying administrator access…
+      <div className="arena-shell-bg flex min-h-screen items-center justify-center p-8">
+        <LoadingIndicator size="lg" label="Checking host pass…" />
       </div>
     );
   }

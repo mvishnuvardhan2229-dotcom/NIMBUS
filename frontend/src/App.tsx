@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAdmin } from './components/auth/RequireAdmin';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { LoadingIndicator } from './components/ui/LoadingIndicator';
+import { OpeningIntro } from './components/ui/OpeningIntro';
 import { PreferencesProvider } from './hooks/usePreferences';
 import { LandingPage } from './pages/LandingPage';
 import { StudentArenaPage } from './pages/StudentArenaPage';
@@ -14,7 +15,7 @@ const ProjectorPage = lazy(() => import('./pages/ProjectorPage'));
 function RouteLoader() {
   return (
     <div className="arena-shell-bg flex min-h-screen items-center justify-center p-6">
-      <LoadingIndicator size="lg" label="Loading NIMBUS module…" />
+      <LoadingIndicator size="lg" label="Loading NIMBUS…" />
     </div>
   );
 }
@@ -23,6 +24,7 @@ export function App() {
   return (
     <ErrorBoundary>
       <PreferencesProvider>
+        <OpeningIntro />
         <BrowserRouter>
           <Suspense fallback={<RouteLoader />}>
             <Routes>

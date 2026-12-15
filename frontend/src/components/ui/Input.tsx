@@ -21,8 +21,8 @@ export function Input({
   const describedBy = [errorId, hintId].filter(Boolean).join(' ') || undefined;
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="text-xs font-semibold text-slate-300">
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor={inputId} className="text-xs font-bold text-[#1D1628]">
         {label}
       </label>
       <input
@@ -30,22 +30,22 @@ export function Input({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className={[
-          'min-h-11 w-full rounded-xl bg-[#070c1b] px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500',
-          'border transition-colors duration-150',
+          'min-h-11 w-full max-w-full box-border rounded-xl bg-white px-3.5 py-2.5 text-sm font-medium text-[#1D1628] placeholder:text-[#544C63]/60',
+          'border-2 transition-colors duration-150',
           error
-            ? 'border-rose-500/75 focus:border-rose-400'
-            : 'border-slate-700/80 hover:border-slate-600 focus:border-cyan-400',
+            ? 'border-[#E64946] focus:border-[#E64946]'
+            : 'border-[#1D1628] focus:border-[#6C3CE9]',
           className,
         ].join(' ')}
         {...rest}
       />
       {error ? (
-        <p id={errorId} role="alert" className="text-xs text-rose-300">
+        <p id={errorId} role="alert" className="text-xs font-medium text-[#B32624]">
           {error}
         </p>
       ) : null}
       {hint && !error ? (
-        <p id={hintId} className="text-xs text-slate-400">
+        <p id={hintId} className="text-xs text-[#544C63]">
           {hint}
         </p>
       ) : null}

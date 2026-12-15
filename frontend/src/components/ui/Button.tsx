@@ -14,23 +14,23 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-cyan-400 text-slate-950 font-semibold hover:bg-cyan-300 active:bg-cyan-500 surface-bevel-btn border border-cyan-200/50',
+    'bg-[#6C3CE9] text-white font-bold hover:bg-[#5B2DD6] active:bg-[#5024C4] tactile-press-sm',
   amber:
-    'bg-amber-400 text-slate-950 font-semibold hover:bg-amber-300 active:bg-amber-500 surface-bevel-amber border border-amber-200/50',
+    'bg-[#F5B700] text-[#1D1628] font-extrabold hover:bg-[#FFC41A] active:bg-[#E5AA00] tactile-press-sm',
   emerald:
-    'bg-emerald-400 text-slate-950 font-semibold hover:bg-emerald-300 active:bg-emerald-500 border border-emerald-200/50',
+    'bg-[#1FA971] text-white font-bold hover:bg-[#199663] active:bg-[#158054] tactile-press-sm',
   secondary:
-    'bg-arena-elevated/95 text-slate-100 font-medium hover:bg-slate-800 active:bg-slate-900 border border-slate-700/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]',
+    'bg-white text-[#1D1628] font-bold hover:bg-[#F3EFE4] active:bg-[#EAE3D2] border-2 border-[#1D1628] shadow-[2px_2px_0px_#1D1628] hover:-translate-x-px hover:-translate-y-px hover:shadow-[3px_3px_0px_#1D1628] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#1D1628]',
   ghost:
-    'bg-transparent text-slate-300 font-medium hover:text-white hover:bg-white/[0.06] border border-transparent',
+    'bg-transparent text-[#544C63] font-semibold hover:text-[#1D1628] hover:bg-[#F3EFE4] border-2 border-transparent',
   danger:
-    'bg-rose-500/15 text-rose-200 font-semibold hover:bg-rose-500/25 active:bg-rose-500/30 border border-rose-500/40',
+    'bg-[#FDE5E4] text-[#B32624] font-bold hover:bg-[#FAD2D0] active:bg-[#F7C2BF] border-2 border-[#1D1628] shadow-[2px_2px_0px_#1D1628]',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'min-h-10 px-3.5 text-xs rounded-lg gap-1.5',
+  sm: 'min-h-10 px-3.5 text-xs rounded-xl gap-1.5',
   md: 'min-h-11 px-4.5 text-sm rounded-xl gap-2',
-  lg: 'min-h-12 px-6 text-sm sm:text-base rounded-xl gap-2.5',
+  lg: 'min-h-12 px-6 text-sm sm:text-base rounded-2xl gap-2.5',
 };
 
 export function Button({
@@ -55,8 +55,7 @@ export function Button({
       aria-busy={loading || undefined}
       className={[
         'inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-all duration-150 ease-out select-none cursor-pointer',
-        'hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.985]',
-        'disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:translate-y-0',
+        'disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none disabled:transform-none',
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],
         fullWidth ? 'w-full' : '',

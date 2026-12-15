@@ -134,15 +134,15 @@ export function ParticipantManagementPanel({
   }
 
   return (
-    <section className="space-y-4 rounded-3xl border border-slate-800/90 bg-[#0b1224]/90 p-5 sm:p-6">
+    <section className="calm-panel min-w-0 space-y-4 rounded-2xl p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="flex items-center gap-2 font-display text-base font-bold text-white">
-            <Users className="h-4 w-4 text-cyan-300" />
+        <div className="min-w-0">
+          <h3 className="flex items-center gap-2 font-display text-base font-bold text-[#1D1628]">
+            <Users className="h-4 w-4 text-[#6C3CE9]" />
             Participant Management
           </h3>
-          <p className="mt-0.5 text-xs text-slate-400">
-            Live roster, connection telemetry, Student ID vs Roll Number verification, and session controls.
+          <p className="mt-0.5 text-xs text-[#544C63]">
+            Live roster, connection status, Student ID vs Roll Number verification, and session controls.
           </p>
         </div>
         <Button
@@ -160,47 +160,47 @@ export function ParticipantManagementPanel({
       {/* Summary KPIs */}
       {data && (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
-          <div className="rounded-2xl border border-slate-800 bg-[#070d1c] px-3.5 py-2.5">
-            <p className="text-[10px] uppercase tracking-wider text-slate-400">Joined</p>
-            <p className="mt-0.5 font-mono text-lg font-bold text-white tabular-nums">
+          <div className="calm-subpanel rounded-xl px-3.5 py-2.5">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#544C63]">Joined</p>
+            <p className="mt-0.5 font-mono text-lg font-bold text-[#1D1628] tabular-nums">
               {data.summary.total}
-              <span className="text-xs font-normal text-slate-500">/{data.maxParticipants}</span>
+              <span className="text-xs font-normal text-[#544C63]">/{data.maxParticipants}</span>
             </p>
           </div>
-          <div className="rounded-2xl border border-slate-800 bg-[#070d1c] px-3.5 py-2.5">
-            <p className="text-[10px] uppercase tracking-wider text-slate-400">Online</p>
-            <p className="mt-0.5 font-mono text-lg font-bold text-emerald-300 tabular-nums">
+          <div className="calm-subpanel rounded-xl px-3.5 py-2.5">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#544C63]">Online</p>
+            <p className="mt-0.5 font-mono text-lg font-bold text-[#1FA971] tabular-nums">
               {data.summary.connected}
             </p>
           </div>
-          <div className="rounded-2xl border border-slate-800 bg-[#070d1c] px-3.5 py-2.5">
-            <p className="text-[10px] uppercase tracking-wider text-slate-400">Offline</p>
-            <p className="mt-0.5 font-mono text-lg font-bold text-amber-300 tabular-nums">
+          <div className="calm-subpanel rounded-xl px-3.5 py-2.5">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#544C63]">Offline</p>
+            <p className="mt-0.5 font-mono text-lg font-bold text-[#8F6500] tabular-nums">
               {data.summary.disconnected}
             </p>
           </div>
-          <div className="rounded-2xl border border-slate-800 bg-[#070d1c] px-3.5 py-2.5">
-            <p className="text-[10px] uppercase tracking-wider text-slate-400">Revoked</p>
-            <p className="mt-0.5 font-mono text-lg font-bold text-rose-300 tabular-nums">
+          <div className="calm-subpanel rounded-xl px-3.5 py-2.5">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#544C63]">Revoked</p>
+            <p className="mt-0.5 font-mono text-lg font-bold text-[#E64946] tabular-nums">
               {data.summary.revoked}
             </p>
           </div>
           {data.gameType === 'LIVE_QUIZ' && data.summary.finished !== undefined && (
-            <div className="rounded-2xl border border-cyan-500/25 bg-cyan-500/8 px-3.5 py-2.5">
-              <p className="text-[10px] uppercase tracking-wider text-cyan-200">Finished</p>
-              <p className="mt-0.5 font-mono text-lg font-bold text-cyan-200 tabular-nums">
+            <div className="rounded-xl border border-[#6C3CE9]/25 bg-[#EDE6FF]/60 px-3.5 py-2.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#4E23C4]">Finished</p>
+              <p className="mt-0.5 font-mono text-lg font-bold text-[#4E23C4] tabular-nums">
                 {data.summary.finished}
-                <span className="text-xs font-normal text-cyan-300/70">/{data.summary.total}</span>
+                <span className="text-xs font-normal text-[#6C3CE9]/75">/{data.summary.total}</span>
               </p>
             </div>
           )}
           {data.summary.verified !== undefined && (
-            <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/8 px-3.5 py-2.5">
-              <p className="text-[10px] uppercase tracking-wider text-emerald-200">Verified</p>
-              <p className="mt-0.5 font-mono text-lg font-bold text-emerald-200 tabular-nums">
+            <div className="rounded-xl border border-[#1FA971]/30 bg-[#DDF7EB]/60 px-3.5 py-2.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#116944]">Verified</p>
+              <p className="mt-0.5 font-mono text-lg font-bold text-[#116944] tabular-nums">
                 {data.summary.verified}
                 {(data.summary.manual ?? 0) > 0 && (
-                  <span className="ml-1 text-[11px] font-normal text-amber-200">
+                  <span className="ml-1 text-[11px] font-semibold text-[#8F6500]">
                     ({data.summary.manual} manual)
                   </span>
                 )}
@@ -209,15 +209,15 @@ export function ParticipantManagementPanel({
           )}
           {data.gameType === 'TUG_OF_WAR' && (
             <>
-              <div className="rounded-2xl border border-cyan-500/25 bg-cyan-500/8 px-3.5 py-2.5">
-                <p className="text-[10px] uppercase tracking-wider text-cyan-200">Team A</p>
-                <p className="mt-0.5 font-mono text-lg font-bold text-cyan-200 tabular-nums">
+              <div className="rounded-xl border border-[#E64946]/30 bg-[#FFE0DC]/60 px-3.5 py-2.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#B32624]">Team A</p>
+                <p className="mt-0.5 font-mono text-lg font-bold text-[#B32624] tabular-nums">
                   {data.summary.teamACount}/5
                 </p>
               </div>
-              <div className="rounded-2xl border border-amber-500/25 bg-amber-500/8 px-3.5 py-2.5">
-                <p className="text-[10px] uppercase tracking-wider text-amber-200">Team B</p>
-                <p className="mt-0.5 font-mono text-lg font-bold text-amber-200 tabular-nums">
+              <div className="rounded-xl border border-[#2575FC]/30 bg-[#DCEBFF]/60 px-3.5 py-2.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#1552B8]">Team B</p>
+                <p className="mt-0.5 font-mono text-lg font-bold text-[#1552B8] tabular-nums">
                   {data.summary.teamBCount}/5
                 </p>
               </div>
@@ -228,14 +228,14 @@ export function ParticipantManagementPanel({
 
       {/* Search & Filter Controls */}
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="relative sm:col-span-2">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+        <div className="relative min-w-0 sm:col-span-2">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#544C63]" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search Student ID, name, or roll number…"
-            className="w-full rounded-xl border border-slate-700/80 bg-[#070c1b] py-2 pr-3 pl-9 text-xs text-white placeholder:text-slate-500 outline-none focus:border-cyan-400"
+            className="min-h-10 w-full max-w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] py-2 pr-3 pl-9 text-xs text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]"
           />
         </div>
 
@@ -243,7 +243,7 @@ export function ParticipantManagementPanel({
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
           aria-label="Filter by connection status"
-          className="rounded-xl border border-slate-700/80 bg-[#070c1b] px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-400"
+          className="min-h-10 w-full max-w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3 py-2 text-xs font-medium text-[#1D1628] outline-none focus:border-[#6C3CE9]"
         >
           <option value="ALL">All Statuses</option>
           <option value="CONNECTED">Online Only</option>
@@ -257,7 +257,7 @@ export function ParticipantManagementPanel({
             value={branchFilter}
             onChange={(e) => setBranchFilter(e.target.value)}
             aria-label="Filter by branch"
-            className="rounded-xl border border-slate-700/80 bg-[#070c1b] px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-400"
+            className="min-h-10 w-full max-w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3 py-2 text-xs font-medium text-[#1D1628] outline-none focus:border-[#6C3CE9]"
           >
             <option value="ALL">All Branches</option>
             {branches.map((b) => (
@@ -273,7 +273,7 @@ export function ParticipantManagementPanel({
             value={sectionFilter}
             onChange={(e) => setSectionFilter(e.target.value)}
             aria-label="Filter by section"
-            className="rounded-xl border border-slate-700/80 bg-[#070c1b] px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-400"
+            className="min-h-10 w-full max-w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3 py-2 text-xs font-medium text-[#1D1628] outline-none focus:border-[#6C3CE9]"
           >
             <option value="ALL">All Sections</option>
             {sections.map((s) => (
@@ -289,7 +289,7 @@ export function ParticipantManagementPanel({
             value={teamFilter}
             onChange={(e) => setTeamFilter(e.target.value as typeof teamFilter)}
             aria-label="Filter by team"
-            className="rounded-xl border border-slate-700/80 bg-[#070c1b] px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-400"
+            className="min-h-10 w-full max-w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3 py-2 text-xs font-medium text-[#1D1628] outline-none focus:border-[#6C3CE9]"
           >
             <option value="ALL">All Teams</option>
             <option value="A">Team A</option>
@@ -299,16 +299,16 @@ export function ParticipantManagementPanel({
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
+        <div className="flex items-center gap-2 rounded-xl border border-[#E64946]/40 bg-[#FDE5E4] px-3.5 py-2.5 text-xs font-semibold text-[#B32624]">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {/* Participant Table */}
-      <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-[#070c1b]">
+      <div className="overflow-x-auto rounded-xl border border-[#DFD8C8] bg-white">
         <table className="w-full min-w-[680px] text-left text-xs">
-          <thead className="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400">
+          <thead className="border-b border-[#DFD8C8] bg-[#FAF8F2] text-[10px] font-bold uppercase tracking-wider text-[#544C63]">
             <tr>
               <th className="px-3.5 py-2.5">Student ID</th>
               <th className="px-3.5 py-2.5">Name</th>
@@ -320,68 +320,68 @@ export function ParticipantManagementPanel({
               <th className="px-3.5 py-2.5 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/70 text-slate-200">
+          <tbody className="divide-y divide-[#DFD8C8]/70 text-[#1D1628]">
             {filtered.map((p) => (
-              <tr key={p.participantId} className="hover:bg-slate-900/50">
-                <td className="px-3.5 py-2.5 font-mono text-cyan-200">{p.studentId}</td>
-                <td className="px-3.5 py-2.5 font-medium text-white">
+              <tr key={p.participantId} className="hover:bg-[#FAF8F2]">
+                <td className="px-3.5 py-2.5 font-mono font-bold text-[#6C3CE9]">{p.studentId}</td>
+                <td className="px-3.5 py-2.5 font-semibold text-[#1D1628]">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span>{p.displayName}</span>
                     {p.identityVerified ? (
                       <span
                         title={`Verified (${p.identitySource ?? 'REGISTRY'})`}
-                        className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-300"
+                        className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#116944]"
                       >
                         <ShieldCheck className="h-3 w-3" /> Verified
                       </span>
                     ) : p.identitySource === 'MANUAL' ? (
-                      <span className="text-[10px] font-medium text-amber-300">Manual</span>
+                      <span className="text-[10px] font-bold text-[#8F6500]">Manual</span>
                     ) : null}
                   </div>
                   {p.tabSwitchCount > 0 && (
-                    <span className="text-[10px] text-amber-300">
+                    <span className="text-[10px] font-semibold text-[#8F6500]">
                       {p.tabSwitchCount} visibility change{p.tabSwitchCount === 1 ? '' : 's'}
                     </span>
                   )}
                 </td>
-                <td className="px-3.5 py-2.5 font-mono text-slate-400">{p.rollNumber ?? '—'}</td>
-                <td className="px-3.5 py-2.5 text-slate-300">
+                <td className="px-3.5 py-2.5 font-mono text-[#544C63]">{p.rollNumber ?? '—'}</td>
+                <td className="px-3.5 py-2.5 text-[#544C63]">
                   {[p.branch, p.section].filter(Boolean).join(' / ') || '—'}
                 </td>
                 {data?.gameType === 'TUG_OF_WAR' && (
-                  <td className="px-3.5 py-2.5 font-mono font-semibold">
+                  <td className="px-3.5 py-2.5 font-mono font-bold">
                     {p.teamId === 'A' ? (
-                      <span className="text-cyan-300">Team A</span>
+                      <span className="text-[#E64946]">Team A</span>
                     ) : p.teamId === 'B' ? (
-                      <span className="text-amber-300">Team B</span>
+                      <span className="text-[#2575FC]">Team B</span>
                     ) : (
                       '—'
                     )}
                   </td>
                 )}
                 <td className="px-3.5 py-2.5 font-mono tabular-nums">
-                  <div className="font-semibold text-white">{formatScoreMilli(p.scoreMilli)}</div>
-                  <div className="text-[10px] text-slate-400">
+                  <div className="font-bold text-[#1D1628]">{formatScoreMilli(p.scoreMilli)}</div>
+                  <div className="text-[10px] text-[#544C63]">
                     {p.correctCount}✓ {p.wrongCount}✕ · {formatDurationMs(p.totalAnswerTimeMs)}
                   </div>
                 </td>
                 <td className="px-3.5 py-2.5">
-                  <div className="flex flex-col gap-0.5">
+                  <div className="flex flex-col gap-0.5 font-semibold">
                     {p.connectionStatus === 'CONNECTED' ? (
-                      <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                      <span className="inline-flex items-center gap-1.5 text-[#116944]">
                         <Wifi className="h-3.5 w-3.5" /> Online
                       </span>
                     ) : p.connectionStatus === 'REVOKED' ? (
-                      <span className="inline-flex items-center gap-1.5 text-rose-300">
+                      <span className="inline-flex items-center gap-1.5 text-[#B32624]">
                         <UserX className="h-3.5 w-3.5" /> Revoked
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 text-amber-300">
+                      <span className="inline-flex items-center gap-1.5 text-[#8F6500]">
                         <WifiOff className="h-3.5 w-3.5" /> Offline
                       </span>
                     )}
                     {p.finishedAtMs && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-cyan-300">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#6C3CE9]">
                         <CheckCircle2 className="h-3 w-3" /> Finished
                       </span>
                     )}
@@ -393,7 +393,7 @@ export function ParticipantManagementPanel({
                       disabled={data?.status !== 'LOBBY' || removingId !== null}
                       onClick={() => void changeRemoval(p, true)}>Restore</Button>
                   ) : p.connectionStatus === 'REVOKED' ? (
-                    <span className="text-[11px] text-slate-500">Session revoked</span>
+                    <span className="text-[11px] text-[#544C63]">Session revoked</span>
                   ) : data?.status === 'LOBBY' ? (
                     <Button type="button" size="sm" variant="danger" loading={removingId === p.participantId}
                       disabled={removingId !== null}
@@ -437,7 +437,7 @@ export function ParticipantManagementPanel({
               <tr>
                 <td
                   colSpan={data?.gameType === 'TUG_OF_WAR' ? 8 : 7}
-                  className="px-4 py-8 text-center text-xs text-slate-400"
+                  className="px-4 py-8 text-center text-xs text-[#544C63]"
                 >
                   {data && data.participants.length === 0
                     ? 'No participants have joined this competition yet.'
@@ -455,7 +455,7 @@ export function ParticipantManagementPanel({
         if (!participant) return null;
         return (
           <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-[#1D1628]/55 p-4 backdrop-blur-xs"
             onKeyDown={(event) => {
               if (event.key === 'Escape') setConfirmRemoveId(null);
             }}
@@ -465,10 +465,10 @@ export function ParticipantManagementPanel({
               aria-modal="true"
               aria-labelledby="remove-participant-title"
               aria-describedby="remove-participant-description"
-              className="w-full max-w-md rounded-2xl border border-rose-500/30 bg-[#0b1224] p-5 shadow-2xl"
+              className="calm-panel w-full max-w-md rounded-2xl border-2 border-[#1D1628] p-5 shadow-xl"
             >
-              <h4 id="remove-participant-title" className="text-base font-bold text-white">Remove participant?</h4>
-              <p id="remove-participant-description" className="mt-2 text-sm text-slate-300">
+              <h4 id="remove-participant-title" className="text-base font-bold text-[#1D1628]">Remove participant?</h4>
+              <p id="remove-participant-description" className="mt-2 text-sm text-[#544C63]">
                 {participant.displayName} will be disconnected from this waiting room and cannot rejoin until an administrator restores access.
               </p>
               <div className="mt-5 flex justify-end gap-2">
@@ -493,42 +493,42 @@ export function ParticipantManagementPanel({
 
       {/* Collapsible Unauthorized / Rejected Join Attempts Audit Panel */}
       {data && data.rejectedJoinAttempts.length > 0 && (
-        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/6">
+        <div className="rounded-xl border border-[#F5B700]/60 bg-[#FFF0D6]/50">
           <button
             type="button"
             onClick={() => setShowRejected((prev) => !prev)}
-            className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-semibold text-amber-100"
+            className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-bold text-[#1D1628]"
           >
             <span className="flex items-center gap-2">
-              <ShieldAlert className="h-4 w-4 text-amber-300" />
+              <ShieldAlert className="h-4 w-4 text-[#8F6500]" />
               Rejected / Unauthorized Join Attempts ({data.rejectedJoinAttempts.length})
             </span>
             {showRejected ? (
-              <ChevronUp className="h-4 w-4 text-amber-300" />
+              <ChevronUp className="h-4 w-4 text-[#8F6500]" />
             ) : (
-              <ChevronDown className="h-4 w-4 text-amber-300" />
+              <ChevronDown className="h-4 w-4 text-[#8F6500]" />
             )}
           </button>
 
           {showRejected && (
-            <div className="border-t border-amber-500/20 px-4 py-3">
+            <div className="border-t border-[#F5B700]/40 px-4 py-3">
               <div className="max-h-56 space-y-2 overflow-y-auto">
                 {data.rejectedJoinAttempts.map((attempt) => (
                   <div
                     key={attempt.attemptId}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#070c1b] px-3 py-2 text-[11px]"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 text-[11px]"
                   >
                     <div>
-                      <span className="font-mono font-semibold text-amber-200">
+                      <span className="font-mono font-bold text-[#8F6500]">
                         {attempt.studentId ?? 'UNKNOWN'}
                       </span>
                       {attempt.displayName && (
-                        <span className="ml-2 text-slate-300">({attempt.displayName})</span>
+                        <span className="ml-2 text-[#1D1628]">({attempt.displayName})</span>
                       )}
-                      <p className="mt-0.5 text-slate-400">{attempt.message}</p>
+                      <p className="mt-0.5 text-[#544C63]">{attempt.message}</p>
                     </div>
-                    <div className="text-right font-mono text-[10px] text-slate-500">
-                      <div className="text-rose-300">{attempt.reasonCode}</div>
+                    <div className="text-right font-mono text-[10px] text-[#544C63]">
+                      <div className="font-bold text-[#B32624]">{attempt.reasonCode}</div>
                       <div>{new Date(attempt.attemptedAtMs).toLocaleTimeString()}</div>
                     </div>
                   </div>

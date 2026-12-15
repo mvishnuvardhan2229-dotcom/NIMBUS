@@ -1,14 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="112" fill="#070b14" />
-  <rect x="16" y="16" width="480" height="480" rx="98" stroke="#1e293b" stroke-width="8" />
+  <rect width="512" height="512" rx="120" fill="#FAF8F2" />
+  <!-- Tactile Hard Offset Shadow -->
+  <rect x="64" y="64" width="400" height="400" rx="96" fill="#1D1628" />
+  <!-- Main Brand Violet Badge -->
+  <rect x="40" y="40" width="400" height="400" rx="96" fill="#6C3CE9" stroke="#1D1628" stroke-width="20" />
+  <!-- Sunny Marigold Spark Accent -->
+  <circle cx="364" cy="116" r="46" fill="#F5B700" stroke="#1D1628" stroke-width="16" />
+  <!-- Bold Tactile 'N' -->
   <path
-    d="M132 372V140h54l140 168V140h54v232h-54L186 204v168h-54Z"
-    fill="url(#nimbus-grad)"
+    d="M140 338V148h54l92 122V148h50v190h-52l-94-124v124h-50Z"
+    fill="#FAF8F2"
+    stroke="#1D1628"
+    stroke-width="12"
+    stroke-linejoin="round"
   />
-  <defs>
-    <linearGradient id="nimbus-grad" x1="132" y1="140" x2="380" y2="372" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#22d3ee" />
-      <stop offset="1" stop-color="#f59e0b" />
-    </linearGradient>
-  </defs>
 </svg>

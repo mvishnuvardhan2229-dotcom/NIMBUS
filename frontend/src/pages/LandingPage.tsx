@@ -1,126 +1,159 @@
 import {
   ArrowRight,
   ArrowUpRight,
-  Clock3,
-  Lock,
   MonitorPlay,
   ShieldCheck,
+  Sparkles,
   Swords,
+  Ticket,
   Trophy,
+  Users,
   Wifi,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
 import { Button } from '../components/ui/Button';
+import {
+  LiveQuizMascot,
+  TugOfWarMascot,
+  WaitingRoomMascot,
+} from '../components/ui/Mascots';
 
 export function LandingPage() {
+  const navigate = useNavigate();
+  const [quickCode, setQuickCode] = useState('');
+
+  function handleQuickJoin(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const cleaned = quickCode.trim();
+    if (cleaned) {
+      navigate(`/play?matchId=${encodeURIComponent(cleaned)}`);
+    } else {
+      navigate('/play');
+    }
+  }
+
   return (
     <AppShell>
       <div className="space-y-12 sm:space-y-16">
-        {/* Hero Arena Stage with Custom Architectural Artwork */}
-        <section className="surface-stage relative isolate overflow-hidden rounded-3xl">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050814] via-[#050814]/88 to-[#050814]/45"
-          />
-          <img
-            src="/images/nimbus-hero-arena.jpg"
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover object-center opacity-45"
-          />
-
-          <div className="relative z-10 grid items-center gap-10 px-6 py-10 sm:px-10 sm:py-14 lg:grid-cols-[1.15fr_0.85fr] lg:px-14 lg:py-16">
-            <div className="max-w-2xl">
-              <p className="mb-4 font-mono text-xs font-semibold tracking-[0.18em] text-cyan-300 uppercase">
-                Campus Real-Time Competition Platform
-              </p>
-
-              <h1 className="font-display text-4xl font-black leading-[1.03] tracking-tight text-white sm:text-6xl">
-                Think fast.
-                <br />
-                <span className="arena-title-accent">Compete live.</span>
-                <br />
-                Win the arena.
-              </h1>
-
-              <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-200/90">
-                High-precision Live Quiz and head-to-head Tug of War engineered for campus
-                auditoriums — with server-authoritative timers, verified Student ID check-in,
-                private-until-publish results, and instant reconnection.
-              </p>
-
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link to="/play?entry=arena">
-                  <Button size="lg" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                    Join as Participant
-                  </Button>
-                </Link>
-                <Link to="/play?entry=team">
-                  <Button size="lg" variant="amber" leftIcon={<Swords className="h-4 w-4" />}>
-                    Join Tug of War
-                  </Button>
-                </Link>
-                <Link to="/admin">
-                  <Button size="lg" variant="secondary" leftIcon={<ShieldCheck className="h-4 w-4" />}>
-                    Admin Console
-                  </Button>
-                </Link>
-              </div>
-
-              {/* Clean Hairline Metadata Strip (Zero Pill Clutter) */}
-              <dl className="mt-9 grid grid-cols-2 gap-4 border-t border-slate-700/70 pt-6 sm:grid-cols-3">
-                <div>
-                  <dt className="text-[11px] uppercase tracking-wider text-slate-400">Entry Flow</dt>
-                  <dd className="mt-1 text-xs font-semibold text-white">
-                    Match Code or QR Scan
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] uppercase tracking-wider text-slate-400">Identity</dt>
-                  <dd className="mt-1 text-xs font-semibold text-white">
-                    7-Char Student ID Verified
-                  </dd>
-                </div>
-                <div className="col-span-2 sm:col-span-1">
-                  <dt className="text-[11px] uppercase tracking-wider text-slate-400">Privacy</dt>
-                  <dd className="mt-1 text-xs font-semibold text-white">
-                    Private Until Admin Publish
-                  </dd>
-                </div>
-              </dl>
+        {/* Hero Stage: Punchy Headline + Ticket-Style Room Code Join Card */}
+        <section className="grid items-center gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10">
+          <div className="min-w-0">
+            <div className="inline-flex items-center gap-2 rounded-full border-2 border-[#1D1628] bg-[#FFF0D6] px-3.5 py-1.5 text-xs font-extrabold text-[#1D1628] shadow-[2px_2px_0px_#1D1628]">
+              <Sparkles className="h-3.5 w-3.5 text-[#6C3CE9]" />
+              <span>AWS SBG • RGUKT Ongole presents</span>
             </div>
 
-            {/* Framed Architectural Preview Card */}
-            <div className="relative hidden lg:block">
-              <div className="overflow-hidden rounded-2xl border border-slate-700/70 bg-[#070c1b]/85 shadow-2xl backdrop-blur-md">
-                <div className="aspect-[16/10] w-full overflow-hidden border-b border-slate-800/80 bg-[#060b18]">
-                  <img
-                    src="/images/nimbus-hero-arena.jpg"
-                    alt="NIMBUS competition arena stage visualization"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                  />
+            <h1 className="mt-5 font-display text-4xl font-black leading-[1.03] text-[#1D1628] sm:text-6xl">
+              One Code.
+              <br />
+              Whole Hall.{' '}
+              <span className="relative inline-block">
+                <span className="relative z-10">Pure Chaos.</span>
+                <span
+                  aria-hidden="true"
+                  className="absolute right-0 bottom-1 left-0 -z-0 h-3.5 -rotate-1 rounded-full bg-[#F5B700]"
+                />
+              </span>
+            </h1>
+
+            <p className="mt-5 max-w-xl text-base leading-relaxed font-medium text-[#544C63] sm:text-lg">
+              Two live campus games, one 6-letter code. No app downloads, no boring rules—just
+              your phone and bragging rights.
+            </p>
+
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <Link to="/play?entry=arena">
+                <Button size="lg" rightIcon={<ArrowRight className="h-4 w-4" />}>
+                  Play Live Quiz
+                </Button>
+              </Link>
+              <Link to="/play?entry=team">
+                <Button size="lg" variant="amber" leftIcon={<Swords className="h-4 w-4" />}>
+                  Join Tug of War
+                </Button>
+              </Link>
+              <Link to="/admin">
+                <Button size="lg" variant="secondary" leftIcon={<ShieldCheck className="h-4 w-4" />}>
+                  Host Console
+                </Button>
+              </Link>
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-bold text-[#544C63]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full border border-[#1D1628] bg-[#1FA971]" />
+                7-digit Student ID check-in
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full border border-[#1D1628] bg-[#F5B700]" />
+                Works on campus Wi-Fi
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full border border-[#1D1628] bg-[#6C3CE9]" />
+                Pull. Quiz. Brag.
+              </span>
+            </div>
+          </div>
+
+          {/* Ticket-Style Room Code Join Card */}
+          <div className="min-w-0">
+            <div className="tactile-card-lg relative overflow-hidden rounded-3xl bg-white">
+              {/* Ticket Top Band */}
+              <div className="flex items-center justify-between border-b-2 border-[#1D1628] bg-[#EDE6FF] px-5 py-3.5 sm:px-6">
+                <div className="flex items-center gap-2">
+                  <Ticket className="h-4 w-4 text-[#6C3CE9]" />
+                  <span className="font-display text-xs font-black tracking-wider text-[#1D1628] uppercase">
+                    Match Pass · Campus Arena
+                  </span>
                 </div>
-                <div className="grid grid-cols-2 divide-x divide-slate-800/90 p-4">
-                  <div className="pr-4">
-                    <p className="font-mono text-[10px] uppercase tracking-wider text-cyan-300">
-                      Format 01
-                    </p>
-                    <p className="mt-1 font-display text-sm font-bold text-white">Live Quiz</p>
-                    <p className="mt-0.5 text-[11px] text-slate-400">
-                      Synchronized individual rounds
-                    </p>
-                  </div>
-                  <div className="pl-4">
-                    <p className="font-mono text-[10px] uppercase tracking-wider text-amber-300">
-                      Format 02
-                    </p>
-                    <p className="mt-1 font-display text-sm font-bold text-white">Tug of War</p>
-                    <p className="mt-0.5 text-[11px] text-slate-400">
-                      Team A vs B · up to 5 per side
-                    </p>
+                <span className="rounded-full border-2 border-[#1D1628] bg-[#F5B700] px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-[#1D1628]">
+                  LIVE
+                </span>
+              </div>
+
+              <div className="p-5 sm:p-7">
+                <p className="font-display text-xl font-black text-[#1D1628]">
+                  Got a match code?
+                </p>
+                <p className="mt-1 text-sm text-[#544C63]">
+                  Type the code on the big screen to jump right into the waiting room.
+                </p>
+
+                <form onSubmit={handleQuickJoin} className="mt-5 space-y-3">
+                  <label htmlFor="hero-match-code" className="sr-only">
+                    Match code
+                  </label>
+                  <input
+                    id="hero-match-code"
+                    type="text"
+                    value={quickCode}
+                    onChange={(e) => setQuickCode(e.target.value)}
+                    placeholder="e.g. m_a1b2c3"
+                    maxLength={64}
+                    className="min-h-13 w-full box-border rounded-2xl border-2 border-[#1D1628] bg-[#FAF8F2] px-4 py-3 text-center font-mono text-lg font-extrabold tracking-wider text-[#1D1628] placeholder:text-[#544C63]/50 focus:border-[#6C3CE9] focus:outline-none"
+                  />
+                  <Button
+                    type="submit"
+                    size="lg"
+                    fullWidth
+                    rightIcon={<ArrowRight className="h-4 w-4" />}
+                  >
+                    Jump In →
+                  </Button>
+                </form>
+
+                {/* Perforated Ticket Divider */}
+                <div className="ticket-divider relative mt-6 pt-5">
+                  <div className="flex items-center justify-between gap-3 text-xs font-bold text-[#544C63]">
+                    <span>No code handy?</span>
+                    <Link
+                      to="/play"
+                      className="font-extrabold text-[#6C3CE9] underline decoration-2 underline-offset-4 hover:text-[#1D1628]"
+                    >
+                      Open full join screen →
+                    </Link>
                   </div>
                 </div>
               </div>
@@ -128,20 +161,19 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Two Competition Formats Showcase */}
-        <section aria-label="Competition formats" className="space-y-5">
+        {/* Two Campus Games Showcase */}
+        <section aria-label="Game modes" className="space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="font-mono text-xs font-semibold tracking-[0.16em] text-cyan-300 uppercase">
-                Two Live Arenas
-              </p>
-              <h2 className="mt-1 font-display text-2xl font-black tracking-tight text-white sm:text-3xl">
-                Built for Solo Precision &amp; Team Strategy
+              <span className="inline-block rounded-full border-2 border-[#1D1628] bg-[#DDF7EB] px-3 py-1 text-xs font-extrabold text-[#1D1628]">
+                PICK YOUR BATTLE
+              </span>
+              <h2 className="mt-2 font-display text-3xl font-black text-[#1D1628] sm:text-4xl">
+                Two Games. Zero Mercy.
               </h2>
             </div>
-            <p className="max-w-md text-xs leading-relaxed text-slate-400">
-              Both formats support server-side question jumbling, Per-Question or Whole-Quiz timers,
-              and all four authoritative scoring profiles.
+            <p className="max-w-md text-sm font-medium text-[#544C63]">
+              Go head-to-head with your squad or race the whole lecture hall on your own.
             </p>
           </div>
 
@@ -149,47 +181,37 @@ export function LandingPage() {
             {/* Live Quiz Card */}
             <Link
               to="/play?entry=arena"
-              className="mode-card-3d mode-card-quiz group flex flex-col justify-between p-0!"
+              className="tactile-press group flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl bg-white p-5 sm:p-7"
             >
               <div>
-                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-slate-800/80 bg-[#060c1a]">
-                  <img
-                    src="/images/nimbus-live-quiz.jpg"
-                    alt="NIMBUS Live Quiz synchronized individual competition arena"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                  />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090e1d] via-transparent to-transparent" />
+                <div className="overflow-hidden rounded-2xl border-2 border-[#1D1628] bg-[#EDE6FF]">
+                  <LiveQuizMascot className="h-auto w-full transition-transform duration-300 group-hover:scale-[1.02]" />
                 </div>
 
-                <div className="p-6 sm:p-7">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-cyan-300">
-                      <Trophy className="h-4 w-4" />
-                      Individual Competition
-                    </span>
-                    <span className="font-mono text-[11px] text-slate-400">
-                      Configurable Capacity
-                    </span>
-                  </div>
-
-                  <h3 className="mt-3 font-display text-2xl font-extrabold text-white sm:text-3xl">
-                    Live Quiz
-                  </h3>
-                  <p className="mt-2.5 text-sm leading-relaxed text-slate-300">
-                    Synchronized question delivery with server-enforced deadlines, live standings,
-                    and four configurable scoring profiles — Accuracy Only, Accuracy + Speed,
-                    Official PDF Scoring, or Negative Marking.
-                  </p>
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1D1628] bg-[#EDE6FF] px-3 py-1 text-xs font-extrabold text-[#1D1628]">
+                    <Trophy className="h-3.5 w-3.5 text-[#6C3CE9]" />
+                    Solo Speed Run
+                  </span>
+                  <span className="font-mono text-xs font-bold text-[#544C63]">
+                    Up to 500 players
+                  </span>
                 </div>
+
+                <h3 className="mt-3 font-display text-2xl font-black text-[#1D1628] sm:text-3xl">
+                  Live Quiz
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed font-medium text-[#544C63]">
+                  Solo Speed Run — Fast fingers + right answers = top of the projector board.
+                </p>
               </div>
 
-              <div className="mx-6 mb-6 flex items-center justify-between border-t border-slate-800/80 pt-4 sm:mx-7 sm:mb-7">
-                <span className="text-xs text-slate-400">
-                  Per-Question or Whole-Quiz timers
+              <div className="mt-6 flex items-center justify-between border-t-2 border-dashed border-[#DFD8C8] pt-4">
+                <span className="text-xs font-bold text-[#544C63]">
+                  Beat the clock for bonus points
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-cyan-300">
-                  Enter Arena
+                <span className="inline-flex items-center gap-1.5 font-display text-sm font-black text-[#6C3CE9]">
+                  Enter Quiz
                   <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </span>
               </div>
@@ -198,47 +220,38 @@ export function LandingPage() {
             {/* Tug of War Card */}
             <Link
               to="/play?entry=team"
-              className="mode-card-3d mode-card-tug group flex flex-col justify-between p-0!"
+              className="tactile-press group flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl bg-white p-5 sm:p-7"
             >
               <div>
-                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-slate-800/80 bg-[#0d0c16]">
-                  <img
-                    src="/images/nimbus-tug-of-war.jpg"
-                    alt="NIMBUS Tug of War Team A vs Team B rope battle arena"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                  />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090e1d] via-transparent to-transparent" />
+                <div className="overflow-hidden rounded-2xl border-2 border-[#1D1628] bg-[#FFF0D6]">
+                  <TugOfWarMascot className="h-auto w-full transition-transform duration-300 group-hover:scale-[1.02]" />
                 </div>
 
-                <div className="p-6 sm:p-7">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-amber-300">
-                      <Swords className="h-4 w-4" />
-                      Team A vs Team B
-                    </span>
-                    <span className="font-mono text-[11px] text-slate-400">
-                      1–5 Players Per Team
-                    </span>
-                  </div>
-
-                  <h3 className="mt-3 font-display text-2xl font-extrabold text-white sm:text-3xl">
-                    Tug of War
-                  </h3>
-                  <p className="mt-2.5 text-sm leading-relaxed text-slate-300">
-                    Two teams compete simultaneously on independently shuffled questions. Every
-                    accepted answer shifts the authoritative server rope position according to the
-                    selected scoring profile.
-                  </p>
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1D1628] bg-[#FFF0D6] px-3 py-1 text-xs font-extrabold text-[#1D1628]">
+                    <Swords className="h-3.5 w-3.5 text-[#E64946]" />
+                    Team Red vs Team Blue
+                  </span>
+                  <span className="font-mono text-xs font-bold text-[#544C63]">
+                    1–5 per side
+                  </span>
                 </div>
+
+                <h3 className="mt-3 font-display text-2xl font-black text-[#1D1628] sm:text-3xl">
+                  Tug of War
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed font-medium text-[#544C63]">
+                  5v5 Team Battle — Every right answer pulls the rope your way. Don&apos;t let your
+                  friends down!
+                </p>
               </div>
 
-              <div className="mx-6 mb-6 flex items-center justify-between border-t border-slate-800/80 pt-4 sm:mx-7 sm:mb-7">
-                <span className="text-xs text-slate-400">
-                  Lower aggregate time breaks ties
+              <div className="mt-6 flex items-center justify-between border-t-2 border-dashed border-[#DFD8C8] pt-4">
+                <span className="text-xs font-bold text-[#544C63]">
+                  Ties broken by fastest team
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-300">
-                  Join Team
+                <span className="inline-flex items-center gap-1.5 font-display text-sm font-black text-[#E64946]">
+                  Pick a Team
                   <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </span>
               </div>
@@ -246,93 +259,99 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Auditorium Projector & Operator Stage Banner */}
-        <section className="surface-panel overflow-hidden rounded-3xl">
-          <div className="grid items-center lg:grid-cols-[1.05fr_0.95fr]">
-            <div className="p-7 sm:p-10">
-              <p className="font-mono text-xs font-semibold tracking-[0.16em] text-cyan-300 uppercase">
-                Stage &amp; Broadcast
-              </p>
-              <h2 className="mt-2 font-display text-2xl font-black tracking-tight text-white sm:text-3xl">
-                Designed for Auditorium Projection &amp; Campus Wi-Fi
+        {/* Big Screen & Campus-Proof Banner */}
+        <section className="tactile-card-lg overflow-hidden rounded-3xl bg-white">
+          <div className="grid items-center gap-6 p-6 sm:p-8 lg:grid-cols-[1.15fr_0.85fr] lg:p-10">
+            <div className="min-w-0">
+              <span className="inline-block rounded-full border-2 border-[#1D1628] bg-[#F5B700] px-3 py-1 text-xs font-extrabold text-[#1D1628]">
+                AUDITORIUM READY
+              </span>
+              <h2 className="mt-3 font-display text-2xl font-black text-[#1D1628] sm:text-4xl">
+                Big-Screen Energy. Phone-Friendly Speed.
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-300">
-                Project crisp QR check-in codes, live countdowns, animated Tug of War rope physics,
-                and real-time championship leaderboards on big screens while controlling every round
-                from the Admin Command Center.
+              <p className="mt-3 text-sm leading-relaxed font-medium text-[#544C63] sm:text-base">
+                Project a huge QR code up front, watch the Tug of War rope tug in real time, and
+                celebrate the top 3 winners with the whole hall.
               </p>
 
-              <ul className="mt-6 space-y-3 text-xs text-slate-300">
+              <ul className="mt-5 space-y-2.5 text-sm font-semibold text-[#1D1628]">
                 <li className="flex items-center gap-2.5">
-                  <Clock3 className="h-4 w-4 shrink-0 text-cyan-300" />
-                  Server-authoritative clocks, deadlines, and pause/recovery workflows
+                  <Wifi className="h-4 w-4 shrink-0 text-[#1FA971]" />
+                  Campus Wi-Fi hiccup? Reconnect right back where you left off.
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Wifi className="h-4 w-4 shrink-0 text-emerald-300" />
-                  Automatic session recovery when student phones briefly lose campus Wi-Fi
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <Lock className="h-4 w-4 shrink-0 text-amber-300" />
-                  Strict result privacy until the administrator publishes final outcomes
+                  <Users className="h-4 w-4 shrink-0 text-[#6C3CE9]" />
+                  See your own score right away—hall rankings reveal when the host says go.
                 </li>
               </ul>
 
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link to="/projector">
                   <Button variant="secondary" leftIcon={<MonitorPlay className="h-4 w-4" />}>
-                    Open Projector Stage
+                    Open Projector Screen
                   </Button>
                 </Link>
                 <Link to="/admin">
                   <Button variant="ghost" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                    Launch Admin Console
+                    Host Console
                   </Button>
                 </Link>
               </div>
             </div>
 
-            <div className="h-full min-h-[240px] border-t border-slate-800/80 bg-[#050914] lg:border-t-0 lg:border-l">
-              <img
-                src="/images/nimbus-projector-stage.jpg"
-                alt="NIMBUS auditorium projector broadcast stage display"
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover"
-              />
+            <div className="flex items-center justify-center rounded-2xl border-2 border-[#1D1628] bg-[#F3EFE4] p-5">
+              <WaitingRoomMascot className="w-full max-w-[340px]" />
             </div>
           </div>
         </section>
 
-        {/* Clean 3-Step Participation Flow */}
-        <section
-          aria-label="How competitions run"
-          className="surface-panel grid gap-6 rounded-3xl p-6 sm:grid-cols-3 sm:p-8"
-        >
-          <div>
-            <p className="font-mono text-xs font-semibold text-cyan-300">STEP 01</p>
-            <p className="mt-1.5 font-display text-base font-bold text-white">Open your match</p>
-            <p className="mt-2 text-xs leading-relaxed text-slate-400">
-              Scan the projector QR code or enter the competition match code announced by the host.
+        {/* How It Works (3 Simple Steps) */}
+        <section aria-label="How it works" className="space-y-5">
+          <div className="text-center">
+            <h2 className="font-display text-2xl font-black text-[#1D1628] sm:text-3xl">
+              Ready in 15 Seconds
+            </h2>
+            <p className="mt-1 text-sm font-medium text-[#544C63]">
+              No sign-ups, no passwords for students. Just jump in and play.
             </p>
           </div>
-          <div className="border-t border-slate-800/80 pt-5 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
-            <p className="font-mono text-xs font-semibold text-cyan-300">STEP 02</p>
-            <p className="mt-1.5 font-display text-base font-bold text-white">
-              Verify Student ID
-            </p>
-            <p className="mt-2 text-xs leading-relaxed text-slate-400">
-              Enter your 7-character campus Student ID (distinct from class Roll Number) and select
-              Team A or Team B for Tug of War.
-            </p>
-          </div>
-          <div className="border-t border-slate-800/80 pt-5 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
-            <p className="font-mono text-xs font-semibold text-cyan-300">STEP 03</p>
-            <p className="mt-1.5 font-display text-base font-bold text-white">
-              Compete &amp; Review
-            </p>
-            <p className="mt-2 text-xs leading-relaxed text-slate-400">
-              Submit answers within authoritative server timers and view your private personal score
-              and answer breakdown once results are published.
-            </p>
+
+          <div className="grid gap-5 sm:grid-cols-3">
+            <div className="tactile-card rounded-3xl bg-white p-6">
+              <span className="inline-grid h-10 w-10 place-items-center rounded-xl border-2 border-[#1D1628] bg-[#EDE6FF] font-mono text-base font-black text-[#6C3CE9]">
+                1
+              </span>
+              <h3 className="mt-4 font-display text-lg font-black text-[#1D1628]">
+                Grab the code
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#544C63]">
+                Scan the QR code on the projector or type the match code from the stage.
+              </p>
+            </div>
+
+            <div className="tactile-card rounded-3xl bg-white p-6">
+              <span className="inline-grid h-10 w-10 place-items-center rounded-xl border-2 border-[#1D1628] bg-[#FFF0D6] font-mono text-base font-black text-[#1D1628]">
+                2
+              </span>
+              <h3 className="mt-4 font-display text-lg font-black text-[#1D1628]">
+                Enter your Student ID
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#544C63]">
+                Punch in your 7-character RGUKT Student ID and pick Team Red or Blue for Tug of War.
+              </p>
+            </div>
+
+            <div className="tactile-card rounded-3xl bg-white p-6">
+              <span className="inline-grid h-10 w-10 place-items-center rounded-xl border-2 border-[#1D1628] bg-[#DDF7EB] font-mono text-base font-black text-[#116944]">
+                3
+              </span>
+              <h3 className="mt-4 font-display text-lg font-black text-[#1D1628]">
+                Play &amp; climb the board
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#544C63]">
+                Answer fast, pull the rope, and check your personal breakdown when you finish.
+              </p>
+            </div>
           </div>
         </section>
       </div>

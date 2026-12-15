@@ -15,11 +15,6 @@ export interface StudentQuestionTimerHeaderProps {
   readonly onExpired?: () => void;
 }
 
-/**
- * Isolated memoized countdown header & progress bar for the Student Arena.
- * Runs its 200 ms interval strictly inside this component (and only while `active && deadlineAtMs !== null`),
- * preventing the entire StudentArenaPage tree from re-rendering 5x/sec.
- */
 export const StudentQuestionTimerHeader = memo(function StudentQuestionTimerHeader({
   questionLabel,
   pointsSummary,
@@ -90,35 +85,34 @@ export const StudentQuestionTimerHeader = memo(function StudentQuestionTimerHead
   return (
     <>
       {remainingSec !== null ? (
-        <div className="h-1.5 w-full bg-slate-800/90">
+        <div className="h-2.5 w-full border-b-2 border-[#1D1628] bg-[#F3EFE4]">
           <div
             className={[
               'h-full',
               reducedMotion ? '' : 'transition-all duration-200',
-              isTimerUrgent ? 'bg-rose-400' : 'bg-cyan-400',
+              isTimerUrgent ? 'bg-[#E64946]' : 'bg-[#6C3CE9]',
             ].join(' ')}
             style={{ width: `${timerPercent}%` }}
           />
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 sm:px-8 sm:pt-8">
-        <div className="flex items-center gap-2.5 text-xs font-semibold text-cyan-300">
-          <span>{questionLabel}</span>
-          <span aria-hidden="true" className="text-slate-600">
-            ·
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 sm:px-8 sm:pt-7">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <span className="rounded-full border-2 border-[#1D1628] bg-[#EDE6FF] px-3 py-1 text-[#1D1628]">
+            {questionLabel}
           </span>
-          <span className="text-slate-400">{pointsSummary}</span>
+          <span className="text-[#544C63]">{pointsSummary}</span>
         </div>
 
         {remainingSec !== null ? (
           <div
             aria-live="off"
             className={[
-              'inline-flex items-center gap-2 rounded-xl border px-3.5 py-1.5 font-mono text-base font-bold tabular-nums',
+              'inline-flex items-center gap-2 rounded-xl border-2 border-[#1D1628] px-3.5 py-1.5 font-mono text-base font-extrabold tabular-nums shadow-[2px_2px_0px_#1D1628]',
               isTimerUrgent
-                ? 'border-rose-400/50 bg-rose-500/15 text-rose-200'
-                : 'border-slate-700 bg-[#070c1b] text-white',
+                ? 'bg-[#FDE5E4] text-[#B32624]'
+                : 'bg-[#FFF0D6] text-[#1D1628]',
             ].join(' ')}
           >
             <Clock3 className="h-4 w-4" />
@@ -136,10 +130,6 @@ export interface ProjectorCountdownTimerProps {
   readonly soundEnabled: boolean;
 }
 
-/**
- * Isolated memoized countdown badge for the 16:9 Projector Stage,
- * synchronized directly with the shared `serverClock` singleton updated by NimbusRealtimeClient.
- */
 export const ProjectorCountdownTimer = memo(function ProjectorCountdownTimer({
   deadlineAtMs,
   active,
@@ -178,10 +168,10 @@ export const ProjectorCountdownTimer = memo(function ProjectorCountdownTimer({
   return (
     <div
       className={[
-        'flex items-center gap-3 rounded-2xl border px-5 py-3',
+        'flex items-center gap-3 rounded-2xl border-2 border-[#1D1628] px-5 py-3 shadow-[4px_4px_0px_#1D1628]',
         timerUrgent
-          ? 'border-rose-400/60 bg-rose-500/15 text-rose-100'
-          : 'border-cyan-400/45 bg-cyan-500/12 text-cyan-100',
+          ? 'bg-[#FDE5E4] text-[#B32624]'
+          : 'bg-[#F5B700] text-[#1D1628]',
       ].join(' ')}
     >
       <Clock3 className="h-7 w-7" />

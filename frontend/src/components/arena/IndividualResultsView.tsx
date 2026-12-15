@@ -20,13 +20,13 @@ export interface IndividualResultsViewProps {
 function formatFinishReason(reason?: string | null): string | null {
   switch (reason) {
     case 'COMPLETED_ALL':
-      return 'All questions completed';
+      return 'Answered every question';
     case 'MANUAL_FINISH':
-      return 'Submitted early via Finish Attempt';
+      return 'Finished early';
     case 'TIMER_EXPIRED':
-      return 'Timer completed';
+      return 'Time ran out';
     case 'MATCH_ENDED':
-      return 'Match ended by host';
+      return 'Host wrapped up the match';
     default:
       return null;
   }
@@ -72,17 +72,19 @@ export function IndividualResultsView({
         />
       )}
 
-      {/* Individual Performance Card — shown immediately upon personal attempt completion */}
-      <section className="surface-panel rounded-3xl p-6 sm:p-7">
+      {/* Individual Performance Card */}
+      <section className="tactile-card rounded-3xl bg-white p-5 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold text-cyan-300">Individual Performance Report</p>
-            <h3 className="mt-1 font-display text-2xl font-extrabold text-white">
+          <div className="min-w-0">
+            <span className="inline-block rounded-full border-2 border-[#1D1628] bg-[#EDE6FF] px-3 py-0.5 text-xs font-extrabold text-[#4E23C4]">
+              Your Scorecard
+            </span>
+            <h3 className="mt-2 font-display text-2xl font-black text-[#1D1628]">
               {myResult?.displayName || fallbackDisplayName}
             </h3>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-[#544C63]">
               {(myResult?.studentId || fallbackStudentId) && (
-                <span className="font-mono text-slate-200">
+                <span className="font-mono font-bold text-[#1D1628]">
                   ID: {myResult?.studentId || fallbackStudentId}
                 </span>
               )}
@@ -110,49 +112,49 @@ export function IndividualResultsView({
           <div className="mt-6 space-y-6">
             {/* Key Individual Metrics */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              <div className="rounded-2xl border border-cyan-400/30 bg-cyan-500/8 p-3.5">
-                <p className="text-[11px] text-slate-300">Total Marks</p>
-                <p className="mt-1 font-mono text-xl font-extrabold text-cyan-200 tabular-nums">
+              <div className="rounded-2xl border-2 border-[#1D1628] bg-[#EDE6FF] p-3.5 shadow-[2px_2px_0px_#1D1628]">
+                <p className="text-[11px] font-bold text-[#4E23C4]">Total Score</p>
+                <p className="mt-1 font-mono text-xl font-black text-[#1D1628] tabular-nums">
                   {formatScoreMilli(myResult.scoreMilli)}
                 </p>
               </div>
-              <div className="rounded-2xl border border-slate-800 bg-[#080d1d] p-3.5">
-                <p className="text-[11px] text-slate-400">Attempted</p>
-                <p className="mt-1 font-mono text-xl font-bold text-white tabular-nums">
+              <div className="rounded-2xl border-2 border-[#1D1628] bg-[#FAF8F2] p-3.5">
+                <p className="text-[11px] font-bold text-[#544C63]">Answered</p>
+                <p className="mt-1 font-mono text-xl font-black text-[#1D1628] tabular-nums">
                   {attemptedCount}
                 </p>
               </div>
-              <div className="rounded-2xl border border-slate-800 bg-[#080d1d] p-3.5">
-                <p className="text-[11px] text-slate-400">Correct</p>
-                <p className="mt-1 font-mono text-xl font-bold text-emerald-300 tabular-nums">
+              <div className="rounded-2xl border-2 border-[#1D1628] bg-[#DDF7EB] p-3.5">
+                <p className="text-[11px] font-bold text-[#116944]">Right</p>
+                <p className="mt-1 font-mono text-xl font-black text-[#116944] tabular-nums">
                   {correctCount}
                 </p>
               </div>
-              <div className="rounded-2xl border border-slate-800 bg-[#080d1d] p-3.5">
-                <p className="text-[11px] text-slate-400">Wrong</p>
-                <p className="mt-1 font-mono text-xl font-bold text-rose-300 tabular-nums">
+              <div className="rounded-2xl border-2 border-[#1D1628] bg-[#FDE5E4] p-3.5">
+                <p className="text-[11px] font-bold text-[#B32624]">Wrong</p>
+                <p className="mt-1 font-mono text-xl font-black text-[#B32624] tabular-nums">
                   {wrongCount}
                 </p>
               </div>
-              <div className="rounded-2xl border border-slate-800 bg-[#080d1d] p-3.5">
-                <p className="text-[11px] text-slate-400">Unanswered</p>
-                <p className="mt-1 font-mono text-xl font-bold text-amber-300 tabular-nums">
+              <div className="rounded-2xl border-2 border-[#1D1628] bg-[#FFF0D6] p-3.5">
+                <p className="text-[11px] font-bold text-[#8F6500]">Skipped</p>
+                <p className="mt-1 font-mono text-xl font-black text-[#8F6500] tabular-nums">
                   {unansweredCount}
                 </p>
               </div>
-              <div className="rounded-2xl border border-slate-800 bg-[#080d1d] p-3.5">
-                <p className="text-[11px] text-slate-400">
-                  {globalPublished ? 'Official Rank' : 'Answer Time'}
+              <div className="rounded-2xl border-2 border-[#1D1628] bg-[#FAF8F2] p-3.5">
+                <p className="text-[11px] font-bold text-[#544C63]">
+                  {globalPublished ? 'Your Rank' : 'Total Time'}
                 </p>
                 {globalPublished && myResult.rank !== null ? (
-                  <p className="mt-1 font-mono text-xl font-bold text-amber-200 tabular-nums">
+                  <p className="mt-1 font-mono text-xl font-black text-[#6C3CE9] tabular-nums">
                     #{myResult.rank}
-                    <span className="text-xs font-normal text-slate-400">
+                    <span className="text-xs font-bold text-[#544C63]">
                       /{myResult.totalParticipants}
                     </span>
                   </p>
                 ) : (
-                  <p className="mt-1 font-mono text-lg font-bold text-white tabular-nums">
+                  <p className="mt-1 font-mono text-lg font-black text-[#1D1628] tabular-nums">
                     {formatDurationMs(myResult.totalAnswerTimeMs)}
                   </p>
                 )}
@@ -163,19 +165,18 @@ export function IndividualResultsView({
             {!globalPublished && (
               <div
                 role="status"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-700/80 bg-[#070d1c] px-4 py-3.5 text-xs text-slate-300"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[#1D1628] bg-[#FFF0D6] px-4 py-3.5 text-xs font-semibold text-[#1D1628]"
               >
                 <div className="flex items-start gap-2.5">
-                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#6C3CE9]" />
                   <span>
-                    <strong className="text-white">Global rankings are private until published.</strong>{' '}
-                    Your official rank, Top 3 winners podium, and full leaderboard will appear here
-                    automatically once the host publishes results.
+                    <strong>Hall rankings are under wraps for now!</strong> Your rank, the Top 3
+                    podium, and full scoreboard pop in here as soon as the host reveals them.
                   </span>
                 </div>
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-400 tabular-nums">
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[#544C63] tabular-nums">
                   <Clock3 className="h-3.5 w-3.5" />
-                  Time: {formatDurationMs(myResult.totalAnswerTimeMs)}
+                  {formatDurationMs(myResult.totalAnswerTimeMs)}
                 </span>
               </div>
             )}
@@ -184,10 +185,10 @@ export function IndividualResultsView({
             {results.review.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-display text-sm font-bold text-white">
-                    Question-by-Question Review
+                  <h4 className="font-display text-base font-black text-[#1D1628]">
+                    Answer Breakdown
                   </h4>
-                  <span className="font-mono text-xs text-slate-400 tabular-nums">
+                  <span className="font-mono text-xs font-bold text-[#544C63] tabular-nums">
                     {results.review.length} questions
                   </span>
                 </div>
@@ -208,19 +209,21 @@ export function IndividualResultsView({
                   return (
                     <article
                       key={item.questionId}
-                      className="rounded-2xl border border-slate-800 bg-[#080d1d] p-4 text-xs"
+                      className="rounded-2xl border-2 border-[#1D1628] bg-[#FAF8F2] p-4 text-xs"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono font-bold text-cyan-200">Q#{idx + 1}</span>
+                        <span className="rounded-lg border border-[#1D1628] bg-white px-2 py-0.5 font-mono font-black text-[#6C3CE9]">
+                          Q{idx + 1}
+                        </span>
                         {results.answersRevealed && item.isCorrect !== undefined && (
                           <span
                             className={[
-                              'inline-flex items-center gap-1.5 font-semibold',
+                              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-bold',
                               item.isCorrect
-                                ? 'text-emerald-300'
+                                ? 'border-[#1FA971] bg-[#DDF7EB] text-[#116944]'
                                 : wasUnanswered
-                                  ? 'text-amber-300'
-                                  : 'text-rose-300',
+                                  ? 'border-[#F5B700] bg-[#FFF0D6] text-[#8F6500]'
+                                  : 'border-[#E64946] bg-[#FDE5E4] text-[#B32624]',
                             ].join(' ')}
                           >
                             {item.isCorrect ? (
@@ -229,9 +232,9 @@ export function IndividualResultsView({
                               <XCircle className="h-3.5 w-3.5" />
                             )}
                             {item.isCorrect
-                              ? 'Correct'
+                              ? 'Right'
                               : wasUnanswered
-                                ? 'Unanswered'
+                                ? 'Skipped'
                                 : 'Wrong'}
                             {item.scoreDeltaMilli !== undefined
                               ? ` (${item.scoreDeltaMilli >= 0 ? '+' : ''}${formatScoreMilli(item.scoreDeltaMilli)} pts)`
@@ -240,25 +243,25 @@ export function IndividualResultsView({
                         )}
                       </div>
 
-                      <p className="mt-1.5 text-sm font-medium text-white">{item.prompt}</p>
+                      <p className="mt-2 text-sm font-bold text-[#1D1628]">{item.prompt}</p>
 
-                      <div className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1 text-slate-300">
+                      <div className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1 text-[#544C63]">
                         <span>
-                          Your answer:{' '}
-                          <strong className={wasUnanswered ? 'text-amber-200' : 'text-white'}>
-                            {submittedDisplay ?? 'Unanswered'}
+                          Your pick:{' '}
+                          <strong className={wasUnanswered ? 'text-[#8F6500]' : 'text-[#1D1628]'}>
+                            {submittedDisplay ?? 'Skipped'}
                           </strong>
                         </span>
                         {results.answersRevealed && correctDisplay && (
                           <span>
-                            Correct answer:{' '}
-                            <strong className="text-emerald-300">{correctDisplay}</strong>
+                            Answer:{' '}
+                            <strong className="text-[#116944]">{correctDisplay}</strong>
                           </span>
                         )}
                       </div>
 
                       {results.answersRevealed && item.explanation && (
-                        <p className="mt-2.5 rounded-xl border border-slate-800/80 bg-slate-950/60 p-2.5 leading-relaxed text-slate-300">
+                        <p className="mt-2.5 rounded-xl border border-[#DFD8C8] bg-white p-3 leading-relaxed text-[#544C63]">
                           {item.explanation}
                         </p>
                       )}
@@ -269,10 +272,10 @@ export function IndividualResultsView({
             )}
           </div>
         ) : (
-          <p className="mt-4 text-xs text-slate-400">
+          <p className="mt-4 text-xs font-medium text-[#544C63]">
             {loading
-              ? 'Loading your individual performance report from the server…'
-              : 'Your answers have been saved. Click Refresh Results if your report has not loaded yet.'}
+              ? 'Grabbing your scorecard…'
+              : 'Your answers are saved! Tap Refresh Results if your breakdown hasn’t popped up yet.'}
           </p>
         )}
       </section>
@@ -282,7 +285,7 @@ export function IndividualResultsView({
         <LeaderboardTable
           entries={resolvedLeaderboard}
           myParticipantId={myParticipantId}
-          title="Published Global Leaderboard"
+          title="Official Hall Leaderboard"
         />
       )}
     </div>

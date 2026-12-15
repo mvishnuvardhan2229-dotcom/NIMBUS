@@ -17,7 +17,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return {
       hasError: true,
-      message: error.message || 'An unexpected interface error occurred.',
+      message: error.message || 'Something unexpected happened.',
     };
   }
 
@@ -31,19 +31,21 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     }
 
     return (
-      <div className="flex min-h-screen items-center justify-center bg-arena-bg px-4 py-12">
-        <div className="surface-panel w-full max-w-md rounded-2xl p-8 text-center">
-          <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-rose-500/15 text-rose-300">
-            <AlertTriangle className="h-6 w-6" />
+      <div className="arena-shell-bg flex min-h-screen items-center justify-center px-4 py-12">
+        <div className="tactile-card-lg w-full max-w-md rounded-3xl p-8 text-center">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border-2 border-[#1D1628] bg-[#FDE5E4] text-[#E64946]">
+            <AlertTriangle className="h-7 w-7" />
           </div>
-          <h1 className="mt-5 font-display text-2xl font-bold text-white">Something went wrong</h1>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">{this.state.message}</p>
+          <h1 className="mt-5 font-display text-2xl font-black text-[#1D1628]">
+            Whoa, quick hiccup!
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-[#544C63]">{this.state.message}</p>
           <div className="mt-6 flex justify-center">
             <Button
               onClick={() => window.location.reload()}
               leftIcon={<RotateCcw className="h-4 w-4" />}
             >
-              Reload application
+              Reload NIMBUS
             </Button>
           </div>
         </div>

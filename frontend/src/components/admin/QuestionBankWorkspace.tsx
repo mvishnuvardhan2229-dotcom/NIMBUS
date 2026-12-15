@@ -815,23 +815,25 @@ export function QuestionBankWorkspace({
   const previewQuestion = questions[Math.min(previewIndex, Math.max(0, questions.length - 1))] ?? null;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[290px_1fr]">
+    <div className="grid min-w-0 gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
       {/* Left Sidebar: Saved Packs */}
-      <aside className="surface-panel flex flex-col rounded-3xl p-4 sm:p-5">
+      <aside className="calm-panel flex min-w-0 flex-col rounded-3xl p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-1.5">
-              <h2 className="font-display text-base font-bold text-white">Question Packs</h2>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <h2 className="font-display text-base font-extrabold text-[#1D1628]">
+                Question Packs
+              </h2>
               {cloudSynced && (
                 <span
                   title="Synced with Worker QuestionBank Durable Object"
-                  className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#1FA971]/35 bg-[#DDF7EB] px-2 py-0.5 text-[10px] font-bold text-[#116945]"
                 >
                   <Cloud className="h-3 w-3" /> Synced
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400 tabular-nums">{packs.length} saved</p>
+            <p className="text-xs font-medium text-[#544C63] tabular-nums">{packs.length} saved</p>
           </div>
           <Button
             size="sm"
@@ -844,23 +846,23 @@ export function QuestionBankWorkspace({
         </div>
 
         <div className="relative mt-4">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#544C63]" />
           <input
             type="search"
             value={packQuery}
             onChange={(e) => setPackQuery(e.target.value)}
             placeholder="Filter packs…"
             aria-label="Filter saved question packs"
-            className="w-full rounded-xl border border-slate-700/80 bg-[#080d1d] py-2 pr-3 pl-9 text-xs text-slate-100 placeholder:text-slate-500 outline-none focus:border-cyan-400"
+            className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] py-2 pr-3 pl-9 text-xs font-medium text-[#1D1628] placeholder:text-[#544C63]/65 outline-none focus:border-[#6C3CE9] focus:bg-white"
           />
         </div>
 
-        <div className="mt-2.5 grid grid-cols-2 gap-2">
+        <div className="mt-2.5 grid min-w-0 grid-cols-2 gap-2">
           <select
             aria-label="Filter packs by topic"
             value={packTopicFilter}
             onChange={(e) => setPackTopicFilter(e.target.value)}
-            className="rounded-xl border border-slate-700/80 bg-[#080d1d] px-2.5 py-1.5 text-[11px] text-slate-200 outline-none focus:border-cyan-400"
+            className="box-border w-full min-w-0 rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-2.5 py-2 text-[11px] font-medium text-[#1D1628] outline-none focus:border-[#6C3CE9] focus:bg-white"
           >
             <option value="ALL">All topics</option>
             {packTopicCounts.map(([t, info]) => (
@@ -875,7 +877,7 @@ export function QuestionBankWorkspace({
             onChange={(e) =>
               setPackCountFilter(e.target.value as 'ALL' | '1-5' | '6-15' | '16+')
             }
-            className="rounded-xl border border-slate-700/80 bg-[#080d1d] px-2.5 py-1.5 text-[11px] text-slate-200 outline-none focus:border-cyan-400"
+            className="box-border w-full min-w-0 rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-2.5 py-2 text-[11px] font-medium text-[#1D1628] outline-none focus:border-[#6C3CE9] focus:bg-white"
           >
             <option value="ALL">Any count</option>
             <option value="1-5">1–5 Qs</option>
@@ -886,8 +888,8 @@ export function QuestionBankWorkspace({
 
         <div className="mt-3 max-h-[420px] space-y-2 overflow-y-auto pr-0.5">
           {filteredPacks.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-800 bg-slate-900/30 p-4 text-center">
-              <p className="text-xs text-slate-400">
+            <div className="rounded-2xl border border-dashed border-[#DFD8C8] bg-[#FAF8F2] p-4 text-center">
+              <p className="text-xs font-medium text-[#544C63]">
                 {packs.length === 0
                   ? 'No saved question packs yet.'
                   : 'No packs match your filter.'}
@@ -913,8 +915,8 @@ export function QuestionBankWorkspace({
                   className={[
                     'rounded-2xl border p-3 transition-colors',
                     isSelected
-                      ? 'border-cyan-400/50 bg-cyan-500/10'
-                      : 'border-slate-800/90 bg-slate-900/40 hover:border-slate-700',
+                      ? 'border-[#6C3CE9] bg-[#EDE6FF]/55 shadow-xs'
+                      : 'border-[#DFD8C8] bg-[#FAF8F2] hover:border-[#6C3CE9]/45 hover:bg-white',
                   ].join(' ')}
                 >
                   <button
@@ -923,26 +925,28 @@ export function QuestionBankWorkspace({
                     className="w-full text-left"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-sm font-semibold text-white">{pack.title}</p>
+                      <p className="truncate text-sm font-bold text-[#1D1628]">{pack.title}</p>
                       <span
                         className={[
-                          'shrink-0 font-mono text-[10px] font-medium',
-                          serverPackIds.has(pack.packId) ? 'text-emerald-300' : 'text-amber-300',
+                          'shrink-0 rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold',
+                          serverPackIds.has(pack.packId)
+                            ? 'bg-[#DDF7EB] text-[#116945]'
+                            : 'bg-[#FFF0D6] text-[#8A5A00]',
                         ].join(' ')}
                       >
                         {serverPackIds.has(pack.packId) ? 'Server' : 'Local'}
                       </span>
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-400 tabular-nums">
+                    <p className="mt-1 truncate text-[11px] font-medium text-[#544C63] tabular-nums">
                       {pack.topic} · {pack.questions.length}{' '}
                       {pack.questions.length === 1 ? 'question' : 'questions'}
                     </p>
                   </button>
-                  <div className="mt-2.5 flex items-center gap-2 border-t border-slate-800/70 pt-2">
+                  <div className="mt-2.5 flex items-center gap-2 border-t border-[#DFD8C8]/80 pt-2">
                     <button
                       type="button"
                       onClick={() => duplicatePack(pack)}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-cyan-200"
+                      className="inline-flex min-h-[28px] items-center gap-1 text-[11px] font-semibold text-[#544C63] hover:text-[#6C3CE9]"
                     >
                       <Copy className="h-3 w-3" /> Duplicate
                     </button>
@@ -950,7 +954,7 @@ export function QuestionBankWorkspace({
                       <button
                         type="button"
                         onClick={() => onUsePackInMatch(pack)}
-                        className="ml-auto text-[11px] font-semibold text-cyan-300 hover:text-cyan-200"
+                        className="ml-auto min-h-[28px] text-[11px] font-bold text-[#6C3CE9] hover:underline"
                       >
                         Use in match →
                       </button>
@@ -962,8 +966,8 @@ export function QuestionBankWorkspace({
           )}
         </div>
 
-        <div className="mt-4 rounded-2xl border border-slate-800 bg-[#070b18] p-3.5 text-[11px] leading-relaxed text-slate-400">
-          <p className="font-semibold text-slate-300">
+        <div className="mt-4 rounded-2xl border border-[#DFD8C8] bg-[#FAF8F2] p-3.5 text-[11px] leading-relaxed text-[#544C63]">
+          <p className="font-bold text-[#1D1628]">
             {cloudSynced ? 'Worker QuestionBank synced' : 'Browser-local library'}
           </p>
           <p className="mt-1">
@@ -975,10 +979,10 @@ export function QuestionBankWorkspace({
       </aside>
 
       {/* Main Content Area */}
-      <section className="surface-panel min-w-0 rounded-3xl p-5 sm:p-6">
+      <section className="calm-panel min-w-0 max-w-full rounded-3xl p-4 sm:p-6">
         {/* Top Action Bar & Sub-tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
-          <div className="inline-flex rounded-xl border border-slate-800 bg-[#070b18] p-1">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DFD8C8] pb-4">
+          <div className="flex w-full max-w-full flex-wrap gap-1 rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] p-1 sm:w-auto">
             {(
               [
                 { id: 'editor', label: 'Question Editor', icon: FileText },
@@ -991,10 +995,10 @@ export function QuestionBankWorkspace({
                 type="button"
                 onClick={() => setSubView(id)}
                 className={[
-                  'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors',
+                  'inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors sm:flex-initial',
                   subView === id
-                    ? 'bg-cyan-500/18 text-cyan-100'
-                    : 'text-slate-400 hover:text-slate-200',
+                    ? 'bg-[#6C3CE9] text-white shadow-xs'
+                    : 'text-[#544C63] hover:bg-white hover:text-[#1D1628]',
                 ].join(' ')}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -1043,9 +1047,9 @@ export function QuestionBankWorkspace({
         {notice && (
           <div
             role="status"
-            className="mt-4 flex items-center gap-2 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-100"
+            className="mt-4 flex items-center gap-2 rounded-2xl border border-[#1FA971]/40 bg-[#DDF7EB] px-4 py-3 text-xs font-semibold text-[#116945]"
           >
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1FA971]" />
             <span>{notice}</span>
           </div>
         )}
@@ -1053,12 +1057,12 @@ export function QuestionBankWorkspace({
         {validationErrors.length > 0 && (
           <div
             role="alert"
-            className="mt-4 rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs text-rose-100"
+            className="mt-4 rounded-2xl border border-[#E64946]/45 bg-[#FDE5E4] p-4 text-xs text-[#8C1D1B]"
           >
-            <p className="font-semibold text-rose-200">
+            <p className="font-bold">
               Fix {validationErrors.length} validation issue{validationErrors.length === 1 ? '' : 's'}:
             </p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-rose-100/90">
+            <ul className="mt-2 list-disc space-y-1 pl-5 font-medium">
               {validationErrors.slice(0, 20).map((err, i) => (
                 <li key={i}>{err}</li>
               ))}
@@ -1068,8 +1072,8 @@ export function QuestionBankWorkspace({
 
         {/* SUB-VIEW 1: EDITOR */}
         {subView === 'editor' && (
-          <div className="mt-5 space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2">
+          <div className="mt-5 min-w-0 space-y-5">
+            <div className="grid min-w-0 gap-4 sm:grid-cols-2">
               <Input
                 label="Pack title"
                 value={title}
@@ -1087,25 +1091,25 @@ export function QuestionBankWorkspace({
             </div>
 
             {/* Filter & Summary Bar */}
-            <div className="space-y-3 rounded-2xl border border-slate-800/80 bg-[#080d1d] p-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-1 flex-wrap items-center gap-2.5">
-                  <div className="relative min-w-[200px] flex-1">
-                    <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+            <div className="calm-subpanel min-w-0 space-y-3 rounded-2xl p-3.5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                <div className="grid min-w-0 flex-1 gap-2.5 sm:grid-cols-3">
+                  <div className="relative min-w-0">
+                    <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#544C63]" />
                     <input
                       type="search"
                       value={questionQuery}
                       onChange={(e) => setQuestionQuery(e.target.value)}
-                      placeholder="Search prompts, options, or IDs…"
+                      placeholder="Search prompts or IDs…"
                       aria-label="Search questions"
-                      className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 py-2 pr-3 pl-9 text-xs text-white placeholder:text-slate-500 outline-none focus:border-cyan-400"
+                      className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white py-2 pr-3 pl-9 text-xs font-medium text-[#1D1628] placeholder:text-[#544C63]/65 outline-none focus:border-[#6C3CE9]"
                     />
                   </div>
                   <select
                     aria-label="Filter questions by topic"
                     value={questionTopicFilter}
                     onChange={(e) => setQuestionTopicFilter(e.target.value)}
-                    className="rounded-xl border border-slate-700/80 bg-slate-950/90 px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-400"
+                    className="box-border w-full min-w-0 rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 text-xs font-medium text-[#1D1628] outline-none focus:border-[#6C3CE9]"
                   >
                     <option value="ALL">All topics ({questions.length})</option>
                     {activePackTopicCounts.map(([t, cnt]) => (
@@ -1118,7 +1122,7 @@ export function QuestionBankWorkspace({
                     aria-label="Filter by time limit"
                     value={timeFilter}
                     onChange={(e) => setTimeFilter(e.target.value as 'ALL' | '60' | '120' | 'CUSTOM')}
-                    className="rounded-xl border border-slate-700/80 bg-slate-950/90 px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-400"
+                    className="box-border w-full min-w-0 rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 text-xs font-medium text-[#1D1628] outline-none focus:border-[#6C3CE9]"
                   >
                     <option value="ALL">All timers ({questions.length})</option>
                     <option value="60">60s official ({timerCounts.t60})</option>
@@ -1127,8 +1131,8 @@ export function QuestionBankWorkspace({
                   </select>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <span className="text-xs text-slate-400 tabular-nums">
+                <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+                  <span className="text-xs font-semibold text-[#544C63] tabular-nums">
                     {validQuestionCount}/{questions.length} valid
                   </span>
                   <Button
@@ -1146,15 +1150,15 @@ export function QuestionBankWorkspace({
               </div>
 
               {/* Topic-wise & Timer-wise question counts */}
-              <div className="flex flex-wrap items-center gap-2 border-t border-slate-800/70 pt-2.5 text-[11px] tabular-nums">
-                <span className="text-slate-500">Timers:</span>
+              <div className="flex flex-wrap items-center gap-2 border-t border-[#DFD8C8] pt-2.5 text-[11px] font-semibold tabular-nums">
+                <span className="text-[#544C63]">Timers:</span>
                 <button
                   type="button"
                   onClick={() => setTimeFilter((f) => (f === '60' ? 'ALL' : '60'))}
-                  className={`rounded-lg border px-2 py-0.5 ${
+                  className={`rounded-lg border px-2.5 py-1 transition-colors ${
                     timeFilter === '60'
-                      ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200'
-                      : 'border-slate-800 text-slate-400 hover:text-slate-200'
+                      ? 'border-[#6C3CE9] bg-[#EDE6FF] text-[#6C3CE9]'
+                      : 'border-[#DFD8C8] bg-white text-[#544C63] hover:text-[#1D1628]'
                   }`}
                 >
                   60s: {timerCounts.t60}
@@ -1162,10 +1166,10 @@ export function QuestionBankWorkspace({
                 <button
                   type="button"
                   onClick={() => setTimeFilter((f) => (f === '120' ? 'ALL' : '120'))}
-                  className={`rounded-lg border px-2 py-0.5 ${
+                  className={`rounded-lg border px-2.5 py-1 transition-colors ${
                     timeFilter === '120'
-                      ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200'
-                      : 'border-slate-800 text-slate-400 hover:text-slate-200'
+                      ? 'border-[#6C3CE9] bg-[#EDE6FF] text-[#6C3CE9]'
+                      : 'border-[#DFD8C8] bg-white text-[#544C63] hover:text-[#1D1628]'
                   }`}
                 >
                   120s: {timerCounts.t120}
@@ -1173,24 +1177,24 @@ export function QuestionBankWorkspace({
                 <button
                   type="button"
                   onClick={() => setTimeFilter((f) => (f === 'CUSTOM' ? 'ALL' : 'CUSTOM'))}
-                  className={`rounded-lg border px-2 py-0.5 ${
+                  className={`rounded-lg border px-2.5 py-1 transition-colors ${
                     timeFilter === 'CUSTOM'
-                      ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200'
-                      : 'border-slate-800 text-slate-400 hover:text-slate-200'
+                      ? 'border-[#6C3CE9] bg-[#EDE6FF] text-[#6C3CE9]'
+                      : 'border-[#DFD8C8] bg-white text-[#544C63] hover:text-[#1D1628]'
                   }`}
                 >
                   Custom: {timerCounts.tCustom}
                 </button>
-                <span className="ml-2 text-slate-500">Topics:</span>
+                <span className="ml-1 text-[#544C63]">Topics:</span>
                 {activePackTopicCounts.map(([t, cnt]) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => setQuestionTopicFilter((f) => (f === t ? 'ALL' : t))}
-                    className={`rounded-lg border px-2 py-0.5 ${
+                    className={`rounded-lg border px-2.5 py-1 transition-colors ${
                       questionTopicFilter === t
-                        ? 'border-violet-400/50 bg-violet-500/15 text-violet-200'
-                        : 'border-slate-800 text-slate-400 hover:text-slate-200'
+                        ? 'border-[#F5B700] bg-[#FFF0D6] text-[#8A5A00]'
+                        : 'border-[#DFD8C8] bg-white text-[#544C63] hover:text-[#1D1628]'
                     }`}
                   >
                     {t}: {cnt}
@@ -1208,31 +1212,35 @@ export function QuestionBankWorkspace({
                 return (
                   <article
                     key={q.questionId}
-                    className="rounded-2xl border border-slate-800/90 bg-[#080d1c] p-4 sm:p-5"
+                    className="calm-subpanel min-w-0 rounded-2xl p-4 sm:p-5"
                   >
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono text-xs font-bold text-cyan-200 tabular-nums">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="rounded-lg bg-[#EDE6FF] px-2 py-0.5 font-mono text-xs font-bold text-[#6C3CE9] tabular-nums">
                           Question #{originalIndex + 1}
                         </span>
                         <span
-                          className={`text-[11px] font-medium ${isQuestionValid ? 'text-emerald-300' : 'text-amber-300'}`}
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                            isQuestionValid
+                              ? 'bg-[#DDF7EB] text-[#116945]'
+                              : 'bg-[#FFF0D6] text-[#8A5A00]'
+                          }`}
                         >
                           {isQuestionValid ? 'Valid' : 'Needs completion'}
                         </span>
-                        <span className="hidden font-mono text-[11px] text-slate-500 sm:inline">
+                        <span className="hidden font-mono text-[11px] text-[#544C63] sm:inline">
                           {q.questionId}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => {
                             setPreviewIndex(originalIndex);
                             setSubView('preview');
                           }}
-                          className="rounded-lg border border-slate-800 px-2 py-1 text-[11px] font-medium text-slate-300 hover:border-cyan-400/40 hover:text-cyan-200"
+                          className="min-h-[34px] rounded-lg border border-[#DFD8C8] bg-white px-2.5 py-1 text-[11px] font-bold text-[#1D1628] hover:border-[#6C3CE9] hover:text-[#6C3CE9]"
                           title="Preview question"
                         >
                           Preview
@@ -1240,7 +1248,7 @@ export function QuestionBankWorkspace({
                         <button
                           type="button"
                           onClick={() => duplicateQuestion(originalIndex)}
-                          className="rounded-lg border border-slate-800 p-1.5 text-slate-400 hover:border-slate-700 hover:text-white"
+                          className="grid h-[34px] w-[34px] place-items-center rounded-lg border border-[#DFD8C8] bg-white text-[#544C63] hover:border-[#6C3CE9] hover:text-[#1D1628]"
                           title="Duplicate question"
                           aria-label={`Duplicate question ${originalIndex + 1}`}
                         >
@@ -1250,7 +1258,7 @@ export function QuestionBankWorkspace({
                           type="button"
                           onClick={() => moveQuestion(originalIndex, -1)}
                           disabled={originalIndex === 0}
-                          className="rounded-lg border border-slate-800 p-1.5 text-slate-400 hover:border-slate-700 hover:text-white disabled:opacity-30"
+                          className="grid h-[34px] w-[34px] place-items-center rounded-lg border border-[#DFD8C8] bg-white text-[#544C63] hover:border-[#6C3CE9] hover:text-[#1D1628] disabled:opacity-35"
                           title="Move up"
                           aria-label={`Move question ${originalIndex + 1} up`}
                         >
@@ -1260,7 +1268,7 @@ export function QuestionBankWorkspace({
                           type="button"
                           onClick={() => moveQuestion(originalIndex, 1)}
                           disabled={originalIndex === questions.length - 1}
-                          className="rounded-lg border border-slate-800 p-1.5 text-slate-400 hover:border-slate-700 hover:text-white disabled:opacity-30"
+                          className="grid h-[34px] w-[34px] place-items-center rounded-lg border border-[#DFD8C8] bg-white text-[#544C63] hover:border-[#6C3CE9] hover:text-[#1D1628] disabled:opacity-35"
                           title="Move down"
                           aria-label={`Move question ${originalIndex + 1} down`}
                         >
@@ -1270,7 +1278,7 @@ export function QuestionBankWorkspace({
                           type="button"
                           onClick={() => removeQuestion(originalIndex)}
                           disabled={questions.length <= 1}
-                          className="rounded-lg border border-rose-500/25 p-1.5 text-rose-300 hover:bg-rose-500/15 disabled:opacity-30"
+                          className="grid h-[34px] w-[34px] place-items-center rounded-lg border border-[#E64946]/35 bg-[#FDE5E4]/65 text-[#8C1D1B] hover:bg-[#FDE5E4] disabled:opacity-35"
                           title="Remove question"
                           aria-label={`Remove question ${originalIndex + 1}`}
                         >
@@ -1279,7 +1287,7 @@ export function QuestionBankWorkspace({
                       </div>
                     </div>
 
-                    <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                    <label className="mb-1.5 block text-xs font-bold text-[#1D1628]">
                       Prompt
                     </label>
                     <textarea
@@ -1288,12 +1296,12 @@ export function QuestionBankWorkspace({
                       rows={2}
                       maxLength={4000}
                       placeholder="Enter the competition question prompt…"
-                      className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 p-3 text-sm text-white placeholder:text-slate-500 outline-none focus:border-cyan-400"
+                      className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white p-3 text-sm font-medium text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]"
                     />
 
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                      <div>
-                        <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                    <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
+                      <div className="min-w-0">
+                        <label className="mb-1 block text-[11px] font-bold text-[#544C63]">
                           Question type
                         </label>
                         <select
@@ -1329,14 +1337,14 @@ export function QuestionBankWorkspace({
                               });
                             }
                           }}
-                          className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"
+                          className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 text-xs font-semibold text-[#1D1628] outline-none focus:border-[#6C3CE9]"
                         >
                           <option value="MULTIPLE_CHOICE">Multiple Choice (2–8 options)</option>
                           <option value="EXACT_MATCH">Exact-Match Blank Answer</option>
                         </select>
                       </div>
-                      <div>
-                        <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                      <div className="min-w-0">
+                        <label className="mb-1 block text-[11px] font-bold text-[#544C63]">
                           Question topic (optional)
                         </label>
                         <input
@@ -1346,7 +1354,7 @@ export function QuestionBankWorkspace({
                             updateQuestion(originalIndex, { topic: e.target.value })
                           }
                           placeholder={`Defaults to "${topic || 'General'}"`}
-                          className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-cyan-400"
+                          className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 text-xs font-medium text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]"
                         />
                       </div>
                     </div>
@@ -1354,23 +1362,23 @@ export function QuestionBankWorkspace({
                     {qType === 'MULTIPLE_CHOICE' ? (
                       <>
                         {/* Options Grid */}
-                        <div className="mt-3.5 grid gap-3 sm:grid-cols-2">
+                        <div className="mt-3.5 grid min-w-0 gap-3 sm:grid-cols-2">
                           {q.options.map((option, optIdx) => {
                             const isCorrect = option.optionId === q.correctOptionId;
                             return (
-                              <div key={option.optionId} className="space-y-1">
+                              <div key={option.optionId} className="min-w-0 space-y-1">
                                 <div className="flex items-center justify-between">
-                                  <label className="text-[11px] font-semibold text-slate-300">
+                                  <label className="text-[11px] font-bold text-[#1D1628]">
                                     Option {option.optionId.toUpperCase()}
                                     {isCorrect ? (
-                                      <span className="ml-1.5 text-emerald-300">· Correct</span>
+                                      <span className="ml-1.5 text-[#116945]">· Correct</span>
                                     ) : null}
                                   </label>
                                   {q.options.length > 2 && (
                                     <button
                                       type="button"
                                       onClick={() => removeOption(originalIndex, optIdx)}
-                                      className="text-[10px] text-slate-500 hover:text-rose-300"
+                                      className="text-[10px] font-semibold text-[#544C63] hover:text-[#E64946]"
                                     >
                                       Remove
                                     </button>
@@ -1382,8 +1390,10 @@ export function QuestionBankWorkspace({
                                   onChange={(e) => updateOption(originalIndex, optIdx, e.target.value)}
                                   placeholder={`Answer choice ${option.optionId.toUpperCase()}`}
                                   className={[
-                                    'w-full rounded-xl border bg-slate-950/90 px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-cyan-400',
-                                    isCorrect ? 'border-emerald-400/45' : 'border-slate-700/80',
+                                    'box-border w-full max-w-full rounded-xl border bg-white px-3 py-2 text-xs font-medium text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]',
+                                    isCorrect
+                                      ? 'border-[#1FA971] bg-[#DDF7EB]/35'
+                                      : 'border-[#DFD8C8]',
                                   ].join(' ')}
                                 />
                               </div>
@@ -1395,16 +1405,16 @@ export function QuestionBankWorkspace({
                           <button
                             type="button"
                             onClick={() => addOption(originalIndex)}
-                            className="mt-2.5 text-xs font-medium text-cyan-300 hover:text-cyan-200"
+                            className="mt-2.5 text-xs font-bold text-[#6C3CE9] hover:underline"
                           >
                             + Add another option ({q.options.length}/8)
                           </button>
                         )}
                       </>
                     ) : (
-                      <div className="mt-3.5 space-y-3 rounded-2xl border border-cyan-400/20 bg-slate-950/75 p-3.5">
+                      <div className="mt-3.5 space-y-3 rounded-2xl border border-[#1FA971]/40 bg-[#DDF7EB]/40 p-3.5">
                         <div>
-                          <label className="mb-1 block text-[11px] font-semibold text-emerald-200">
+                          <label className="mb-1 block text-[11px] font-bold text-[#116945]">
                             Expected exact-match answer
                           </label>
                           <input
@@ -1421,11 +1431,11 @@ export function QuestionBankWorkspace({
                               });
                             }}
                             placeholder="e.g. Consistent Hashing"
-                            className="w-full rounded-xl border border-emerald-400/40 bg-slate-950 px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-cyan-400"
+                            className="box-border w-full max-w-full rounded-xl border border-[#1FA971]/60 bg-white px-3 py-2 text-xs font-semibold text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]"
                           />
                         </div>
                         <div>
-                          <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                          <label className="mb-1 block text-[11px] font-bold text-[#544C63]">
                             Additional accepted aliases (optional, separated by |)
                           </label>
                           <input
@@ -1442,20 +1452,20 @@ export function QuestionBankWorkspace({
                               });
                             }}
                             placeholder="e.g. hash ring | consistent hash"
-                            className="w-full rounded-xl border border-slate-700/80 bg-slate-950 px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none focus:border-cyan-400"
+                            className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 text-xs font-medium text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]"
                           />
-                          <p className="mt-1 text-[10px] text-slate-500">
-                            Server normalizes extra whitespace and capitalization automatically during grading.
+                          <p className="mt-1 text-[10px] font-medium text-[#544C63]">
+                            Extra spaces and uppercase/lowercase differences are ignored automatically when checking answers.
                           </p>
                         </div>
                       </div>
                     )}
 
                     {/* Parameters row */}
-                    <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                    <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-3">
                       {qType === 'MULTIPLE_CHOICE' && (
-                        <div>
-                          <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                        <div className="min-w-0">
+                          <label className="mb-1 block text-[11px] font-bold text-[#544C63]">
                             Correct option
                           </label>
                           <select
@@ -1463,7 +1473,7 @@ export function QuestionBankWorkspace({
                             onChange={(e) =>
                               updateQuestion(originalIndex, { correctOptionId: e.target.value })
                             }
-                            className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"
+                            className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 text-xs font-semibold text-[#1D1628] outline-none focus:border-[#6C3CE9]"
                           >
                             {q.options.map((o) => (
                               <option key={o.optionId} value={o.optionId}>
@@ -1474,11 +1484,11 @@ export function QuestionBankWorkspace({
                         </div>
                       )}
 
-                      <div>
-                        <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                      <div className="min-w-0">
+                        <label className="mb-1 block text-[11px] font-bold text-[#544C63]">
                           Time limit (sec)
                         </label>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex min-w-0 items-center gap-1.5">
                           <input
                             type="number"
                             min={5}
@@ -1489,27 +1499,27 @@ export function QuestionBankWorkspace({
                                 timeLimitSec: Math.max(5, Number(e.target.value) || 60),
                               })
                             }
-                            className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3 py-2 font-mono text-xs text-white tabular-nums outline-none focus:border-cyan-400"
+                            className="box-border w-full min-w-0 rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 font-mono text-xs font-bold text-[#1D1628] tabular-nums outline-none focus:border-[#6C3CE9]"
                           />
                           <button
                             type="button"
                             onClick={() => updateQuestion(originalIndex, { timeLimitSec: 60 })}
-                            className="rounded-lg border border-slate-700/80 px-2 py-2 font-mono text-[11px] text-slate-300 hover:border-cyan-400/50"
+                            className="shrink-0 rounded-lg border border-[#DFD8C8] bg-white px-2 py-2 font-mono text-[11px] font-bold text-[#544C63] hover:border-[#6C3CE9] hover:text-[#6C3CE9]"
                           >
                             60s
                           </button>
                           <button
                             type="button"
                             onClick={() => updateQuestion(originalIndex, { timeLimitSec: 120 })}
-                            className="rounded-lg border border-slate-700/80 px-2 py-2 font-mono text-[11px] text-slate-300 hover:border-cyan-400/50"
+                            className="shrink-0 rounded-lg border border-[#DFD8C8] bg-white px-2 py-2 font-mono text-[11px] font-bold text-[#544C63] hover:border-[#6C3CE9] hover:text-[#6C3CE9]"
                           >
                             120s
                           </button>
                         </div>
                       </div>
 
-                      <div>
-                        <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                      <div className="min-w-0">
+                        <label className="mb-1 block text-[11px] font-bold text-[#544C63]">
                           Base points
                         </label>
                         <input
@@ -1522,13 +1532,13 @@ export function QuestionBankWorkspace({
                               basePoints: Math.max(0, Number(e.target.value) || 0),
                             })
                           }
-                          className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3 py-2 font-mono text-xs text-white tabular-nums outline-none focus:border-cyan-400"
+                          className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 font-mono text-xs font-bold text-[#1D1628] tabular-nums outline-none focus:border-[#6C3CE9]"
                         />
                       </div>
                     </div>
 
                     <div className="mt-3">
-                      <label className="mb-1 block text-[11px] font-medium text-slate-400">
+                      <label className="mb-1 block text-[11px] font-bold text-[#544C63]">
                         Explanation (optional)
                       </label>
                       <textarea
@@ -1539,7 +1549,7 @@ export function QuestionBankWorkspace({
                         rows={2}
                         maxLength={4000}
                         placeholder="Short rationale explaining the correct option…"
-                        className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 p-2.5 text-xs text-slate-200 placeholder:text-slate-500 outline-none focus:border-cyan-400"
+                        className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white p-2.5 text-xs font-medium text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]"
                       />
                     </div>
                   </article>
@@ -1547,14 +1557,14 @@ export function QuestionBankWorkspace({
               })}
 
               {filteredQuestionEntries.length === 0 && (
-                <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">
+                <div className="rounded-2xl border border-dashed border-[#DFD8C8] bg-[#FAF8F2] p-8 text-center text-sm font-medium text-[#544C63]">
                   No questions match your current search or timer filter.
                 </div>
               )}
             </div>
 
             {/* Bottom Pack Footer Actions */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DFD8C8] pt-4">
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="primary"
@@ -1578,8 +1588,10 @@ export function QuestionBankWorkspace({
 
               {activePack && (
                 confirmDeletePackId === activePack.packId ? (
-                  <div className="flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-1.5">
-                    <span className="text-xs text-rose-100">Delete &ldquo;{activePack.title}&rdquo;?</span>
+                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#E64946]/45 bg-[#FDE5E4] px-3 py-1.5">
+                    <span className="text-xs font-bold text-[#8C1D1B]">
+                      Delete &ldquo;{activePack.title}&rdquo;?
+                    </span>
                     <Button
                       variant="danger"
                       size="sm"
@@ -1612,7 +1624,7 @@ export function QuestionBankWorkspace({
 
         {/* SUB-VIEW 2: STAGED IMPORT STUDIO */}
         {subView === 'import' && (
-          <div className="mt-5 space-y-5">
+          <div className="mt-5 min-w-0 space-y-5">
             <input
               ref={fileInputRef}
               type="file"
@@ -1629,17 +1641,17 @@ export function QuestionBankWorkspace({
               onDragLeave={() => setDragActive(false)}
               onDrop={(e) => void onDropFile(e)}
               className={[
-                'rounded-3xl border-2 border-dashed p-8 text-center transition-colors',
+                'rounded-3xl border-2 border-dashed p-6 text-center transition-colors sm:p-8',
                 dragActive
-                  ? 'border-cyan-400 bg-cyan-500/10'
-                  : 'border-slate-700/80 bg-[#080d1d]/80',
+                  ? 'border-[#6C3CE9] bg-[#EDE6FF]/70'
+                  : 'border-[#DFD8C8] bg-[#FAF8F2]',
               ].join(' ')}
             >
-              <Upload className="mx-auto h-9 w-9 text-cyan-300" />
-              <h3 className="mt-3 font-display text-lg font-bold text-white">
+              <Upload className="mx-auto h-9 w-9 text-[#6C3CE9]" />
+              <h3 className="mt-3 font-display text-lg font-extrabold text-[#1D1628]">
                 Stage JSON, CSV, or Excel (.xlsx) Questions
               </h3>
-              <p className="mx-auto mt-1.5 max-w-lg text-xs leading-relaxed text-slate-400">
+              <p className="mx-auto mt-1.5 max-w-lg text-xs leading-relaxed font-medium text-[#544C63]">
                 Every row is validated against the NIMBUS competition schema before import. Invalid
                 rows are flagged with exact diagnostics and never imported silently.
               </p>
@@ -1699,29 +1711,29 @@ export function QuestionBankWorkspace({
             </div>
 
             {/* External AI Question Generator Prompt Studio & Paste JSON */}
-            <div className="grid gap-4 rounded-3xl border border-cyan-400/25 bg-[#070d1d] p-5 lg:grid-cols-2">
-              <div className="space-y-3">
+            <div className="calm-subpanel grid min-w-0 gap-5 rounded-3xl p-4 sm:p-5 lg:grid-cols-2">
+              <div className="min-w-0 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h4 className="flex items-center gap-2 font-display text-sm font-bold text-white">
-                      <Sparkles className="h-4 w-4 text-cyan-300" />
+                  <div className="min-w-0">
+                    <h4 className="flex items-center gap-2 font-display text-sm font-extrabold text-[#1D1628]">
+                      <Sparkles className="h-4 w-4 shrink-0 text-[#6C3CE9]" />
                       AI Prompt Template (NIMBUS JSON Schema)
                     </h4>
-                    <p className="mt-0.5 text-xs text-slate-400">
+                    <p className="mt-0.5 text-xs font-medium text-[#544C63]">
                       Copy this strict prompt into ChatGPT, Gemini, or Claude to generate schema-validated NIMBUS questions.
                     </p>
                   </div>
                 </div>
 
-                <div className="grid gap-2.5 sm:grid-cols-2">
+                <div className="grid min-w-0 gap-2.5 sm:grid-cols-2">
                   <Input
                     label="Topic / Syllabus"
                     value={aiTopic}
                     onChange={(e) => setAiTopic(e.target.value)}
                     placeholder="e.g. Operating Systems"
                   />
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                  <div className="min-w-0">
+                    <label className="mb-1.5 block text-xs font-bold text-[#1D1628]">
                       Format
                     </label>
                     <select
@@ -1729,7 +1741,7 @@ export function QuestionBankWorkspace({
                       onChange={(e) =>
                         setAiQuestionType(e.target.value as 'MULTIPLE_CHOICE' | 'EXACT_MATCH')
                       }
-                      className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3 py-2 text-xs text-white outline-none focus:border-cyan-400"
+                      className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white px-3 py-2.5 text-xs font-semibold text-[#1D1628] outline-none focus:border-[#6C3CE9]"
                     >
                       <option value="MULTIPLE_CHOICE">Multiple Choice (4 options a–d)</option>
                       <option value="EXACT_MATCH">Exact-Match Short Answer</option>
@@ -1737,7 +1749,7 @@ export function QuestionBankWorkspace({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-3">
                   <Input
                     label="Questions"
                     type="number"
@@ -1764,9 +1776,11 @@ export function QuestionBankWorkspace({
                   />
                 </div>
 
-                <pre className="max-h-44 overflow-auto rounded-2xl border border-slate-800 bg-[#050814] p-3 font-mono text-[11px] leading-relaxed text-slate-300">
-                  {aiPromptTemplate}
-                </pre>
+                <div className="w-full max-w-full overflow-x-auto rounded-2xl border border-[#DFD8C8] bg-white">
+                  <pre className="max-h-44 overflow-y-auto p-3 font-mono text-[11px] leading-relaxed whitespace-pre text-[#1D1628]">
+                    {aiPromptTemplate}
+                  </pre>
+                </div>
 
                 <div className="flex flex-wrap gap-2">
                   <Button
@@ -1799,12 +1813,12 @@ export function QuestionBankWorkspace({
                 </div>
               </div>
 
-              <div className="flex flex-col justify-between space-y-3">
+              <div className="flex min-w-0 flex-col justify-between space-y-3">
                 <div>
-                  <h4 className="font-display text-sm font-bold text-white">
+                  <h4 className="font-display text-sm font-extrabold text-[#1D1628]">
                     Paste Generated JSON for Validation
                   </h4>
-                  <p className="mt-0.5 text-xs text-slate-400">
+                  <p className="mt-0.5 text-xs font-medium text-[#544C63]">
                     Paste JSON output directly from an AI assistant to stage, detect duplicates, and validate every field before saving.
                   </p>
                 </div>
@@ -1814,7 +1828,7 @@ export function QuestionBankWorkspace({
                   onChange={(e) => setPastedJsonText(e.target.value)}
                   rows={10}
                   placeholder='{ "title": "...", "topic": "...", "questions": [ ... ] }'
-                  className="w-full flex-1 rounded-2xl border border-slate-700/80 bg-[#050814] p-3 font-mono text-xs text-slate-200 placeholder:text-slate-600 outline-none focus:border-cyan-400"
+                  className="box-border w-full max-w-full flex-1 rounded-2xl border border-[#DFD8C8] bg-white p-3 font-mono text-xs text-[#1D1628] placeholder:text-[#544C63]/55 outline-none focus:border-[#6C3CE9]"
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1844,83 +1858,83 @@ export function QuestionBankWorkspace({
             {importError && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs text-rose-100"
+                className="flex items-start gap-2.5 rounded-2xl border border-[#E64946]/45 bg-[#FDE5E4] p-4 text-xs font-semibold text-[#8C1D1B]"
               >
-                <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+                <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#E64946]" />
                 <span>{importError}</span>
               </div>
             )}
 
             {stagedImport && (
-              <div className="space-y-4 rounded-3xl border border-slate-800 bg-[#080d1c] p-5">
+              <div className="calm-subpanel min-w-0 space-y-4 rounded-3xl p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h4 className="font-display text-base font-bold text-white">
+                  <div className="min-w-0">
+                    <h4 className="font-display text-base font-extrabold text-[#1D1628]">
                       Import Preview ({stagedImport.format.toUpperCase()})
                     </h4>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs font-medium text-[#544C63]">
                       {stagedImport.detectedTitle ?? 'Uploaded file'} · {stagedImport.totalRows}{' '}
                       row{stagedImport.totalRows === 1 ? '' : 's'} analyzed
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-4 font-mono text-xs tabular-nums">
-                    <span className="text-emerald-300">
+                  <div className="flex flex-wrap items-center gap-3 font-mono text-xs font-bold tabular-nums">
+                    <span className="rounded-full bg-[#DDF7EB] px-2.5 py-0.5 text-[#116945]">
                       {stagedImport.validQuestions.length} valid
                     </span>
-                    <span className="text-amber-300">
+                    <span className="rounded-full bg-[#FFF0D6] px-2.5 py-0.5 text-[#8A5A00]">
                       {stagedImport.duplicateRows.length} duplicate
                     </span>
-                    <span className="text-rose-300">
+                    <span className="rounded-full bg-[#FDE5E4] px-2.5 py-0.5 text-[#8C1D1B]">
                       {stagedImport.invalidRows.length} invalid
                     </span>
                   </div>
                 </div>
 
                 {stagedImport.duplicateRows.length > 0 && (
-                  <label className="flex items-center gap-2.5 text-xs text-slate-300">
+                  <label className="flex items-center gap-2.5 text-xs font-semibold text-[#1D1628]">
                     <input
                       type="checkbox"
                       checked={includeDuplicates}
                       onChange={(e) => setIncludeDuplicates(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-600 bg-slate-900 accent-cyan-400"
+                      className="h-4 w-4 rounded border-[#DFD8C8] accent-[#6C3CE9]"
                     />
                     Include duplicate rows with fresh generated IDs (
                     {stagedImport.duplicateRows.length})
                   </label>
                 )}
 
-                <div className="max-h-72 overflow-y-auto rounded-2xl border border-slate-800">
-                  <table className="w-full border-collapse text-left text-xs">
-                    <thead className="sticky top-0 bg-slate-950 text-[11px] text-slate-400">
-                      <tr className="border-b border-slate-800">
+                <div className="w-full max-w-full max-h-72 overflow-x-auto overflow-y-auto rounded-2xl border border-[#DFD8C8] bg-white">
+                  <table className="w-full min-w-[540px] border-collapse text-left text-xs">
+                    <thead className="sticky top-0 bg-[#F3EFE4] text-[11px] font-bold text-[#544C63]">
+                      <tr className="border-b border-[#DFD8C8]">
                         <th className="px-3 py-2.5">Row</th>
                         <th className="px-3 py-2.5">Status</th>
                         <th className="px-3 py-2.5">Prompt Preview</th>
                         <th className="px-3 py-2.5">Diagnostics</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/70">
+                    <tbody className="divide-y divide-[#DFD8C8]/70">
                       {stagedImport.rows.map((row) => (
                         <tr key={row.rowNumber} className="align-top">
-                          <td className="px-3 py-2.5 font-mono text-slate-400 tabular-nums">
+                          <td className="px-3 py-2.5 font-mono font-semibold text-[#544C63] tabular-nums">
                             #{row.rowNumber}
                           </td>
-                          <td className="px-3 py-2.5 font-semibold">
+                          <td className="px-3 py-2.5 font-bold">
                             {row.status === 'valid' && (
-                              <span className="text-emerald-300">Valid</span>
+                              <span className="text-[#116945]">Valid</span>
                             )}
                             {row.status === 'duplicate' && (
-                              <span className="text-amber-300">Duplicate</span>
+                              <span className="text-[#8A5A00]">Duplicate</span>
                             )}
                             {row.status === 'invalid' && (
-                              <span className="text-rose-300">Invalid</span>
+                              <span className="text-[#8C1D1B]">Invalid</span>
                             )}
                           </td>
-                          <td className="max-w-[260px] truncate px-3 py-2.5 text-slate-200">
+                          <td className="max-w-[260px] truncate px-3 py-2.5 font-medium text-[#1D1628]">
                             {row.rawPreview}
                           </td>
-                          <td className="px-3 py-2.5 text-slate-400">
+                          <td className="px-3 py-2.5 text-[#544C63]">
                             {row.status === 'valid' && 'Ready to import'}
                             {row.status === 'duplicate' && (row.duplicateReason ?? 'Duplicate')}
                             {row.status === 'invalid' && row.errors.join(' · ')}
@@ -1966,9 +1980,9 @@ export function QuestionBankWorkspace({
 
         {/* SUB-VIEW 3: STUDENT PREVIEW */}
         {subView === 'preview' && previewQuestion && (
-          <div className="mt-5 space-y-5">
+          <div className="mt-5 min-w-0 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   size="sm"
                   variant="secondary"
@@ -1977,7 +1991,7 @@ export function QuestionBankWorkspace({
                 >
                   Previous
                 </Button>
-                <span className="font-mono text-xs text-slate-300 tabular-nums">
+                <span className="font-mono text-xs font-bold text-[#1D1628] tabular-nums">
                   Question {previewIndex + 1} / {questions.length}
                 </span>
                 <Button
@@ -1990,30 +2004,34 @@ export function QuestionBankWorkspace({
                 </Button>
               </div>
 
-              <label className="flex items-center gap-2 text-xs text-slate-300">
+              <label className="flex items-center gap-2 text-xs font-bold text-[#1D1628]">
                 <input
                   type="checkbox"
                   checked={previewRevealAnswer}
                   onChange={(e) => setPreviewRevealAnswer(e.target.checked)}
-                  className="h-4 w-4 accent-cyan-400"
+                  className="h-4 w-4 accent-[#6C3CE9]"
                 />
                 Highlight answer key
               </label>
             </div>
 
-            <div className="surface-stage rounded-3xl p-6 sm:p-8">
-              <div className="flex items-center justify-between text-xs text-slate-400 tabular-nums">
-                <span>Time limit: {previewQuestion.timeLimitSec}s</span>
-                <span>Base points: {previewQuestion.basePoints} pts</span>
+            <div className="tactile-card min-w-0 rounded-3xl p-5 sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#544C63] tabular-nums">
+                <span className="rounded-full border border-[#1D1628]/20 bg-[#FAF8F2] px-3 py-1">
+                  Time limit: {previewQuestion.timeLimitSec}s
+                </span>
+                <span className="rounded-full border border-[#1D1628]/20 bg-[#FFF0D6] px-3 py-1 text-[#8A5A00]">
+                  Base points: {previewQuestion.basePoints} pts
+                </span>
               </div>
 
-              <h3 className="mt-4 font-display text-xl font-bold leading-snug text-white sm:text-2xl">
+              <h3 className="mt-4 font-display text-xl font-extrabold leading-snug text-[#1D1628] sm:text-2xl">
                 {previewQuestion.prompt || 'Untitled question prompt'}
               </h3>
 
               {(previewQuestion.questionType ?? 'MULTIPLE_CHOICE') === 'EXACT_MATCH' ? (
-                <div className="mt-6 space-y-3 rounded-2xl border border-slate-700/80 bg-slate-950/75 p-5">
-                  <p className="text-xs font-medium text-slate-400">
+                <div className="mt-6 space-y-3 rounded-2xl border-2 border-[#1D1628] bg-[#FAF8F2] p-5">
+                  <p className="text-xs font-bold text-[#544C63]">
                     Student blank-answer input preview
                   </p>
                   <input
@@ -2021,39 +2039,39 @@ export function QuestionBankWorkspace({
                     readOnly
                     value={previewRevealAnswer ? previewQuestion.correctOptionId : ''}
                     placeholder="Student types exact-match answer here…"
-                    className="w-full rounded-xl border border-cyan-400/35 bg-[#070b18] px-4 py-3 text-sm text-white outline-none"
+                    className="box-border w-full max-w-full rounded-xl border-2 border-[#1D1628] bg-white px-4 py-3 text-sm font-semibold text-[#1D1628] outline-none"
                   />
                   {previewRevealAnswer &&
                     previewQuestion.acceptedAnswers &&
                     previewQuestion.acceptedAnswers.length > 1 && (
-                      <p className="text-xs text-emerald-300">
+                      <p className="text-xs font-bold text-[#116945]">
                         Accepted variants: {previewQuestion.acceptedAnswers.join(' · ')}
                       </p>
                     )}
                 </div>
               ) : (
-                <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                <div className="mt-6 grid min-w-0 gap-3 sm:grid-cols-2">
                   {previewQuestion.options.map((opt) => {
                     const isCorrect = opt.optionId === previewQuestion.correctOptionId;
                     return (
                       <div
                         key={opt.optionId}
                         className={[
-                          'answer-tile flex items-center gap-3.5 rounded-2xl p-4',
+                          'answer-tile flex min-h-[54px] items-center gap-3.5 rounded-2xl p-4',
                           previewRevealAnswer && isCorrect ? 'answer-tile-correct' : '',
                         ].join(' ')}
                       >
                         <span
                           className={[
-                            'grid h-9 w-9 shrink-0 place-items-center rounded-xl border font-mono text-xs font-bold uppercase',
+                            'grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 font-mono text-xs font-extrabold uppercase',
                             previewRevealAnswer && isCorrect
-                              ? 'border-emerald-300/60 bg-emerald-400/20 text-emerald-100'
-                              : 'border-slate-700 bg-slate-900 text-slate-300',
+                              ? 'border-[#1D1628] bg-[#1FA971] text-white'
+                              : 'border-[#1D1628] bg-[#FAF8F2] text-[#1D1628]',
                           ].join(' ')}
                         >
                           {opt.optionId}
                         </span>
-                        <span className="text-sm font-medium text-slate-100">
+                        <span className="min-w-0 break-words text-sm font-bold text-[#1D1628]">
                           {opt.label || '(Empty option)'}
                         </span>
                       </div>
@@ -2063,15 +2081,15 @@ export function QuestionBankWorkspace({
               )}
 
               {previewRevealAnswer && previewQuestion.explanation && (
-                <div className="mt-5 rounded-2xl border border-cyan-400/25 bg-cyan-500/8 p-4 text-xs leading-relaxed text-cyan-100">
-                  <p className="font-semibold text-cyan-200">Explanation</p>
-                  <p className="mt-1">{previewQuestion.explanation}</p>
+                <div className="mt-5 rounded-2xl border-2 border-[#1D1628] bg-[#EDE6FF] p-4 text-xs leading-relaxed text-[#1D1628]">
+                  <p className="font-extrabold">Why this answer wins</p>
+                  <p className="mt-1 font-medium text-[#544C63]">{previewQuestion.explanation}</p>
                 </div>
               )}
 
               {!isQuestionEntryValid(previewQuestion) && (
-                <div className="mt-4 flex items-center gap-2 text-xs text-amber-300">
-                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                <div className="mt-4 flex items-center gap-2 text-xs font-bold text-[#8A5A00]">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-[#F5B700]" />
                   <span>This question still has incomplete fields in the editor.</span>
                 </div>
               )}

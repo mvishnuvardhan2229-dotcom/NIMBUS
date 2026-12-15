@@ -20,14 +20,14 @@ export function LoadingIndicator({
       role="status"
       aria-live="polite"
       className={[
-        'inline-flex items-center gap-2.5 text-sm text-slate-300',
+        'inline-flex items-center gap-2.5 text-sm font-semibold text-[#544C63]',
         centered ? 'w-full justify-center py-8' : '',
       ].join(' ')}
     >
       <span
         aria-hidden="true"
         className={[
-          'rounded-full border-cyan-400 border-t-transparent animate-spin shrink-0',
+          'rounded-full border-[#6C3CE9] border-t-transparent animate-spin shrink-0',
           SPINNER_SIZE[size],
         ].join(' ')}
       />

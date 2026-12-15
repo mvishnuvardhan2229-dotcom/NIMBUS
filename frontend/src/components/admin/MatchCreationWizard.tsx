@@ -332,21 +332,21 @@ export function MatchCreationWizard({
     SCORING_PROFILES.find((p) => p.id === scoringProfile) ?? SCORING_PROFILES[0];
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* 3-Step Progress Stepper */}
-      <div className="rounded-3xl border border-slate-800/90 bg-[#0b1224]/90 p-5 sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-[11px] font-semibold tracking-[0.18em] text-cyan-300 uppercase">
+      <div className="calm-panel rounded-2xl p-5 sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold tracking-[0.18em] text-[#6C3CE9] uppercase">
               Competition Setup Wizard
             </p>
-            <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-white">
+            <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#1D1628]">
               Create New Competition
             </h2>
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <Lock className="h-3.5 w-3.5 text-cyan-300" />
-            <span>Global rankings &amp; winners stay hidden until Admin publishes</span>
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#544C63]">
+            <Lock className="h-3.5 w-3.5 shrink-0 text-[#6C3CE9]" />
+            <span>Rankings &amp; winners stay hidden until Admin publishes</span>
           </div>
         </div>
 
@@ -355,36 +355,36 @@ export function MatchCreationWizard({
             const isCurrent = step === item.step;
             const isComplete = step > item.step;
             return (
-              <li key={item.step}>
+              <li key={item.step} className="min-w-0">
                 <button
                   type="button"
                   onClick={() => goToStep(item.step)}
                   className={[
-                    'flex w-full items-center gap-3.5 rounded-2xl border px-4 py-3.5 text-left transition-all',
+                    'flex w-full items-center gap-3.5 rounded-xl border px-4 py-3.5 text-left transition-all cursor-pointer',
                     isCurrent
-                      ? 'border-cyan-400/70 bg-cyan-500/12 text-white shadow-[0_0_24px_rgba(34,211,238,0.12)]'
+                      ? 'border-[#6C3CE9] bg-[#EDE6FF]/70 text-[#1D1628]'
                       : isComplete
-                        ? 'border-emerald-400/40 bg-emerald-500/8 text-emerald-100 hover:border-emerald-400/60'
-                        : 'border-slate-800 bg-[#070d1c]/80 text-slate-400 hover:border-slate-700 hover:text-slate-200',
+                        ? 'border-[#1FA971]/50 bg-[#DDF7EB]/60 text-[#116944]'
+                        : 'border-[#DFD8C8] bg-[#FAF8F2] text-[#544C63] hover:border-[#1D1628]/40 hover:text-[#1D1628]',
                   ].join(' ')}
                 >
                   <span
                     className={[
-                      'grid h-8 w-8 shrink-0 place-items-center rounded-xl font-mono text-xs font-bold',
+                      'grid h-8 w-8 shrink-0 place-items-center rounded-lg font-mono text-xs font-bold',
                       isCurrent
-                        ? 'bg-cyan-400 text-slate-950'
+                        ? 'bg-[#6C3CE9] text-white'
                         : isComplete
-                          ? 'bg-emerald-400/20 text-emerald-300'
-                          : 'bg-slate-800 text-slate-400',
+                          ? 'bg-[#1FA971] text-white'
+                          : 'bg-[#F3EFE4] text-[#544C63]',
                     ].join(' ')}
                   >
                     {isComplete ? <CheckCircle2 className="h-4 w-4" /> : item.step}
                   </span>
                   <span className="min-w-0">
-                    <span className="block font-display text-sm font-semibold">
+                    <span className="block font-display text-sm font-bold text-[#1D1628]">
                       {item.step}. {item.title}
                     </span>
-                    <span className="block truncate text-[11px] opacity-75">{item.subtitle}</span>
+                    <span className="block truncate text-[11px] text-[#544C63]">{item.subtitle}</span>
                   </span>
                 </button>
               </li>
@@ -394,11 +394,11 @@ export function MatchCreationWizard({
       </div>
 
       {activeMatchBlocked && (
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4 text-xs text-amber-100">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+        <div className="flex items-start gap-3 rounded-xl border border-[#F5B700]/60 bg-[#FFF0D6] p-4 text-xs text-[#1D1628]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#8F6500]" />
           <div>
-            <p className="font-semibold">An active competition is currently running</p>
-            <p className="mt-0.5 text-amber-100/85">
+            <p className="font-bold">An active competition is currently running</p>
+            <p className="mt-0.5 text-[#544C63]">
               {activeMatchTitle ? `"${activeMatchTitle}"` : 'Another match'} is still active. Only one
               live match can run at a time — finish or cancel it before launching a new competition.
             </p>
@@ -409,19 +409,19 @@ export function MatchCreationWizard({
       {stepError && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-2xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-100"
+          className="flex items-start gap-2.5 rounded-xl border border-[#E64946]/45 bg-[#FDE5E4] px-4 py-3 text-xs font-semibold text-[#B32624]"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{stepError}</span>
         </div>
       )}
 
       {/* STEP 1: CONFIGURATION */}
       {step === 1 && (
-        <div className="space-y-6 rounded-3xl border border-slate-800/90 bg-[#0b1224]/90 p-5 sm:p-7">
+        <div className="calm-panel space-y-6 rounded-2xl p-5 sm:p-7">
           {/* Title & Format */}
           <div className="grid gap-5 lg:grid-cols-12">
-            <div className="lg:col-span-6">
+            <div className="min-w-0 lg:col-span-6">
               <Input
                 label="Competition Title"
                 value={title}
@@ -431,20 +431,20 @@ export function MatchCreationWizard({
                 hint="Displayed on the student join screen, projector stage, and archive."
               />
             </div>
-            <div className="lg:col-span-6">
-              <label className="mb-1.5 block text-xs font-medium text-slate-300">
+            <div className="min-w-0 lg:col-span-6">
+              <label className="mb-1.5 block text-xs font-bold text-[#1D1628]">
                 Maximum Participants
               </label>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <input
                   type="number"
                   min={gameType === 'TUG_OF_WAR' ? 2 : 1}
                   max={gameType === 'TUG_OF_WAR' ? 10 : 2000}
                   value={maxParticipants}
                   onChange={(e) => setMaxParticipants(Number(e.target.value) || 0)}
-                  className="w-36 rounded-xl border border-slate-700/80 bg-[#070c1b] px-3.5 py-2.5 font-mono text-sm text-white tabular-nums outline-none focus:border-cyan-400"
+                  className="min-h-11 w-36 max-w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3.5 py-2.5 font-mono text-sm font-bold text-[#1D1628] tabular-nums outline-none focus:border-[#6C3CE9]"
                 />
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[#544C63]">
                   {gameType === 'TUG_OF_WAR'
                     ? 'Strict cap: up to 5 players per team (10 players total).'
                     : 'Configured limit enforced by the GameRoom server.'}
@@ -455,26 +455,26 @@ export function MatchCreationWizard({
 
           {/* Game Type Selector */}
           <div>
-            <p className="mb-2.5 text-xs font-medium text-slate-300">Competition Format</p>
+            <p className="mb-2.5 text-xs font-bold text-[#1D1628]">Competition Format</p>
             <div className="grid gap-3.5 md:grid-cols-2">
               <button
                 type="button"
                 onClick={() => handleGameTypeChange('LIVE_QUIZ')}
                 className={[
-                  'rounded-2xl border p-4 text-left transition-all',
+                  'min-w-0 rounded-xl border p-4 text-left transition-all cursor-pointer',
                   gameType === 'LIVE_QUIZ'
-                    ? 'border-cyan-400/70 bg-cyan-500/12 text-white'
-                    : 'border-slate-800 bg-[#070d1c] text-slate-300 hover:border-slate-700',
+                    ? 'border-[#6C3CE9] bg-[#EDE6FF]/70 text-[#1D1628]'
+                    : 'border-[#DFD8C8] bg-[#FAF8F2] text-[#544C63] hover:border-[#1D1628]/40',
                 ].join(' ')}
               >
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2 font-display text-base font-bold">
-                    <Zap className="h-4 w-4 text-cyan-300" />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 font-display text-base font-bold text-[#1D1628]">
+                    <Zap className="h-4 w-4 text-[#6C3CE9]" />
                     Live Quiz
                   </span>
-                  <span className="font-mono text-[11px] text-cyan-300">Individual</span>
+                  <span className="font-mono text-[11px] font-bold text-[#6C3CE9]">Individual</span>
                 </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                <p className="mt-1.5 text-xs leading-relaxed text-[#544C63]">
                   Synchronized individual competition with host-paced rounds, authoritative server
                   timers, live leaderboard ranking, and private post-match review.
                 </p>
@@ -484,20 +484,20 @@ export function MatchCreationWizard({
                 type="button"
                 onClick={() => handleGameTypeChange('TUG_OF_WAR')}
                 className={[
-                  'rounded-2xl border p-4 text-left transition-all',
+                  'min-w-0 rounded-xl border p-4 text-left transition-all cursor-pointer',
                   gameType === 'TUG_OF_WAR'
-                    ? 'border-amber-400/70 bg-amber-500/12 text-white'
-                    : 'border-slate-800 bg-[#070d1c] text-slate-300 hover:border-slate-700',
+                    ? 'border-[#E64946] bg-[#FFE0DC]/60 text-[#1D1628]'
+                    : 'border-[#DFD8C8] bg-[#FAF8F2] text-[#544C63] hover:border-[#1D1628]/40',
                 ].join(' ')}
               >
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2 font-display text-base font-bold">
-                    <Swords className="h-4 w-4 text-amber-300" />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 font-display text-base font-bold text-[#1D1628]">
+                    <Swords className="h-4 w-4 text-[#E64946]" />
                     Tug of War
                   </span>
-                  <span className="font-mono text-[11px] text-amber-300">Team A vs Team B</span>
+                  <span className="font-mono text-[11px] font-bold text-[#E64946]">Team A vs Team B</span>
                 </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                <p className="mt-1.5 text-xs leading-relaxed text-[#544C63]">
                   Two teams (1–5 players each, max 10 total). Backend scoring governs live rope
                   tension across all four scoring profiles.
                 </p>
@@ -506,12 +506,12 @@ export function MatchCreationWizard({
           </div>
 
           {/* Timer Mode: Strictly 2 Options */}
-          <div className="border-t border-slate-800/80 pt-5">
+          <div className="border-t border-[#DFD8C8] pt-5">
             <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-cyan-300" />
-              <h3 className="font-display text-sm font-bold text-white">Timer Mode</h3>
+              <Clock className="h-4 w-4 text-[#6C3CE9]" />
+              <h3 className="font-display text-sm font-bold text-[#1D1628]">Timer Mode</h3>
             </div>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[#544C63]">
               Choose how the authoritative server deadline governs this competition.
             </p>
 
@@ -520,14 +520,14 @@ export function MatchCreationWizard({
                 type="button"
                 onClick={() => setTimerMode('PER_QUESTION')}
                 className={[
-                  'rounded-2xl border p-4 text-left transition-all',
+                  'min-w-0 rounded-xl border p-4 text-left transition-all cursor-pointer',
                   timerMode === 'PER_QUESTION'
-                    ? 'border-cyan-400/70 bg-cyan-500/12 text-white'
-                    : 'border-slate-800 bg-[#070d1c] text-slate-300 hover:border-slate-700',
+                    ? 'border-[#6C3CE9] bg-[#EDE6FF]/70 text-[#1D1628]'
+                    : 'border-[#DFD8C8] bg-[#FAF8F2] text-[#544C63] hover:border-[#1D1628]/40',
                 ].join(' ')}
               >
-                <p className="font-display text-sm font-bold">Per-Question Timer</p>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="font-display text-sm font-bold text-[#1D1628]">Per-Question Timer</p>
+                <p className="mt-1 text-xs text-[#544C63]">
                   Each question runs on its own countdown timer from the question pack (or an
                   optional uniform override below).
                 </p>
@@ -537,14 +537,14 @@ export function MatchCreationWizard({
                 type="button"
                 onClick={() => setTimerMode('WHOLE_QUIZ')}
                 className={[
-                  'rounded-2xl border p-4 text-left transition-all',
+                  'min-w-0 rounded-xl border p-4 text-left transition-all cursor-pointer',
                   timerMode === 'WHOLE_QUIZ'
-                    ? 'border-cyan-400/70 bg-cyan-500/12 text-white'
-                    : 'border-slate-800 bg-[#070d1c] text-slate-300 hover:border-slate-700',
+                    ? 'border-[#6C3CE9] bg-[#EDE6FF]/70 text-[#1D1628]'
+                    : 'border-[#DFD8C8] bg-[#FAF8F2] text-[#544C63] hover:border-[#1D1628]/40',
                 ].join(' ')}
               >
-                <p className="font-display text-sm font-bold">Whole-Quiz Timer</p>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="font-display text-sm font-bold text-[#1D1628]">Whole-Quiz Timer</p>
+                <p className="mt-1 text-xs text-[#544C63]">
                   One server-authoritative match deadline for the entire competition. Match ends
                   automatically when time expires.
                 </p>
@@ -552,8 +552,8 @@ export function MatchCreationWizard({
             </div>
 
             {timerMode === 'PER_QUESTION' ? (
-              <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-800 bg-[#070d1c]/70 p-4">
-                <label className="text-xs font-medium text-slate-300">
+              <div className="calm-subpanel mt-3 flex flex-wrap items-center gap-3 rounded-xl p-4">
+                <label className="text-xs font-semibold text-[#1D1628]">
                   Optional uniform time per question (sec):
                 </label>
                 <input
@@ -563,15 +563,15 @@ export function MatchCreationWizard({
                   placeholder="Use pack timings"
                   value={uniformPerQuestionSec}
                   onChange={(e) => setUniformPerQuestionSec(e.target.value)}
-                  className="w-40 rounded-xl border border-slate-700/80 bg-[#050914] px-3 py-1.5 font-mono text-xs text-white placeholder:text-slate-500 outline-none focus:border-cyan-400"
+                  className="min-h-10 w-40 max-w-full box-border rounded-xl border border-[#DFD8C8] bg-white px-3 py-1.5 font-mono text-xs text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]"
                 />
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-[#544C63]">
                   Leave blank to keep each question&apos;s own time limit.
                 </span>
               </div>
             ) : (
-              <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-cyan-400/30 bg-cyan-500/8 p-4">
-                <label className="text-xs font-medium text-cyan-100">
+              <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-[#6C3CE9]/35 bg-[#EDE6FF]/50 p-4">
+                <label className="text-xs font-semibold text-[#1D1628]">
                   Total Competition Duration (minutes):
                 </label>
                 <input
@@ -580,22 +580,22 @@ export function MatchCreationWizard({
                   max={240}
                   value={wholeQuizMinutes}
                   onChange={(e) => setWholeQuizMinutes(Math.max(1, Number(e.target.value) || 1))}
-                  className="w-28 rounded-xl border border-cyan-400/40 bg-[#050914] px-3 py-1.5 font-mono text-xs text-white tabular-nums outline-none focus:border-cyan-300"
+                  className="min-h-10 w-28 max-w-full box-border rounded-xl border border-[#6C3CE9]/40 bg-white px-3 py-1.5 font-mono text-xs font-bold text-[#1D1628] tabular-nums outline-none focus:border-[#6C3CE9]"
                 />
-                <span className="font-mono text-xs text-cyan-200 tabular-nums">
+                <span className="font-mono text-xs font-bold text-[#4E23C4] tabular-nums">
                   = {wholeQuizMinutes * 60} seconds
                 </span>
               </div>
             )}
           </div>
 
-          {/* Scoring Profile: All 4 Profiles for BOTH Live Quiz & Tug of War */}
-          <div className="border-t border-slate-800/80 pt-5">
+          {/* Scoring Profile */}
+          <div className="border-t border-[#DFD8C8] pt-5">
             <div className="flex items-center gap-2">
-              <SlidersHorizontal className="h-4 w-4 text-cyan-300" />
-              <h3 className="font-display text-sm font-bold text-white">Scoring Profile</h3>
+              <SlidersHorizontal className="h-4 w-4 text-[#6C3CE9]" />
+              <h3 className="font-display text-sm font-bold text-[#1D1628]">Scoring Profile</h3>
             </div>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[#544C63]">
               {gameType === 'TUG_OF_WAR'
                 ? 'All four scoring profiles are enforced server-side and directly drive the authoritative Tug of War rope movement.'
                 : 'Enforced authoritatively by the GameRoom server for every accepted submission.'}
@@ -610,24 +610,24 @@ export function MatchCreationWizard({
                     type="button"
                     onClick={() => setScoringProfile(profile.id)}
                     className={[
-                      'rounded-2xl border p-4 text-left transition-all',
+                      'min-w-0 rounded-xl border p-4 text-left transition-all cursor-pointer',
                       selected
-                        ? 'border-cyan-400/70 bg-cyan-500/12 text-white'
-                        : 'border-slate-800 bg-[#070d1c] text-slate-300 hover:border-slate-700',
+                        ? 'border-[#6C3CE9] bg-[#EDE6FF]/70 text-[#1D1628]'
+                        : 'border-[#DFD8C8] bg-[#FAF8F2] text-[#544C63] hover:border-[#1D1628]/40',
                     ].join(' ')}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-display text-sm font-bold">{profile.label}</span>
+                      <span className="font-display text-sm font-bold text-[#1D1628]">{profile.label}</span>
                       {selected && (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-300" />
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#6C3CE9]" />
                       )}
                     </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#544C63]">
                       {gameType === 'TUG_OF_WAR'
                         ? profile.tugOfWarSummary
                         : profile.liveQuizSummary}
                     </p>
-                    <p className="mt-2 rounded-lg bg-slate-950/70 px-2.5 py-2 text-[11px] leading-relaxed text-cyan-100/90">
+                    <p className="mt-2 rounded-lg border border-[#DFD8C8] bg-white px-2.5 py-2 text-[11px] leading-relaxed text-[#1D1628]">
                       {profile.id === 'OFFICIAL_PDF'
                         ? gameType === 'LIVE_QUIZ'
                           ? 'Example (60s question): correct at 6s = 554 pts; correct at 54s = 506 pts. Wrong / timeout = 0.'
@@ -643,21 +643,21 @@ export function MatchCreationWizard({
               })}
             </div>
 
-            <div className="mt-3 rounded-2xl border border-cyan-400/25 bg-cyan-500/5 p-4 text-xs leading-relaxed text-slate-300">
-              <p className="font-semibold text-cyan-200">How to choose</p>
+            <div className="mt-3 rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] p-4 text-xs leading-relaxed text-[#544C63]">
+              <p className="font-bold text-[#1D1628]">How to choose</p>
               <p className="mt-1">
                 {gameType === 'LIVE_QUIZ'
                   ? 'Official PDF is the Buildathon Live Quiz rule: 500 base points plus the whole seconds remaining. Accuracy Only ignores speed; Accuracy + Speed uses each question’s base points plus remaining seconds; Negative Marking deducts your configured penalty for a wrong submitted answer.'
                   : 'For Tug of War, Official PDF follows the document: each correct answer adds that question’s configured points to the team; wrong answers add zero. Accuracy + Speed and Negative Marking are optional custom variations. The rope moves from the server-calculated team score difference.'}
               </p>
-              <p className="mt-2 text-slate-400">
+              <p className="mt-2 font-medium text-[#1D1628]">
                 Tie-breaker: if total scores are equal, the player / team with the lower total answer time ranks higher.
               </p>
             </div>
 
             {scoringProfile === 'ACCURACY_NEGATIVE' && (
-              <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-400/35 bg-amber-500/8 p-4">
-                <label className="text-xs font-medium text-amber-100">
+              <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-[#F5B700]/60 bg-[#FFF0D6] p-4">
+                <label className="text-xs font-bold text-[#1D1628]">
                   Negative Marking Penalty (points deducted per wrong answer):
                 </label>
                 <input
@@ -667,9 +667,9 @@ export function MatchCreationWizard({
                   step={0.5}
                   value={negativeMarkingPoints}
                   onChange={(e) => setNegativeMarkingPoints(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-28 rounded-xl border border-amber-400/40 bg-[#050914] px-3 py-1.5 font-mono text-xs text-white tabular-nums outline-none focus:border-amber-300"
+                  className="min-h-10 w-28 max-w-full box-border rounded-xl border border-[#DFD8C8] bg-white px-3 py-1.5 font-mono text-xs font-bold text-[#1D1628] tabular-nums outline-none focus:border-[#6C3CE9]"
                 />
-                <span className="text-[11px] text-amber-200/85">
+                <span className="text-[11px] font-semibold text-[#8F6500]">
                   Unanswered questions score 0; wrong answers deduct {negativeMarkingPoints} pts.
                 </span>
               </div>
@@ -677,20 +677,20 @@ export function MatchCreationWizard({
           </div>
 
           {/* Jumbling & Format-Specific Controls */}
-          <div className="grid gap-4 border-t border-slate-800/80 pt-5 md:grid-cols-2">
-            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-800 bg-[#070d1c] p-4">
+          <div className="grid gap-4 border-t border-[#DFD8C8] pt-5 md:grid-cols-2">
+            <label className="calm-subpanel flex cursor-pointer items-start gap-3 rounded-xl p-4">
               <input
                 type="checkbox"
                 checked={jumbleQuestions}
                 onChange={(e) => setJumbleQuestions(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-cyan-400"
+                className="mt-0.5 h-4 w-4 accent-[#6C3CE9]"
               />
-              <div>
-                <span className="flex items-center gap-1.5 font-display text-sm font-semibold text-white">
-                  <Shuffle className="h-3.5 w-3.5 text-cyan-300" />
+              <div className="min-w-0">
+                <span className="flex items-center gap-1.5 font-display text-sm font-bold text-[#1D1628]">
+                  <Shuffle className="h-3.5 w-3.5 text-[#6C3CE9]" />
                   Server-Side Question Jumbling
                 </span>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-[#544C63]">
                   Cryptographically shuffles question order on the server before storing in SQLite
                   so order stays consistent across reconnects and review.
                 </p>
@@ -698,21 +698,21 @@ export function MatchCreationWizard({
             </label>
 
             {gameType === 'TUG_OF_WAR' ? (
-              <div className="rounded-2xl border border-slate-800 bg-[#070d1c] p-4">
-                <p className="font-display text-sm font-semibold text-white">
+              <div className="calm-subpanel min-w-0 rounded-xl p-4">
+                <p className="font-display text-sm font-bold text-[#1D1628]">
                   Tug of War Question Distribution
                 </p>
-                <div className="mt-2.5 flex gap-2">
+                <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
                   {(['SHARED_SET', 'UNIQUE_PER_PLAYER'] as const).map((mode) => (
                     <button
                       key={mode}
                       type="button"
                       onClick={() => setTugDistributionMode(mode)}
                       className={[
-                        'flex-1 rounded-xl border px-3 py-2 text-xs font-medium transition-colors',
+                        'min-h-10 flex-1 rounded-xl border px-3 py-2 text-xs font-bold transition-colors cursor-pointer',
                         tugDistributionMode === mode
-                          ? 'border-amber-400/70 bg-amber-500/15 text-amber-100'
-                          : 'border-slate-700 bg-slate-950/70 text-slate-400 hover:text-white',
+                          ? 'border-[#6C3CE9] bg-[#EDE6FF] text-[#4E23C4]'
+                          : 'border-[#DFD8C8] bg-white text-[#544C63] hover:text-[#1D1628]',
                       ].join(' ')}
                     >
                       {mode === 'SHARED_SET' ? 'Shared Set (All Players)' : 'Unique Per Player'}
@@ -721,25 +721,25 @@ export function MatchCreationWizard({
                 </div>
               </div>
             ) : (
-              <div className="space-y-2.5 rounded-2xl border border-slate-800 bg-[#070d1c] p-4">
-                <p className="font-display text-sm font-semibold text-white">
+              <div className="calm-subpanel min-w-0 space-y-2.5 rounded-xl p-4">
+                <p className="font-display text-sm font-bold text-[#1D1628]">
                   Participant Interaction Options
                 </p>
-                <label className="flex cursor-pointer items-center gap-2.5 text-xs text-slate-300">
+                <label className="flex cursor-pointer items-center gap-2.5 text-xs text-[#544C63]">
                   <input
                     type="checkbox"
                     checked={allowAnswerChange}
                     onChange={(e) => setAllowAnswerChange(e.target.checked)}
-                    className="h-4 w-4 accent-cyan-400"
+                    className="h-4 w-4 accent-[#6C3CE9]"
                   />
                   Allow participants to change their answer before the round closes
                 </label>
-                <label className="flex cursor-pointer items-center gap-2.5 text-xs text-slate-300">
+                <label className="flex cursor-pointer items-center gap-2.5 text-xs text-[#544C63]">
                   <input
                     type="checkbox"
                     checked={allowCustomNavigation}
                     onChange={(e) => setAllowCustomNavigation(e.target.checked)}
-                    className="h-4 w-4 accent-cyan-400"
+                    className="h-4 w-4 accent-[#6C3CE9]"
                   />
                   Enable custom question navigation by host
                 </label>
@@ -748,14 +748,14 @@ export function MatchCreationWizard({
           </div>
 
           {/* Student Verification */}
-          <div className="border-t border-slate-800/80 pt-5">
+          <div className="border-t border-[#DFD8C8] pt-5">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-cyan-300" />
-              <h3 className="font-display text-sm font-bold text-white">
+              <ShieldCheck className="h-4 w-4 text-[#6C3CE9]" />
+              <h3 className="font-display text-sm font-bold text-[#1D1628]">
                 Student Identity Verification
               </h3>
             </div>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[#544C63]">
               Control who can join this competition using their 7-character Student ID (distinct from class Roll Number).
             </p>
 
@@ -788,24 +788,24 @@ export function MatchCreationWizard({
                     type="button"
                     onClick={() => setVerificationMode(opt.id)}
                     className={[
-                      'rounded-2xl border p-3.5 text-left transition-all',
+                      'min-w-0 rounded-xl border p-3.5 text-left transition-all cursor-pointer',
                       active
-                        ? 'border-cyan-400/70 bg-cyan-500/12 text-white'
-                        : 'border-slate-800 bg-[#070d1c] text-slate-300 hover:border-slate-700',
+                        ? 'border-[#6C3CE9] bg-[#EDE6FF]/70 text-[#1D1628]'
+                        : 'border-[#DFD8C8] bg-[#FAF8F2] text-[#544C63] hover:border-[#1D1628]/40',
                     ].join(' ')}
                   >
-                    <span className="flex items-center gap-2 font-display text-xs font-bold">
-                      <Icon className="h-3.5 w-3.5 text-cyan-300" />
+                    <span className="flex items-center gap-2 font-display text-xs font-bold text-[#1D1628]">
+                      <Icon className="h-3.5 w-3.5 text-[#6C3CE9]" />
                       {opt.label}
                     </span>
-                    <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{opt.desc}</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-[#544C63]">{opt.desc}</p>
                   </button>
                 );
               })}
             </div>
 
             {verificationMode === 'MATCH_ROSTER' && (
-              <div className="mt-3 rounded-2xl border border-slate-800 bg-[#070d1c] p-4 space-y-3">
+              <div className="calm-subpanel mt-3 space-y-3 rounded-xl p-4">
                 <input
                   ref={rosterFileRef}
                   type="file"
@@ -817,8 +817,8 @@ export function MatchCreationWizard({
                   }}
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs text-slate-300">
-                    Upload authorized student list (maps <code className="font-mono">IDNO</code> to
+                  <p className="text-xs text-[#544C63]">
+                    Upload authorized student list (maps <code className="rounded bg-white px-1 font-mono text-[#1D1628]">IDNO</code> to
                     Student ID; never substitutes Roll Number).
                   </p>
                   <Button
@@ -830,9 +830,9 @@ export function MatchCreationWizard({
                     Upload Roster File
                   </Button>
                 </div>
-                {rosterError && <p className="text-xs text-rose-300">{rosterError}</p>}
+                {rosterError && <p className="text-xs font-semibold text-[#B32624]">{rosterError}</p>}
                 {stagedRoster && (
-                  <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/8 px-3.5 py-2.5 text-xs text-emerald-100 tabular-nums">
+                  <div className="rounded-xl border border-[#1FA971]/40 bg-[#DDF7EB] px-3.5 py-2.5 text-xs font-semibold text-[#116944] tabular-nums">
                     Authorized: <strong>{stagedRoster.validEntries.length}</strong> students ·
                     Duplicates skipped: {stagedRoster.duplicateRows.length} · Invalid rows:{' '}
                     {stagedRoster.invalidRows.length}
@@ -843,7 +843,7 @@ export function MatchCreationWizard({
           </div>
 
           {/* Step 1 Footer */}
-          <div className="flex items-center justify-end border-t border-slate-800/80 pt-5">
+          <div className="flex items-center justify-end border-t border-[#DFD8C8] pt-5">
             <Button
               type="button"
               variant="primary"
@@ -858,13 +858,13 @@ export function MatchCreationWizard({
 
       {/* STEP 2: QUESTIONS */}
       {step === 2 && (
-        <div className="space-y-6 rounded-3xl border border-slate-800/90 bg-[#0b1224]/90 p-5 sm:p-7">
+        <div className="calm-panel space-y-6 rounded-2xl p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="font-display text-lg font-bold text-white">
-                Select Question Source & Count
+            <div className="min-w-0">
+              <h3 className="font-display text-lg font-bold text-[#1D1628]">
+                Select Question Source &amp; Count
               </h3>
-              <p className="mt-0.5 text-xs text-slate-400">
+              <p className="mt-0.5 text-xs text-[#544C63]">
                 Choose a saved question pack and specify exactly how many questions to include in this competition.
               </p>
             </div>
@@ -873,10 +873,10 @@ export function MatchCreationWizard({
                 type="button"
                 onClick={() => setQuestionSource('pack')}
                 className={[
-                  'rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors',
+                  'min-h-9 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer',
                   questionSource === 'pack'
-                    ? 'border-cyan-400/70 bg-cyan-500/15 text-cyan-100'
-                    : 'border-slate-700 bg-slate-950 text-slate-400 hover:text-white',
+                    ? 'border-[#6C3CE9] bg-[#EDE6FF] text-[#4E23C4]'
+                    : 'border-[#DFD8C8] bg-[#FAF8F2] text-[#544C63] hover:text-[#1D1628]',
                 ].join(' ')}
               >
                 Question Pack Library
@@ -885,10 +885,10 @@ export function MatchCreationWizard({
                 type="button"
                 onClick={() => setQuestionSource('raw')}
                 className={[
-                  'rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors',
+                  'min-h-9 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer',
                   questionSource === 'raw'
-                    ? 'border-cyan-400/70 bg-cyan-500/15 text-cyan-100'
-                    : 'border-slate-700 bg-slate-950 text-slate-400 hover:text-white',
+                    ? 'border-[#6C3CE9] bg-[#EDE6FF] text-[#4E23C4]'
+                    : 'border-[#DFD8C8] bg-[#FAF8F2] text-[#544C63] hover:text-[#1D1628]',
                 ].join(' ')}
               >
                 Paste Raw JSON
@@ -908,10 +908,10 @@ export function MatchCreationWizard({
           {questionSource === 'pack' ? (
             <div className="space-y-4">
               {questionPacks.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-700 p-8 text-center">
-                  <Layers className="mx-auto h-8 w-8 text-slate-500" />
-                  <p className="mt-2 text-sm font-medium text-white">No question packs saved yet</p>
-                  <p className="mt-1 text-xs text-slate-400">
+                <div className="rounded-xl border border-dashed border-[#DFD8C8] bg-[#FAF8F2] p-8 text-center">
+                  <Layers className="mx-auto h-8 w-8 text-[#544C63]" />
+                  <p className="mt-2 text-sm font-bold text-[#1D1628]">No question packs saved yet</p>
+                  <p className="mt-1 text-xs text-[#544C63]">
                     Open the Question Bank to create or import a CSV, Excel, or JSON pack.
                   </p>
                   <Button
@@ -934,21 +934,21 @@ export function MatchCreationWizard({
                         type="button"
                         onClick={() => handleSelectPack(pack.packId)}
                         className={[
-                          'rounded-2xl border p-4 text-left transition-all',
+                          'min-w-0 rounded-xl border p-4 text-left transition-all cursor-pointer',
                           active
-                            ? 'border-cyan-400/70 bg-cyan-500/12 text-white'
-                            : 'border-slate-800 bg-[#070d1c] text-slate-300 hover:border-slate-700',
+                            ? 'border-[#6C3CE9] bg-[#EDE6FF]/70 text-[#1D1628]'
+                            : 'border-[#DFD8C8] bg-[#FAF8F2] text-[#544C63] hover:border-[#1D1628]/40',
                         ].join(' ')}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <span className="font-display text-sm font-bold line-clamp-1">
+                          <span className="font-display text-sm font-bold text-[#1D1628] line-clamp-1">
                             {pack.title}
                           </span>
-                          <span className="shrink-0 font-mono text-xs text-cyan-300 tabular-nums">
+                          <span className="shrink-0 font-mono text-xs font-bold text-[#6C3CE9] tabular-nums">
                             {pack.questions.length}Q
                           </span>
                         </div>
-                        <p className="mt-1 text-xs text-slate-400 line-clamp-1">
+                        <p className="mt-1 text-xs text-[#544C63] line-clamp-1">
                           {pack.topic || 'General'}
                         </p>
                       </button>
@@ -958,8 +958,8 @@ export function MatchCreationWizard({
               )}
             </div>
           ) : (
-            <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-300">
+            <div className="min-w-0">
+              <label className="mb-1.5 block text-xs font-bold text-[#1D1628]">
                 Paste Validated NIMBUS Question JSON
               </label>
               <textarea
@@ -967,21 +967,21 @@ export function MatchCreationWizard({
                 value={rawJson}
                 onChange={(e) => setRawJson(e.target.value)}
                 placeholder='{ "questions": [ { "questionId": "q_001", "orderIndex": 0, ... } ] }'
-                className="w-full rounded-2xl border border-slate-700/80 bg-[#050914] p-3.5 font-mono text-xs text-slate-200 placeholder:text-slate-600 outline-none focus:border-cyan-400"
+                className="w-full max-w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] p-3.5 font-mono text-xs text-[#1D1628] placeholder:text-[#544C63]/50 outline-none focus:border-[#6C3CE9]"
               />
             </div>
           )}
 
-          {/* Question Count Selector with Explicit Shortage Guard */}
-          <div className="rounded-2xl border border-slate-800 bg-[#070d1c] p-4 sm:p-5">
+          {/* Question Count Selector */}
+          <div className="calm-subpanel rounded-xl p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <p className="font-display text-sm font-bold text-white">
+              <div className="min-w-0">
+                <p className="font-display text-sm font-bold text-[#1D1628]">
                   Number of Questions to Include
                 </p>
-                <p className="mt-0.5 text-xs text-slate-400">
+                <p className="mt-0.5 text-xs text-[#544C63]">
                   Available in selected source:{' '}
-                  <strong className="font-mono text-white tabular-nums">
+                  <strong className="font-mono text-[#1D1628] tabular-nums">
                     {parsedPool.questions.length}
                   </strong>
                   {jumbleQuestions
@@ -997,7 +997,7 @@ export function MatchCreationWizard({
                   value={requestedCount}
                   onChange={(e) => setRequestedCount(Number(e.target.value) || 0)}
                   aria-label="Number of questions to include"
-                  className="w-24 rounded-xl border border-slate-700 bg-[#050914] px-3 py-2 font-mono text-sm font-bold text-white tabular-nums outline-none focus:border-cyan-400"
+                  className="min-h-10 w-24 box-border rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 font-mono text-sm font-bold text-[#1D1628] tabular-nums outline-none focus:border-[#6C3CE9]"
                 />
                 {[5, 10, 20].map((preset) => (
                   <button
@@ -1005,7 +1005,7 @@ export function MatchCreationWizard({
                     type="button"
                     disabled={parsedPool.questions.length < preset}
                     onClick={() => setRequestedCount(preset)}
-                    className="rounded-xl border border-slate-700 px-2.5 py-2 font-mono text-xs text-slate-300 transition-colors hover:border-cyan-400 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+                    className="min-h-10 rounded-xl border border-[#DFD8C8] bg-white px-2.5 py-2 font-mono text-xs font-bold text-[#544C63] transition-colors hover:border-[#6C3CE9] hover:text-[#1D1628] disabled:cursor-not-allowed disabled:opacity-35"
                   >
                     {preset}Q
                   </button>
@@ -1014,7 +1014,7 @@ export function MatchCreationWizard({
                   <button
                     type="button"
                     onClick={() => setRequestedCount(parsedPool.questions.length)}
-                    className="rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-3 py-2 font-mono text-xs text-cyan-200 hover:bg-cyan-500/20"
+                    className="min-h-10 rounded-xl border border-[#6C3CE9]/35 bg-[#EDE6FF] px-3 py-2 font-mono text-xs font-bold text-[#4E23C4] hover:bg-[#E1D4FF]"
                   >
                     All ({parsedPool.questions.length})
                   </button>
@@ -1025,9 +1025,9 @@ export function MatchCreationWizard({
             {!subsetSelection.ok && (
               <div
                 role="alert"
-                className="mt-3 flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"
+                className="mt-3 flex items-start gap-2 rounded-xl border border-[#E64946]/45 bg-[#FDE5E4] px-3.5 py-2.5 text-xs font-semibold text-[#B32624]"
               >
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{subsetSelection.error}</span>
               </div>
             )}
@@ -1036,9 +1036,9 @@ export function MatchCreationWizard({
           {/* Question List Preview */}
           {subsetSelection.ok && subsetSelection.selected.length > 0 && (
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between text-xs text-slate-400">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#544C63]">
                 <span>
-                  Previewing <strong className="text-white">{subsetSelection.selected.length}</strong>{' '}
+                  Previewing <strong className="text-[#1D1628]">{subsetSelection.selected.length}</strong>{' '}
                   selected questions
                 </span>
                 <span>Server-authoritative rules · Clean schema</span>
@@ -1047,25 +1047,25 @@ export function MatchCreationWizard({
                 {subsetSelection.selected.map((q, idx) => (
                   <div
                     key={`${q.questionId}-${idx}`}
-                    className="flex items-start justify-between gap-3 rounded-xl border border-slate-800/90 bg-[#070c1b] px-3.5 py-2.5"
+                    className="flex items-start justify-between gap-3 rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3.5 py-2.5"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-medium text-slate-100 line-clamp-2">
-                        <span className="mr-2 font-mono text-cyan-300">#{idx + 1}</span>
+                      <p className="text-xs font-semibold text-[#1D1628] line-clamp-2">
+                        <span className="mr-2 font-mono font-bold text-[#6C3CE9]">#{idx + 1}</span>
                         {q.prompt}
                       </p>
-                      <p className="mt-1 text-[11px] text-slate-400">
+                      <p className="mt-1 text-[11px] text-[#544C63]">
                         {q.questionType === 'EXACT_MATCH' ? 'Short Answer' : `${q.options.length} Options`}
                         {q.topic ? ` · ${q.topic}` : ''}
                       </p>
                     </div>
-                    <div className="shrink-0 text-right font-mono text-[11px] text-slate-400 tabular-nums">
+                    <div className="shrink-0 text-right font-mono text-[11px] text-[#544C63] tabular-nums">
                       <div>
                         {timerMode === 'PER_QUESTION' && uniformPerQuestionSec.trim()
                           ? `${uniformPerQuestionSec}s`
                           : `${q.timeLimitSec}s`}
                       </div>
-                      <div className="text-cyan-300">{q.basePoints} pts</div>
+                      <div className="font-bold text-[#6C3CE9]">{q.basePoints} pts</div>
                     </div>
                   </div>
                 ))}
@@ -1074,7 +1074,7 @@ export function MatchCreationWizard({
           )}
 
           {/* Step 2 Footer */}
-          <div className="flex items-center justify-between border-t border-slate-800/80 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DFD8C8] pt-5">
             <Button
               type="button"
               variant="secondary"
@@ -1098,40 +1098,40 @@ export function MatchCreationWizard({
 
       {/* STEP 3: REVIEW & LAUNCH */}
       {step === 3 && (
-        <div className="space-y-6 rounded-3xl border border-slate-800/90 bg-[#0b1224]/90 p-5 sm:p-7">
+        <div className="calm-panel space-y-6 rounded-2xl p-5 sm:p-7">
           <div>
-            <p className="text-[11px] font-semibold tracking-[0.16em] text-emerald-300 uppercase">
+            <p className="text-[11px] font-bold tracking-[0.16em] text-[#116944] uppercase">
               Final Pre-Launch Check
             </p>
-            <h3 className="mt-1 font-display text-xl font-bold text-white">{title.trim()}</h3>
-            <p className="mt-1 text-xs text-slate-400">
+            <h3 className="mt-1 font-display text-xl font-bold text-[#1D1628]">{title.trim()}</h3>
+            <p className="mt-1 text-xs text-[#544C63]">
               Confirm all authoritative server rules below before provisioning the live GameRoom.
             </p>
           </div>
 
           <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="rounded-2xl border border-slate-800 bg-[#070d1c] p-4">
-              <dt className="text-[11px] uppercase tracking-wider text-slate-400">Format</dt>
-              <dd className="mt-1 font-display text-sm font-bold text-white">
+            <div className="calm-subpanel rounded-xl p-4">
+              <dt className="text-[11px] font-bold uppercase tracking-wider text-[#544C63]">Format</dt>
+              <dd className="mt-1 font-display text-sm font-bold text-[#1D1628]">
                 {gameType === 'LIVE_QUIZ' ? 'Live Quiz (Individual)' : 'Tug of War (Team A vs B)'}
               </dd>
               {gameType === 'TUG_OF_WAR' && (
-                <dd className="mt-0.5 text-[11px] text-slate-400">
+                <dd className="mt-0.5 text-[11px] text-[#544C63]">
                   {tugDistributionMode === 'SHARED_SET' ? 'Shared Question Set' : 'Unique Per Player'}
                 </dd>
               )}
             </div>
 
-            <div className="rounded-2xl border border-slate-800 bg-[#070d1c] p-4">
-              <dt className="text-[11px] uppercase tracking-wider text-slate-400">Timer Mode</dt>
-              <dd className="mt-1 font-display text-sm font-bold text-white">
+            <div className="calm-subpanel rounded-xl p-4">
+              <dt className="text-[11px] font-bold uppercase tracking-wider text-[#544C63]">Timer Mode</dt>
+              <dd className="mt-1 font-display text-sm font-bold text-[#1D1628]">
                 {formatTimerMode(
                   timerMode,
                   timerMode === 'WHOLE_QUIZ' ? wholeQuizMinutes * 60 : null,
                 )}
               </dd>
               {timerMode === 'PER_QUESTION' && (
-                <dd className="mt-0.5 text-[11px] text-slate-400">
+                <dd className="mt-0.5 text-[11px] text-[#544C63]">
                   {uniformPerQuestionSec.trim()
                     ? `Uniform ${uniformPerQuestionSec}s per question`
                     : 'Uses each question’s configured time limit'}
@@ -1139,24 +1139,24 @@ export function MatchCreationWizard({
               )}
             </div>
 
-            <div className="rounded-2xl border border-slate-800 bg-[#070d1c] p-4">
-              <dt className="text-[11px] uppercase tracking-wider text-slate-400">Scoring Profile</dt>
-              <dd className="mt-1 font-display text-sm font-bold text-white">
+            <div className="calm-subpanel rounded-xl p-4">
+              <dt className="text-[11px] font-bold uppercase tracking-wider text-[#544C63]">Scoring Profile</dt>
+              <dd className="mt-1 font-display text-sm font-bold text-[#1D1628]">
                 {activeProfileMeta.label}
               </dd>
-              <dd className="mt-0.5 text-[11px] text-slate-400">
+              <dd className="mt-0.5 text-[11px] text-[#544C63]">
                 {scoringProfile === 'ACCURACY_NEGATIVE'
                   ? `-${negativeMarkingPoints} pts penalty on wrong answers`
                   : formatScoringProfile(scoringProfile)}
               </dd>
             </div>
 
-            <div className="rounded-2xl border border-slate-800 bg-[#070d1c] p-4">
-              <dt className="text-[11px] uppercase tracking-wider text-slate-400">Questions</dt>
-              <dd className="mt-1 font-mono text-sm font-bold text-cyan-200 tabular-nums">
+            <div className="calm-subpanel rounded-xl p-4">
+              <dt className="text-[11px] font-bold uppercase tracking-wider text-[#544C63]">Questions</dt>
+              <dd className="mt-1 font-mono text-sm font-bold text-[#6C3CE9] tabular-nums">
                 {subsetSelection.selected.length} questions
               </dd>
-              <dd className="mt-0.5 text-[11px] text-slate-400">
+              <dd className="mt-0.5 text-[11px] text-[#544C63]">
                 {questionSource === 'pack' && selectedPack
                   ? `From "${selectedPack.title}"`
                   : 'From pasted JSON'}
@@ -1164,12 +1164,12 @@ export function MatchCreationWizard({
               </dd>
             </div>
 
-            <div className="rounded-2xl border border-slate-800 bg-[#070d1c] p-4">
-              <dt className="text-[11px] uppercase tracking-wider text-slate-400">Capacity</dt>
-              <dd className="mt-1 font-mono text-sm font-bold text-white tabular-nums">
+            <div className="calm-subpanel rounded-xl p-4">
+              <dt className="text-[11px] font-bold uppercase tracking-wider text-[#544C63]">Capacity</dt>
+              <dd className="mt-1 font-mono text-sm font-bold text-[#1D1628] tabular-nums">
                 Max {maxParticipants} {gameType === 'TUG_OF_WAR' ? 'players (5/team)' : 'participants'}
               </dd>
-              <dd className="mt-0.5 text-[11px] text-slate-400">
+              <dd className="mt-0.5 text-[11px] text-[#544C63]">
                 {verificationMode === 'PERMANENT_REGISTRY'
                   ? 'Verified via Permanent D1 Student Registry'
                   : verificationMode === 'MATCH_ROSTER'
@@ -1178,18 +1178,18 @@ export function MatchCreationWizard({
               </dd>
             </div>
 
-            <div className="rounded-2xl border border-slate-800 bg-[#070d1c] p-4">
-              <dt className="text-[11px] uppercase tracking-wider text-slate-400">Result Privacy</dt>
-              <dd className="mt-1 font-display text-sm font-bold text-emerald-300">
+            <div className="calm-subpanel rounded-xl p-4">
+              <dt className="text-[11px] font-bold uppercase tracking-wider text-[#544C63]">Result Privacy</dt>
+              <dd className="mt-1 font-display text-sm font-bold text-[#116944]">
                 Own Report Instant · Rank Published
               </dd>
-              <dd className="mt-0.5 text-[11px] text-slate-400">
+              <dd className="mt-0.5 text-[11px] text-[#544C63]">
                 Students see their own breakdown on finish; global rank, Top 3 winners, and leaderboard unlock only when Admin publishes.
               </dd>
             </div>
           </dl>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DFD8C8] pt-5">
             <Button
               type="button"
               variant="secondary"

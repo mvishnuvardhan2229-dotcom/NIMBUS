@@ -38,7 +38,7 @@ export function QrCodeCard({ url, matchId, size = 'md' }: QrCodeCardProps) {
   return (
     <div className="flex flex-col items-center gap-4 text-center">
       {matrix ? (
-        <div className="rounded-2xl bg-white p-2 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.75)]">
+        <div className="rounded-2xl border-2 border-[#1D1628] bg-white p-2.5 shadow-[4px_4px_0px_#1D1628]">
           <svg
             width={qrDimension}
             height={qrDimension}
@@ -47,6 +47,7 @@ export function QrCodeCard({ url, matchId, size = 'md' }: QrCodeCardProps) {
             aria-label={`QR code to join match ${matchId}`}
             shapeRendering="crispEdges"
             data-qr-url={url}
+            className="max-w-full h-auto"
           >
             <rect width={viewBoxSize} height={viewBoxSize} fill="#ffffff" />
             {matrix.map((row, r) =>
@@ -58,7 +59,7 @@ export function QrCodeCard({ url, matchId, size = 'md' }: QrCodeCardProps) {
                     y={r + QUIET_ZONE_MODULES}
                     width={1}
                     height={1}
-                    fill="#000000"
+                    fill="#1D1628"
                   />
                 ) : null,
               ),
@@ -68,8 +69,8 @@ export function QrCodeCard({ url, matchId, size = 'md' }: QrCodeCardProps) {
       ) : null}
 
       <div className="space-y-1">
-        <p className="text-xs font-medium text-slate-400">Match code</p>
-        <p className="font-mono text-lg font-bold tracking-wider text-cyan-200 tabular-nums sm:text-xl">
+        <p className="text-xs font-bold text-[#544C63] uppercase tracking-wider">Match Code</p>
+        <p className="inline-block rounded-xl border-2 border-[#1D1628] bg-[#FFF0D6] px-4 py-1.5 font-mono text-lg font-extrabold tracking-wider text-[#1D1628] tabular-nums sm:text-xl">
           {matchId}
         </p>
       </div>
@@ -80,13 +81,13 @@ export function QrCodeCard({ url, matchId, size = 'md' }: QrCodeCardProps) {
         onClick={() => void copyLink()}
         leftIcon={
           copied ? (
-            <Check className="h-3.5 w-3.5 text-emerald-300" />
+            <Check className="h-3.5 w-3.5 text-[#1FA971]" />
           ) : (
             <Copy className="h-3.5 w-3.5" />
           )
         }
       >
-        {copied ? 'Join link copied' : 'Copy student join link'}
+        {copied ? 'Join link copied!' : 'Copy student join link'}
       </Button>
     </div>
   );

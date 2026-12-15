@@ -191,35 +191,35 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
   }
 
   return (
-    <section className="space-y-6">
+    <section className="min-w-0 space-y-6">
       {/* Header & KPI Strip */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-[11px] font-semibold tracking-[0.18em] text-cyan-300 uppercase">
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold tracking-[0.18em] text-[#6C3CE9] uppercase">
             Cloudflare D1 Directory
           </p>
-          <h2 className="mt-1 font-display text-2xl font-bold text-white">
+          <h2 className="mt-1 font-display text-2xl font-bold text-[#1D1628]">
             Permanent Student Registry
           </h2>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-[#544C63]">
             Maintain the permanent campus directory.{' '}
-            <strong className="text-slate-200">Student ID</strong> (7-character campus ID) and{' '}
-            <strong className="text-slate-200">Class Roll Number</strong> are stored strictly as
+            <strong className="text-[#1D1628]">Student ID</strong> (7-character campus ID) and{' '}
+            <strong className="text-[#1D1628]">Class Roll Number</strong> are stored strictly as
             separate fields.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-start gap-2 sm:justify-end">
           <Button type="button" size="sm" variant="primary" onClick={() => { setShowAddStudent(true); setError(''); setMessage(''); }} leftIcon={<Plus className="h-4 w-4" />}>Add Student</Button>
           <Button type="button" size="sm" variant="secondary" disabled={busy || totalCount === 0} onClick={() => { setBulkAction('deactivate'); setBulkConfirmation(''); }}>Deactivate All</Button>
           <Button type="button" size="sm" variant="danger" disabled={busy || totalCount === 0} onClick={() => { setBulkAction('delete'); setBulkConfirmation(''); }} leftIcon={<Trash2 className="h-4 w-4" />}>Delete All</Button>
-          <div className="rounded-2xl border border-slate-800 bg-[#0b1224] px-4 py-2.5 text-right">
-            <p className="text-[10px] uppercase tracking-wider text-slate-400">Total Students</p>
-            <p className="font-mono text-lg font-bold text-white tabular-nums">{totalCount}</p>
+          <div className="calm-panel rounded-xl px-4 py-2 text-right">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#544C63]">Total</p>
+            <p className="font-mono text-lg font-bold text-[#1D1628] tabular-nums">{totalCount}</p>
           </div>
-          <div className="rounded-2xl border border-slate-800 bg-[#0b1224] px-4 py-2.5 text-right">
-            <p className="text-[10px] uppercase tracking-wider text-slate-400">Active</p>
-            <p className="font-mono text-lg font-bold text-emerald-300 tabular-nums">
+          <div className="calm-panel rounded-xl px-4 py-2 text-right">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#544C63]">Active</p>
+            <p className="font-mono text-lg font-bold text-[#1FA971] tabular-nums">
               {activeCount}
             </p>
           </div>
@@ -227,18 +227,18 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
       </div>
 
       {/* Staged Import Card */}
-      <div className="rounded-3xl border border-slate-800/90 bg-[#0b1224]/90 p-5 sm:p-6 space-y-4">
+      <div className="calm-panel space-y-4 rounded-2xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="flex items-center gap-2 font-display text-base font-bold text-white">
-              <Database className="h-4 w-4 text-cyan-300" />
+          <div className="min-w-0">
+            <h3 className="flex items-center gap-2 font-display text-base font-bold text-[#1D1628]">
+              <Database className="h-4 w-4 text-[#6C3CE9]" />
               Import Campus Roster (CSV, XLSX, JSON)
             </h3>
-            <p className="mt-0.5 text-xs text-slate-400">
-              Maps <code className="font-mono text-slate-200">IDNO / Student ID</code> strictly to{' '}
-              <code className="font-mono text-slate-200">studentId</code> and{' '}
-              <code className="font-mono text-slate-200">RNO / Roll Number</code> to{' '}
-              <code className="font-mono text-slate-200">rollNumber</code>.
+            <p className="mt-0.5 text-xs text-[#544C63]">
+              Maps <code className="rounded bg-[#F3EFE4] px-1 font-mono text-[#1D1628]">IDNO / Student ID</code> strictly to{' '}
+              <code className="rounded bg-[#F3EFE4] px-1 font-mono text-[#1D1628]">studentId</code> and{' '}
+              <code className="rounded bg-[#F3EFE4] px-1 font-mono text-[#1D1628]">RNO / Roll Number</code> to{' '}
+              <code className="rounded bg-[#F3EFE4] px-1 font-mono text-[#1D1628]">rollNumber</code>.
             </p>
           </div>
           <input
@@ -262,29 +262,29 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
         </div>
 
         {staged && (
-          <div className="space-y-3 rounded-2xl border border-cyan-400/30 bg-[#070d1c] p-4">
+          <div className="calm-subpanel space-y-3 rounded-xl p-4">
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              <div className="rounded-xl border border-slate-800 bg-[#050914] px-3 py-2">
-                <p className="text-[10px] uppercase text-slate-400">Parsed Rows</p>
-                <p className="font-mono text-base font-bold text-white tabular-nums">
+              <div className="rounded-xl border border-[#DFD8C8] bg-white px-3 py-2">
+                <p className="text-[10px] font-bold uppercase text-[#544C63]">Parsed Rows</p>
+                <p className="font-mono text-base font-bold text-[#1D1628] tabular-nums">
                   {staged.totalDataRows}
                 </p>
               </div>
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/8 px-3 py-2">
-                <p className="text-[10px] uppercase text-emerald-200">Valid</p>
-                <p className="font-mono text-base font-bold text-emerald-300 tabular-nums">
+              <div className="rounded-xl border border-[#1FA971]/35 bg-[#DDF7EB] px-3 py-2">
+                <p className="text-[10px] font-bold uppercase text-[#116944]">Valid</p>
+                <p className="font-mono text-base font-bold text-[#116944] tabular-nums">
                   {staged.validEntries.length}
                 </p>
               </div>
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/8 px-3 py-2">
-                <p className="text-[10px] uppercase text-amber-200">Duplicates</p>
-                <p className="font-mono text-base font-bold text-amber-300 tabular-nums">
+              <div className="rounded-xl border border-[#F5B700]/50 bg-[#FFF0D6] px-3 py-2">
+                <p className="text-[10px] font-bold uppercase text-[#8F6500]">Duplicates</p>
+                <p className="font-mono text-base font-bold text-[#8F6500] tabular-nums">
                   {staged.duplicateRows.length}
                 </p>
               </div>
-              <div className="rounded-xl border border-rose-500/30 bg-rose-500/8 px-3 py-2">
-                <p className="text-[10px] uppercase text-rose-200">Invalid</p>
-                <p className="font-mono text-base font-bold text-rose-300 tabular-nums">
+              <div className="rounded-xl border border-[#E64946]/35 bg-[#FDE5E4] px-3 py-2">
+                <p className="text-[10px] font-bold uppercase text-[#B32624]">Invalid</p>
+                <p className="font-mono text-base font-bold text-[#B32624] tabular-nums">
                   {staged.invalidRows.length}
                 </p>
               </div>
@@ -295,21 +295,21 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
                 <button
                   type="button"
                   onClick={() => setShowDiagnostics((prev) => !prev)}
-                  className="text-xs font-medium text-amber-200 underline underline-offset-4"
+                  className="text-xs font-bold text-[#6C3CE9] underline underline-offset-4"
                 >
                   {showDiagnostics ? 'Hide row diagnostics' : 'Show invalid & duplicate row diagnostics'}
                 </button>
                 {showDiagnostics && (
-                  <div className="mt-2 max-h-48 space-y-1.5 overflow-y-auto rounded-xl border border-slate-800 bg-[#050914] p-3 text-[11px]">
+                  <div className="mt-2 max-h-48 space-y-1.5 overflow-y-auto rounded-xl border border-[#DFD8C8] bg-white p-3 text-[11px]">
                     {[...staged.invalidRows, ...staged.duplicateRows].map((diag, idx) => (
                       <div key={`${diag.rowNumber}-${idx}`} className="flex items-start gap-2">
                         {diag.status === 'invalid' ? (
-                          <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
+                          <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E64946]" />
                         ) : (
-                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#F5B700]" />
                         )}
-                        <span className="text-slate-300">
-                          <strong className="font-mono text-white">Row {diag.rowNumber}:</strong>{' '}
+                        <span className="text-[#544C63]">
+                          <strong className="font-mono text-[#1D1628]">Row {diag.rowNumber}:</strong>{' '}
                           {diag.errors.join('; ')}
                         </span>
                       </div>
@@ -344,9 +344,9 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
       </div>
 
       {/* Directory Search & Filter */}
-      <div className="rounded-3xl border border-slate-800/90 bg-[#0b1224]/90 p-5 sm:p-6 space-y-4">
+      <div className="calm-panel space-y-4 rounded-2xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="font-display text-base font-bold text-white">Student Directory</h3>
+          <h3 className="font-display text-base font-bold text-[#1D1628]">Student Directory</h3>
           <Button
             type="button"
             size="sm"
@@ -360,8 +360,8 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
         </div>
 
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="relative sm:col-span-2">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+          <div className="relative min-w-0 sm:col-span-2">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#544C63]" />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -369,7 +369,7 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
                 if (event.key === 'Enter') void loadStudents();
               }}
               placeholder="Search Student ID, full name, or roll number…"
-              className="w-full rounded-xl border border-slate-700/80 bg-[#070c1b] py-2 pr-3 pl-9 text-xs text-white placeholder:text-slate-500 outline-none focus:border-cyan-400"
+              className="min-h-10 w-full max-w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] py-2 pr-3 pl-9 text-xs text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]"
             />
           </div>
 
@@ -377,7 +377,7 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
             value={branchFilter}
             onChange={(e) => setBranchFilter(e.target.value)}
             aria-label="Filter by branch"
-            className="rounded-xl border border-slate-700/80 bg-[#070c1b] px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-400"
+            className="min-h-10 w-full max-w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3 py-2 text-xs font-medium text-[#1D1628] outline-none focus:border-[#6C3CE9]"
           >
             <option value="">All Branches</option>
             {branches.map((b) => (
@@ -391,7 +391,7 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
             value={sectionFilter}
             onChange={(e) => setSectionFilter(e.target.value)}
             aria-label="Filter by section"
-            className="rounded-xl border border-slate-700/80 bg-[#070c1b] px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-400"
+            className="min-h-10 w-full max-w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3 py-2 text-xs font-medium text-[#1D1628] outline-none focus:border-[#6C3CE9]"
           >
             <option value="">All Sections</option>
             {sections.map((s) => (
@@ -405,7 +405,7 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
             aria-label="Filter by status"
-            className="rounded-xl border border-slate-700/80 bg-[#070c1b] px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-400"
+            className="min-h-10 w-full max-w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3 py-2 text-xs font-medium text-[#1D1628] outline-none focus:border-[#6C3CE9]"
           >
             <option value="all">All Statuses</option>
             <option value="active">Active Only</option>
@@ -413,9 +413,9 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
           </select>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-[#070c1b]">
+        <div className="overflow-x-auto rounded-xl border border-[#DFD8C8] bg-white">
           <table className="w-full min-w-[620px] text-left text-xs">
-            <thead className="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400">
+            <thead className="border-b border-[#DFD8C8] bg-[#FAF8F2] text-[10px] font-bold uppercase tracking-wider text-[#544C63]">
               <tr>
                 <th className="px-3.5 py-2.5">Student ID</th>
                 <th className="px-3.5 py-2.5">Full Name</th>
@@ -425,25 +425,25 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
                 <th className="px-3.5 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70 text-slate-200">
+            <tbody className="divide-y divide-[#DFD8C8]/70 text-[#1D1628]">
               {rows.map((row) => (
-                <tr key={row.studentId} className="hover:bg-slate-900/50">
-                  <td className="px-3.5 py-2.5 font-mono font-semibold text-cyan-200">
+                <tr key={row.studentId} className="hover:bg-[#FAF8F2]">
+                  <td className="px-3.5 py-2.5 font-mono font-bold text-[#6C3CE9]">
                     {row.studentId}
                   </td>
-                  <td className="px-3.5 py-2.5 font-medium text-white">{row.fullName}</td>
-                  <td className="px-3.5 py-2.5 font-mono text-slate-400">
+                  <td className="px-3.5 py-2.5 font-semibold text-[#1D1628]">{row.fullName}</td>
+                  <td className="px-3.5 py-2.5 font-mono text-[#544C63]">
                     {row.rollNumber || '—'}
                   </td>
-                  <td className="px-3.5 py-2.5 text-slate-300">
+                  <td className="px-3.5 py-2.5 text-[#544C63]">
                     {[row.branch, row.section].filter(Boolean).join(' / ') || '—'}
                   </td>
                   <td className="px-3.5 py-2.5">
                     <span
                       className={
                         row.isActive
-                          ? 'font-medium text-emerald-300'
-                          : 'font-medium text-slate-500'
+                          ? 'font-bold text-[#116944]'
+                          : 'font-semibold text-[#544C63]'
                       }
                     >
                       {row.isActive ? 'Active' : 'Inactive'}
@@ -452,23 +452,23 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
                   <td className="px-3.5 py-2.5 text-right">
                     <div className="inline-flex items-center gap-1.5">
                     <button type="button" onClick={() => beginEdit(row)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-2.5 py-1 text-[11px] font-medium text-cyan-200 hover:border-cyan-400">
+                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#DFD8C8] bg-[#FAF8F2] px-2.5 py-1 text-[11px] font-bold text-[#6C3CE9] hover:border-[#6C3CE9]">
                       <Pencil className="h-3.5 w-3.5" /> Edit
                     </button>
                     <button
                       type="button"
                       disabled={togglingId === row.studentId}
                       onClick={() => void toggleStatus(row)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition-colors hover:border-cyan-400 hover:text-white disabled:opacity-50"
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#DFD8C8] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1D1628] transition-colors hover:border-[#1D1628] disabled:opacity-50"
                     >
                       {row.isActive ? (
                         <>
-                          <ToggleRight className="h-3.5 w-3.5 text-emerald-300" />
+                          <ToggleRight className="h-3.5 w-3.5 text-[#1FA971]" />
                           Deactivate
                         </>
                       ) : (
                         <>
-                          <ToggleLeft className="h-3.5 w-3.5 text-slate-500" />
+                          <ToggleLeft className="h-3.5 w-3.5 text-[#544C63]" />
                           Activate
                         </>
                       )}
@@ -480,7 +480,7 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
 
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-xs text-slate-400">
+                  <td colSpan={6} className="px-4 py-8 text-center text-xs text-[#544C63]">
                     {busy
                       ? 'Loading permanent student registry…'
                       : 'No student records match your filters. Import a CSV, XLSX, or JSON campus roster above.'}
@@ -493,45 +493,45 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
       </div>
 
       {showAddStudent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-labelledby="add-student-title">
-          <div className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-700 bg-[#0b1224] p-5 shadow-2xl">
-            <div><h3 id="add-student-title" className="text-lg font-bold text-white">Add Student Manually</h3><p className="mt-1 text-xs text-slate-400">Student ID is the permanent unique identifier and cannot be changed later.</p></div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D1628]/55 p-4" role="dialog" aria-modal="true" aria-labelledby="add-student-title">
+          <div className="calm-panel w-full max-w-lg space-y-4 rounded-2xl border-2 border-[#1D1628] p-5 shadow-xl">
+            <div><h3 id="add-student-title" className="text-lg font-bold text-[#1D1628]">Add Student Manually</h3><p className="mt-1 text-xs text-[#544C63]">Student ID is the permanent unique identifier and cannot be changed later.</p></div>
             <div className="grid gap-3 sm:grid-cols-2">
               {([['studentId','Student ID'],['fullName','Full name'],['rollNumber','Class roll number'],['branch','Branch'],['section','Section']] as const).map(([field,label]) => (
-                <label key={field} className="space-y-1 text-xs text-slate-300">{label}
-                  <input required={field === 'studentId' || field === 'fullName'} value={newStudent[field]} onChange={(event) => setNewStudent((current) => ({ ...current, [field]: event.target.value }))} className="w-full rounded-xl border border-slate-700 bg-[#070c1b] px-3 py-2.5 text-sm text-white outline-none focus:border-cyan-400" />
+                <label key={field} className="space-y-1 text-xs font-semibold text-[#1D1628]">{label}
+                  <input required={field === 'studentId' || field === 'fullName'} value={newStudent[field]} onChange={(event) => setNewStudent((current) => ({ ...current, [field]: event.target.value }))} className="min-h-10 w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3 py-2 text-sm text-[#1D1628] outline-none focus:border-[#6C3CE9]" />
                 </label>
               ))}
             </div>
-            <p className="text-[11px] text-slate-500">Student ID: 7 digits, or O/N/S/R followed by 6 digits. Roll number is stored separately.</p>
+            <p className="text-[11px] text-[#544C63]">Student ID: 7 digits, or O/N/S/R followed by 6 digits. Roll number is stored separately.</p>
             <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setShowAddStudent(false)}>Cancel</Button><Button type="button" loading={savingNewStudent} disabled={savingNewStudent || !newStudent.studentId.trim() || !newStudent.fullName.trim()} onClick={() => void addStudent()}>Save Student</Button></div>
           </div>
         </div>
       )}
       {bulkAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="alertdialog" aria-modal="true" aria-labelledby="bulk-student-title">
-          <div className="w-full max-w-lg space-y-4 rounded-2xl border border-rose-500/40 bg-[#0b1224] p-5 shadow-2xl">
-            <h3 id="bulk-student-title" className="text-lg font-bold text-white">{bulkAction === 'delete' ? 'Permanently delete all students?' : 'Deactivate all active students?'}</h3>
-            <p className="text-sm text-slate-300">{bulkAction === 'delete'
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D1628]/55 p-4" role="alertdialog" aria-modal="true" aria-labelledby="bulk-student-title">
+          <div className="calm-panel w-full max-w-lg space-y-4 rounded-2xl border-2 border-[#1D1628] p-5 shadow-xl">
+            <h3 id="bulk-student-title" className="text-lg font-bold text-[#1D1628]">{bulkAction === 'delete' ? 'Permanently delete all students?' : 'Deactivate all active students?'}</h3>
+            <p className="text-sm text-[#544C63]">{bulkAction === 'delete'
               ? `This permanently removes all ${totalCount} student records from D1. Import history and existing match results/archives are not deleted. Students using Permanent Registry verification cannot join until their records are re-added.`
               : 'This deactivates all currently active student records. Records remain in D1 and can be reactivated later. Existing match results and archives are unaffected.'}</p>
-            <label className="block space-y-1 text-xs text-slate-300">Type <strong className="font-mono text-white">{bulkAction === 'delete' ? 'DELETE STUDENTS' : 'DEACTIVATE STUDENTS'}</strong> to confirm
-              <input value={bulkConfirmation} onChange={(event) => setBulkConfirmation(event.target.value)} className="w-full rounded-xl border border-slate-700 bg-[#070c1b] px-3 py-2.5 text-sm text-white outline-none focus:border-rose-400" />
+            <label className="block space-y-1 text-xs font-semibold text-[#1D1628]">Type <strong className="font-mono text-[#B32624]">{bulkAction === 'delete' ? 'DELETE STUDENTS' : 'DEACTIVATE STUDENTS'}</strong> to confirm
+              <input value={bulkConfirmation} onChange={(event) => setBulkConfirmation(event.target.value)} className="min-h-10 w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3 py-2 text-sm text-[#1D1628] outline-none focus:border-[#E64946]" />
             </label>
             <div className="flex justify-end gap-2"><Button type="button" variant="ghost" disabled={bulkBusy} onClick={() => { setBulkAction(null); setBulkConfirmation(''); }}>Cancel</Button><Button type="button" variant="danger" loading={bulkBusy} disabled={bulkBusy || bulkConfirmation !== (bulkAction === 'delete' ? 'DELETE STUDENTS' : 'DEACTIVATE STUDENTS')} onClick={() => void runBulkAction()}>{bulkAction === 'delete' ? 'Permanently Delete All' : 'Deactivate All'}</Button></div>
           </div>
         </div>
       )}
       {editingStudent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="edit-student-title">
-          <div className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-700 bg-[#0b1224] p-5 shadow-2xl">
-            <div><h3 id="edit-student-title" className="text-lg font-bold text-white">Edit student details</h3>
-              <p className="mt-1 text-xs text-slate-400">Student ID <strong className="font-mono text-cyan-200">{editingStudent.studentId}</strong> is permanent and cannot be changed here.</p></div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D1628]/55 p-4" role="dialog" aria-modal="true" aria-labelledby="edit-student-title">
+          <div className="calm-panel w-full max-w-lg space-y-4 rounded-2xl border-2 border-[#1D1628] p-5 shadow-xl">
+            <div><h3 id="edit-student-title" className="text-lg font-bold text-[#1D1628]">Edit student details</h3>
+              <p className="mt-1 text-xs text-[#544C63]">Student ID <strong className="font-mono text-[#6C3CE9]">{editingStudent.studentId}</strong> is permanent and cannot be changed here.</p></div>
             <div className="grid gap-3 sm:grid-cols-2">
               {([['fullName','Full name',true],['rollNumber','Class roll number',false],['branch','Branch',false],['section','Section',false]] as const).map(([field,label,required]) => (
-                <label key={field} className="space-y-1 text-xs text-slate-300">{label}
+                <label key={field} className="space-y-1 text-xs font-semibold text-[#1D1628]">{label}
                   <input required={required} value={editForm[field]} onChange={(event) => setEditForm((current) => ({ ...current, [field]: event.target.value }))}
-                    className="w-full rounded-xl border border-slate-700 bg-[#070c1b] px-3 py-2.5 text-sm text-white outline-none focus:border-cyan-400" />
+                    className="min-h-10 w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3 py-2 text-sm text-[#1D1628] outline-none focus:border-[#6C3CE9]" />
                 </label>
               ))}
             </div>
@@ -546,7 +546,7 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
       {message && (
         <p
           role="status"
-          className="rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200"
+          className="rounded-xl border border-[#1FA971]/40 bg-[#DDF7EB] px-4 py-3 text-xs font-bold text-[#116944]"
         >
           {message}
         </p>
@@ -554,7 +554,7 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
       {error && (
         <p
           role="alert"
-          className="rounded-2xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200"
+          className="rounded-xl border border-[#E64946]/40 bg-[#FDE5E4] px-4 py-3 text-xs font-bold text-[#B32624]"
         >
           {error}
         </p>

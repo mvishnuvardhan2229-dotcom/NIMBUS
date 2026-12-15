@@ -23,11 +23,11 @@ export function QuestionPacksPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-6xl min-w-0">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/admin"
-            className="inline-flex items-center gap-2 text-xs font-medium text-slate-400 transition-colors hover:text-cyan-200"
+            className="inline-flex min-h-10 items-center gap-2 text-xs font-bold text-[#544C63] transition-colors hover:text-[#1D1628]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Admin Console
@@ -52,16 +52,16 @@ export function QuestionPacksPage() {
         </div>
 
         <div className="mb-7">
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-cyan-300">
+          <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#6C3CE9]">
             <ShieldCheck className="h-3.5 w-3.5" />
             Content Studio
           </p>
-          <h1 className="mt-1.5 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+          <h1 className="mt-1.5 font-display text-3xl font-black tracking-tight text-[#1D1628] sm:text-4xl">
             Question Bank
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-slate-400">
-            Author, search, preview, validate, and exchange JSON, CSV, and Excel question sets for
-            NIMBUS Live Quiz and Tug of War competitions.
+          <p className="mt-2 max-w-2xl text-sm font-medium text-[#544C63]">
+            Create, search, preview, validate, and import or export JSON, CSV, and Excel question
+            packs for Live Quiz and Tug of War.
           </p>
         </div>
 
