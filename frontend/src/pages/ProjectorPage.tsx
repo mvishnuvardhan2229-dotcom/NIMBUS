@@ -20,6 +20,7 @@ import { LeaderboardTable } from '../components/arena/LeaderboardTable';
 import { ProjectorCountdownTimer } from '../components/arena/QuestionCountdown';
 import { QrCodeCard } from '../components/arena/QrCodeCard';
 import { TugOfWarRope3D } from '../components/arena/TugOfWarRope3D';
+import { WinnersPodium } from '../components/arena/WinnersPodium';
 import { Button } from '../components/ui/Button';
 import { ConnectionStatus, type ConnectionHealthState } from '../components/ui/ConnectionStatus';
 import { LoadingIndicator } from '../components/ui/LoadingIndicator';
@@ -354,6 +355,7 @@ export function ProjectorPage() {
       selectedMatch.engine.gameType,
       selectedMatch.engine.status,
       selectedMatch.engine.resultsPublished,
+      selectedMatch.engine.progressionMode ?? 'INDEPENDENT',
     );
   }, [selectedMatch]);
 
@@ -708,6 +710,24 @@ export function ProjectorPage() {
                             </div>
                           )}
                         </>
+                      ) : (selectedMatch.engine.progressionMode ?? 'INDEPENDENT') === 'INDEPENDENT' ? (
+                        <div className="flex min-h-[320px] flex-col items-center justify-center text-center">
+                          <p className="text-sm font-semibold tracking-wider text-cyan-300 uppercase">
+                            Independent Live Quiz Active
+                          </p>
+                          <p className="mt-2 font-display text-3xl font-extrabold text-white sm:text-4xl">
+                            Students Competing Live
+                          </p>
+                          <p className="mt-3 max-w-lg text-base text-slate-300">
+                            Participants are answering all {selectedMatch.engine.questionCount}{' '}
+                            questions independently on their devices. Use the host dock below to
+                            pause, end the match, and publish final standings.
+                          </p>
+                          <p className="mt-5 font-mono text-xl font-bold text-cyan-200 tabular-nums">
+                            Finished: {selectedMatch.engine.finishedParticipantCount ?? 0} /{' '}
+                            {selectedMatch.engine.participantCount ?? participants.length}
+                          </p>
+                        </div>
                       ) : (
                         <div className="flex min-h-[320px] flex-col items-center justify-center text-center">
                           <p className="font-display text-3xl font-bold text-white">
@@ -777,6 +797,10 @@ export function ProjectorPage() {
                     matchStatus={selectedMatch.engine.status}
                     projectorScale
                   />
+                )}
+
+                {selectedMatch.engine.gameType === 'LIVE_QUIZ' && leaderboard.length > 0 && (
+                  <WinnersPodium winners={leaderboard.slice(0, 3)} reducedMotion={reducedMotion} />
                 )}
 
                 {leaderboard.length > 0 && (

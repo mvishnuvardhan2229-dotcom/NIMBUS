@@ -151,7 +151,9 @@ export const CreateMatchRequestSchema = z.object({
       officialTimeLimitSec: z.union([z.literal(60), z.literal(120)]).optional(),
       maxParticipants: z.number().int().min(1).max(2_000).optional(),
       questionDistributionMode: z.enum(['SHARED_SET', 'UNIQUE_PER_PLAYER']).optional(),
+      progressionMode: z.enum(['INDEPENDENT', 'HOST_PACED']).optional(),
       jumbleQuestions: z.boolean().optional(),
+      verificationMode: z.enum(['OPEN', 'PERMANENT_REGISTRY', 'MATCH_ROSTER']).optional(),
       requireRosterVerification: z.boolean().optional(),
       usePermanentStudentRegistry: z.boolean().optional(),
       authorizedRoster: z.array(AuthorizedRosterEntrySchema).max(1_000).optional(),
@@ -169,21 +171,41 @@ export const CreateMatchRequestSchema = z.object({
     .optional(),
 });
 
+export const VerifyStudentRequestSchema = z.object({
+  studentId: StudentIdSchema,
+});
+
 export const JoinMatchRequestSchema = z.object({
-  displayName: z.string().trim().min(1).max(48),
+  displayName: z.string().trim().max(80).optional().default(''),
   studentId: StudentIdSchema,
   teamId: z.enum(['A', 'B']).optional(),
+  rollNumber: z.string().trim().max(24).optional(),
+  branch: z.string().trim().max(32).optional(),
+  section: z.string().trim().max(32).optional(),
 });
 
 export const RosterJoinMatchRequestSchema = z.object({
-  displayName: z.string().trim().max(48).optional().default(''),
+  displayName: z.string().trim().max(80).optional().default(''),
   studentId: RosterStudentIdSchema,
   teamId: z.enum(['A', 'B']).optional(),
+  rollNumber: z.string().trim().max(24).optional(),
+  branch: z.string().trim().max(32).optional(),
+  section: z.string().trim().max(32).optional(),
 });
 
 export const ReconnectHttpRequestSchema = z.object({
   reconnectToken: z.string().min(16).max(256),
 });
+
+export const FinishAttemptHttpRequestSchema = z
+  .object({
+    reconnectToken: z.string().min(16).max(256).optional(),
+    sessionToken: z.string().min(16).max(256).optional(),
+    idempotencyKey: SafeIdSchema.optional(),
+  })
+  .refine((d) => Boolean(d.reconnectToken || d.sessionToken), {
+    message: 'reconnectToken or sessionToken is required',
+  });
 
 export const ParticipantMyResultsRequestSchema = z
   .object({

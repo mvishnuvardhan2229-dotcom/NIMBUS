@@ -1,6 +1,8 @@
 /**
- * Pure TypeScript ISO/IEC 18004 QR Code (Byte mode, ECC Level M, Versions 1–8) matrix generator.
- * Produces real, scannable QR codes for student join links without external packages.
+ * Pure TypeScript ISO/IEC 18004 QR Code (Byte mode, ECC Level M, Versions 1–12) matrix generator.
+ * Produces spec-compliant, directly scannable QR codes for student join URLs (up to 287 UTF-8 bytes)
+ * with full 8-mask penalty evaluation, proper BCH(15,5) format bits, dark module preservation,
+ * and BCH(18,6) version information for Versions 7+.
  */
 
 const GF_EXP = new Uint8Array(512);
@@ -62,7 +64,8 @@ interface VersionSpec {
   readonly alignment: readonly number[];
 }
 
-// Level M specifications for Versions 1 through 8 (supports up to 152 UTF-8 bytes)
+// ISO/IEC 18004 Table 9 — ECC Level M specifications for Versions 1 through 12
+// Supports up to 287 UTF-8 bytes (Version 12-M).
 const VERSION_SPECS: readonly VersionSpec[] = [
   { version: 1, totalDataCodewords: 16, ecPerBlock: 10, blocks: [{ count: 1, dataCodewords: 16 }], alignment: [] },
   { version: 2, totalDataCodewords: 28, ecPerBlock: 16, blocks: [{ count: 1, dataCodewords: 28 }], alignment: [6, 18] },
@@ -71,12 +74,61 @@ const VERSION_SPECS: readonly VersionSpec[] = [
   { version: 5, totalDataCodewords: 86, ecPerBlock: 24, blocks: [{ count: 2, dataCodewords: 43 }], alignment: [6, 30] },
   { version: 6, totalDataCodewords: 108, ecPerBlock: 16, blocks: [{ count: 4, dataCodewords: 27 }], alignment: [6, 34] },
   { version: 7, totalDataCodewords: 124, ecPerBlock: 18, blocks: [{ count: 4, dataCodewords: 31 }], alignment: [6, 22, 38] },
-  { version: 8, totalDataCodewords: 154, ecPerBlock: 22, blocks: [{ count: 2, dataCodewords: 38 }, { count: 2, dataCodewords: 39 }], alignment: [6, 24, 42] },
+  {
+    version: 8,
+    totalDataCodewords: 154,
+    ecPerBlock: 22,
+    blocks: [
+      { count: 2, dataCodewords: 38 },
+      { count: 2, dataCodewords: 39 },
+    ],
+    alignment: [6, 24, 42],
+  },
+  {
+    version: 9,
+    totalDataCodewords: 182,
+    ecPerBlock: 22,
+    blocks: [
+      { count: 3, dataCodewords: 36 },
+      { count: 2, dataCodewords: 37 },
+    ],
+    alignment: [6, 26, 46],
+  },
+  {
+    version: 10,
+    totalDataCodewords: 216,
+    ecPerBlock: 26,
+    blocks: [
+      { count: 4, dataCodewords: 43 },
+      { count: 1, dataCodewords: 44 },
+    ],
+    alignment: [6, 28, 50],
+  },
+  {
+    version: 11,
+    totalDataCodewords: 254,
+    ecPerBlock: 30,
+    blocks: [
+      { count: 1, dataCodewords: 50 },
+      { count: 4, dataCodewords: 51 },
+    ],
+    alignment: [6, 30, 54],
+  },
+  {
+    version: 12,
+    totalDataCodewords: 290,
+    ecPerBlock: 22,
+    blocks: [
+      { count: 6, dataCodewords: 36 },
+      { count: 2, dataCodewords: 37 },
+    ],
+    alignment: [6, 32, 58],
+  },
 ];
 
 function computeFormatBits(mask: number): number {
-  // ECC Level M = 00
-  const data = (0b00 << 3) | mask;
+  // ECC Level M indicator = 00 (2 bits) + 3-bit mask pattern
+  const data = (0b00 << 3) | (mask & 0b111);
   let rem = data << 10;
   const poly = 0x537;
   for (let i = 14; i >= 10; i--) {
@@ -94,20 +146,181 @@ function computeVersionBits(version: number): number {
   return (version << 12) | rem;
 }
 
-export function generateQrMatrix(text: string): boolean[][] {
-  const bytes = new TextEncoder().encode(text);
-  const spec = VERSION_SPECS.find((v) => v.totalDataCodewords >= bytes.length + 2);
-  if (!spec) {
-    throw new Error('URL is too long for QR code encoding (max 152 bytes).');
+function maskCondition(maskId: number, r: number, c: number): boolean {
+  switch (maskId) {
+    case 0:
+      return (r + c) % 2 === 0;
+    case 1:
+      return r % 2 === 0;
+    case 2:
+      return c % 3 === 0;
+    case 3:
+      return (r + c) % 3 === 0;
+    case 4:
+      return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+    case 5:
+      return ((r * c) % 2) + ((r * c) % 3) === 0;
+    case 6:
+      return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0;
+    case 7:
+      return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0;
+    default:
+      return false;
+  }
+}
+
+/**
+ * Writes the 15-bit format information into both ISO/IEC 18004 locations.
+ * Bit 14 (MSB) is placed at (8, 0) and (size - 1, 8); Bit 0 (LSB) is placed at (0, 8) and (8, size - 1).
+ * The fixed dark module at (size - 8, 8) is never overwritten.
+ */
+function writeFormatBits(modules: boolean[][], size: number, maskId: number): void {
+  const formatBits = computeFormatBits(maskId);
+  const bitAt = (indexFromLsb: number): boolean => ((formatBits >> indexFromLsb) & 1) === 1;
+
+  // Copy 1 — around top-left finder pattern (MSB bit 14 -> LSB bit 0)
+  for (let i = 0; i <= 5; i++) {
+    modules[8][i] = bitAt(14 - i);
+  }
+  modules[8][7] = bitAt(8);
+  modules[8][8] = bitAt(7);
+  modules[7][8] = bitAt(6);
+  for (let i = 0; i <= 5; i++) {
+    modules[5 - i][8] = bitAt(5 - i);
   }
 
-  // Build bit buffer (Byte mode 0100 + 8-bit length + bytes + terminator + pad bytes)
+  // Copy 2 — split along bottom-left column (7 bits: 14..8) and top-right row (8 bits: 7..0)
+  for (let i = 0; i < 7; i++) {
+    modules[size - 1 - i][8] = bitAt(14 - i);
+  }
+  modules[size - 8][8] = true; // Mandatory ISO/IEC 18004 dark module
+  for (let i = 0; i < 8; i++) {
+    modules[8][size - 8 + i] = bitAt(7 - i);
+  }
+}
+
+function evaluatePenalty(modules: boolean[][]): number {
+  const size = modules.length;
+  let penalty = 0;
+
+  // Rule 1: 5+ consecutive modules of the same color in a row or column
+  for (let r = 0; r < size; r++) {
+    let runColor = modules[r][0];
+    let runLen = 1;
+    for (let c = 1; c < size; c++) {
+      if (modules[r][c] === runColor) {
+        runLen++;
+      } else {
+        if (runLen >= 5) penalty += 3 + (runLen - 5);
+        runColor = modules[r][c];
+        runLen = 1;
+      }
+    }
+    if (runLen >= 5) penalty += 3 + (runLen - 5);
+  }
+  for (let c = 0; c < size; c++) {
+    let runColor = modules[0][c];
+    let runLen = 1;
+    for (let r = 1; r < size; r++) {
+      if (modules[r][c] === runColor) {
+        runLen++;
+      } else {
+        if (runLen >= 5) penalty += 3 + (runLen - 5);
+        runColor = modules[r][c];
+        runLen = 1;
+      }
+    }
+    if (runLen >= 5) penalty += 3 + (runLen - 5);
+  }
+
+  // Rule 2: 2x2 blocks of the same color
+  for (let r = 0; r < size - 1; r++) {
+    for (let c = 0; c < size - 1; c++) {
+      const color = modules[r][c];
+      if (
+        modules[r][c + 1] === color &&
+        modules[r + 1][c] === color &&
+        modules[r + 1][c + 1] === color
+      ) {
+        penalty += 3;
+      }
+    }
+  }
+
+  // Rule 3: Finder-like 1:1:3:1:1 patterns preceded or followed by 4 light modules
+  const isPattern = (get: (i: number) => boolean, start: number): boolean => {
+    const p1 =
+      get(start) &&
+      !get(start + 1) &&
+      get(start + 2) &&
+      get(start + 3) &&
+      get(start + 4) &&
+      !get(start + 5) &&
+      get(start + 6) &&
+      !get(start + 7) &&
+      !get(start + 8) &&
+      !get(start + 9) &&
+      !get(start + 10);
+    const p2 =
+      !get(start) &&
+      !get(start + 1) &&
+      !get(start + 2) &&
+      !get(start + 3) &&
+      get(start + 4) &&
+      !get(start + 5) &&
+      get(start + 6) &&
+      get(start + 7) &&
+      get(start + 8) &&
+      !get(start + 9) &&
+      get(start + 10);
+    return p1 || p2;
+  };
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c <= size - 11; c++) {
+      if (isPattern((i) => modules[r][i], c)) penalty += 40;
+    }
+  }
+  for (let c = 0; c < size; c++) {
+    for (let r = 0; r <= size - 11; r++) {
+      if (isPattern((i) => modules[i][c], r)) penalty += 40;
+    }
+  }
+
+  // Rule 4: Dark/light balance deviation from 50%
+  let darkCount = 0;
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (modules[r][c]) darkCount++;
+    }
+  }
+  const total = size * size;
+  const k = Math.floor(Math.abs(darkCount * 20 - total * 10) / total);
+  penalty += k * 10;
+
+  return penalty;
+}
+
+export function generateQrMatrix(text: string): boolean[][] {
+  const bytes = new TextEncoder().encode(text);
+
+  // Choose smallest version whose Byte-mode bit capacity holds header + payload
+  const spec = VERSION_SPECS.find((v) => {
+    const countBits = v.version <= 9 ? 8 : 16;
+    const requiredBits = 4 + countBits + bytes.length * 8;
+    return requiredBits <= v.totalDataCodewords * 8;
+  });
+  if (!spec) {
+    throw new Error('URL is too long for QR code encoding (max 287 UTF-8 bytes).');
+  }
+
+  // Build bit buffer (Byte mode 0100 + 8/16-bit length + bytes + terminator + pad bytes)
   const bits: number[] = [];
   const pushBits = (val: number, len: number) => {
     for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
   };
+  const countBits = spec.version <= 9 ? 8 : 16;
   pushBits(0b0100, 4);
-  pushBits(bytes.length, 8);
+  pushBits(bytes.length, countBits);
   for (const b of bytes) pushBits(b, 8);
 
   const totalBits = spec.totalDataCodewords * 8;
@@ -154,12 +367,16 @@ export function generateQrMatrix(text: string): boolean[][] {
   }
 
   const size = spec.version * 4 + 17;
-  const modules: boolean[][] = Array.from({ length: size }, () => Array<boolean>(size).fill(false));
-  const reserved: boolean[][] = Array.from({ length: size }, () => Array<boolean>(size).fill(false));
+  const baseModules: boolean[][] = Array.from({ length: size }, () =>
+    Array<boolean>(size).fill(false),
+  );
+  const reserved: boolean[][] = Array.from({ length: size }, () =>
+    Array<boolean>(size).fill(false),
+  );
 
   const setFunction = (r: number, c: number, dark: boolean) => {
     if (r < 0 || c < 0 || r >= size || c >= size) return;
-    modules[r][c] = dark;
+    baseModules[r][c] = dark;
     reserved[r][c] = true;
   };
 
@@ -200,7 +417,7 @@ export function generateQrMatrix(text: string): boolean[][] {
     }
   }
 
-  // Reserve format info areas & dark module
+  // Reserve format info areas & mandatory dark module
   for (let i = 0; i < 9; i++) {
     if (!reserved[8][i]) setFunction(8, i, false);
     if (!reserved[i][8]) setFunction(i, 8, false);
@@ -223,7 +440,7 @@ export function generateQrMatrix(text: string): boolean[][] {
     }
   }
 
-  // Place data bits in zigzag columns
+  // Place data bits in zigzag columns (right-to-left, skipping column 6)
   let bitPos = 0;
   const totalInterleavedBits = interleaved.length * 8;
   for (let right = size - 1; right >= 1; right -= 2) {
@@ -238,30 +455,27 @@ export function generateQrMatrix(text: string): boolean[][] {
         if (bitPos < totalInterleavedBits) {
           dark = ((interleaved[bitPos >> 3] >> (7 - (bitPos & 7))) & 1) === 1;
         }
-        modules[r][c] = dark;
+        baseModules[r][c] = dark;
         bitPos++;
       }
     }
   }
 
-  // Apply mask 0 ((r + c) % 2 === 0) and write format bits
-  const maskId = 0;
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      if (!reserved[r][c] && (r + c) % 2 === 0) {
-        modules[r][c] = !modules[r][c];
-      }
+  // Evaluate all 8 standard masks and pick the lowest-penalty matrix
+  let bestMatrix: boolean[][] | null = null;
+  let bestPenalty = Number.POSITIVE_INFINITY;
+
+  for (let maskId = 0; maskId < 8; maskId++) {
+    const candidate = baseModules.map((row, r) =>
+      row.map((dark, c) => (!reserved[r][c] && maskCondition(maskId, r, c) ? !dark : dark)),
+    );
+    writeFormatBits(candidate, size, maskId);
+    const penalty = evaluatePenalty(candidate);
+    if (penalty < bestPenalty) {
+      bestPenalty = penalty;
+      bestMatrix = candidate;
     }
   }
 
-  const formatBits = computeFormatBits(maskId);
-  for (let i = 0; i <= 5; i++) modules[8][i] = ((formatBits >> i) & 1) === 1;
-  modules[8][7] = ((formatBits >> 6) & 1) === 1;
-  modules[8][8] = ((formatBits >> 7) & 1) === 1;
-  modules[7][8] = ((formatBits >> 8) & 1) === 1;
-  for (let i = 9; i < 15; i++) modules[14 - i][8] = ((formatBits >> i) & 1) === 1;
-  for (let i = 0; i < 8; i++) modules[size - 1 - i][8] = ((formatBits >> i) & 1) === 1;
-  for (let i = 8; i < 15; i++) modules[8][size - 15 + i] = ((formatBits >> i) & 1) === 1;
-
-  return modules;
+  return bestMatrix!;
 }

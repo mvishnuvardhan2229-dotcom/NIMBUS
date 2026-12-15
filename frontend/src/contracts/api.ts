@@ -67,6 +67,23 @@ export const ResultRevealPolicySchema = z.enum([
 ]);
 export type ResultRevealPolicy = z.infer<typeof ResultRevealPolicySchema>;
 
+export const VerificationModeSchema = z.enum(['OPEN', 'PERMANENT_REGISTRY', 'MATCH_ROSTER']);
+export type VerificationMode = z.infer<typeof VerificationModeSchema>;
+
+export const IdentitySourceSchema = z.enum(['PERMANENT_REGISTRY', 'MATCH_ROSTER', 'MANUAL']);
+export type IdentitySource = z.infer<typeof IdentitySourceSchema>;
+
+export const LiveQuizProgressionModeSchema = z.enum(['INDEPENDENT', 'HOST_PACED']);
+export type LiveQuizProgressionMode = z.infer<typeof LiveQuizProgressionModeSchema>;
+
+export const FinishReasonSchema = z.enum([
+  'COMPLETED_ALL',
+  'MANUAL_FINISH',
+  'TIMER_EXPIRED',
+  'MATCH_ENDED',
+]);
+export type FinishReason = z.infer<typeof FinishReasonSchema>;
+
 export const HostCommandNameSchema = z.enum([
   'OPEN_LOBBY',
   'START_MATCH',
@@ -156,6 +173,8 @@ export const CreateMatchRequestSchema = z.object({
       questionDistributionMode: z.enum(['SHARED_SET', 'UNIQUE_PER_PLAYER']).optional(),
       requireRosterVerification: z.boolean().optional(),
       usePermanentStudentRegistry: z.boolean().optional(),
+      verificationMode: VerificationModeSchema.optional(),
+      progressionMode: LiveQuizProgressionModeSchema.optional(),
       jumbleQuestions: z.boolean().optional(),
       authorizedRoster: z.array(AuthorizedRosterEntrySchema).max(1_000).optional(),
       customConfig: z
@@ -177,6 +196,9 @@ export const JoinMatchRequestSchema = z.object({
   displayName: z.string().trim().min(1).max(48),
   studentId: StudentIdSchema,
   teamId: z.enum(['A', 'B']).optional(),
+  rollNumber: z.string().trim().max(24).optional(),
+  branch: z.string().trim().max(32).optional(),
+  section: z.string().trim().max(32).optional(),
 });
 export type JoinMatchRequest = z.infer<typeof JoinMatchRequestSchema>;
 
@@ -184,8 +206,50 @@ export const RosterJoinMatchRequestSchema = z.object({
   displayName: z.string().trim().max(48).optional().default(''),
   studentId: RosterStudentIdSchema,
   teamId: z.enum(['A', 'B']).optional(),
+  rollNumber: z.string().trim().max(24).optional(),
+  branch: z.string().trim().max(32).optional(),
+  section: z.string().trim().max(32).optional(),
 });
 export type RosterJoinMatchRequest = z.infer<typeof RosterJoinMatchRequestSchema>;
+
+export const VerifyStudentRequestSchema = z.object({
+  studentId: StudentIdSchema,
+});
+export type VerifyStudentRequest = z.infer<typeof VerifyStudentRequestSchema>;
+
+export interface VerifyStudentResponse {
+  readonly matchId: string;
+  readonly studentId: string;
+  readonly verificationMode: VerificationMode;
+  readonly verified: boolean;
+  readonly identitySource: IdentitySource | null;
+  readonly canJoin: boolean;
+  readonly allowManualEntry: boolean;
+  readonly reasonCode: string | null;
+  readonly message: string;
+  readonly student: {
+    readonly studentId: string;
+    readonly fullName: string;
+    readonly rollNumber: string | null;
+    readonly branch: string | null;
+    readonly section: string | null;
+  } | null;
+}
+
+export interface FinishAttemptResponse {
+  readonly matchId: string;
+  readonly participantId: string;
+  readonly alreadyFinished: boolean;
+  readonly finishedAtMs: number;
+  readonly finishReason: FinishReason;
+  readonly attemptedCount: number;
+  readonly correctCount: number;
+  readonly wrongCount: number;
+  readonly unansweredCount: number;
+  readonly scoreMilli: number;
+  readonly totalAnswerTimeMs: number;
+  readonly matchStatus: MatchStatus;
+}
 
 export const ReconnectHttpRequestSchema = z.object({
   reconnectToken: z.string().min(16).max(256),
@@ -296,8 +360,11 @@ export interface PublicMatchStatusResponse {
   readonly uniqueAllocationSummary?: UniqueAllocationSummary;
   readonly rosterVerificationRequired?: boolean;
   readonly usePermanentStudentRegistry?: boolean;
+  readonly verificationMode?: VerificationMode;
+  readonly progressionMode?: LiveQuizProgressionMode;
   readonly jumbleQuestions?: boolean;
   readonly timerMode?: 'PER_QUESTION' | 'WHOLE_QUIZ';
+  readonly matchDeadlineAtMs?: number | null;
   readonly scoringProfile?: ScoringProfile;
   readonly maxParticipants?: number;
   readonly resultsPublished: boolean;
@@ -327,6 +394,12 @@ export interface JoinMatchResponse {
   readonly matchId: string;
   readonly participantId: string;
   readonly displayName?: string;
+  readonly studentId?: string;
+  readonly rollNumber?: string | null;
+  readonly branch?: string | null;
+  readonly section?: string | null;
+  readonly identityVerified?: boolean;
+  readonly identitySource?: IdentitySource;
   readonly sessionId: string;
   readonly teamId: 'A' | 'B' | null;
   readonly sessionToken: string;
@@ -391,10 +464,14 @@ export interface EngineSnapshotView {
   readonly uniqueAllocationSummary?: UniqueAllocationSummary;
   readonly rosterVerificationRequired?: boolean;
   readonly usePermanentStudentRegistry?: boolean;
+  readonly verificationMode?: VerificationMode;
+  readonly progressionMode?: LiveQuizProgressionMode;
   readonly jumbleQuestions?: boolean;
   readonly timerMode?: 'PER_QUESTION' | 'WHOLE_QUIZ';
   readonly scoringProfile?: ScoringProfile;
   readonly maxParticipants?: number;
+  readonly participantCount?: number;
+  readonly finishedParticipantCount?: number;
   readonly interruptedReason: string | null;
   readonly matchDeadlineAtMs?: number | null;
   readonly matchRemainingMsOnPause?: number | null;
@@ -472,6 +549,10 @@ export interface AdminParticipantView {
   readonly rollNumber: string | null;
   readonly branch: string | null;
   readonly section: string | null;
+  readonly identityVerified?: boolean;
+  readonly identitySource?: IdentitySource;
+  readonly finishedAtMs?: number | null;
+  readonly finishReason?: FinishReason | null;
   readonly teamId: 'A' | 'B' | null;
   readonly joinedAtMs: number;
   readonly scoreMilli: number;
@@ -504,6 +585,9 @@ export interface AdminParticipantsResponse {
     readonly connected: number;
     readonly disconnected: number;
     readonly revoked: number;
+    readonly finished?: number;
+    readonly verified?: number;
+    readonly manual?: number;
     readonly teamACount: number;
     readonly teamBCount: number;
     readonly rejectedAttempts: number;
@@ -566,13 +650,20 @@ export interface ParticipantMyResultsResponse {
   readonly status: MatchStatus;
   readonly resultRevealPolicy: ResultRevealPolicy;
   readonly resultsPublished: boolean;
+  readonly globalPublished?: boolean;
   readonly revealed: boolean;
   readonly answersRevealed: boolean;
   readonly myResult: (import('./ws').PublicParticipant & {
+    readonly studentId?: string;
+    readonly attemptedCount?: number;
+    readonly finishedAtMs?: number | null;
+    readonly finishReason?: FinishReason | null;
     readonly rank: number | null;
     readonly totalParticipants: number;
   }) | null;
   readonly winners: readonly import('./ws').LeaderboardEntry[];
+  readonly topThree?: readonly import('./ws').LeaderboardEntry[];
+  readonly leaderboard?: readonly import('./ws').LeaderboardEntry[];
   readonly tugState?: TugLiveStateView;
   readonly review: readonly ParticipantReviewItem[];
 }

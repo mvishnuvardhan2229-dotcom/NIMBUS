@@ -1,10 +1,12 @@
 import {
   AlertTriangle,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   RefreshCw,
   Search,
   ShieldAlert,
+  ShieldCheck,
   UserX,
   Users,
   Wifi,
@@ -183,6 +185,28 @@ export function ParticipantManagementPanel({
               {data.summary.revoked}
             </p>
           </div>
+          {data.gameType === 'LIVE_QUIZ' && data.summary.finished !== undefined && (
+            <div className="rounded-2xl border border-cyan-500/25 bg-cyan-500/8 px-3.5 py-2.5">
+              <p className="text-[10px] uppercase tracking-wider text-cyan-200">Finished</p>
+              <p className="mt-0.5 font-mono text-lg font-bold text-cyan-200 tabular-nums">
+                {data.summary.finished}
+                <span className="text-xs font-normal text-cyan-300/70">/{data.summary.total}</span>
+              </p>
+            </div>
+          )}
+          {data.summary.verified !== undefined && (
+            <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/8 px-3.5 py-2.5">
+              <p className="text-[10px] uppercase tracking-wider text-emerald-200">Verified</p>
+              <p className="mt-0.5 font-mono text-lg font-bold text-emerald-200 tabular-nums">
+                {data.summary.verified}
+                {(data.summary.manual ?? 0) > 0 && (
+                  <span className="ml-1 text-[11px] font-normal text-amber-200">
+                    ({data.summary.manual} manual)
+                  </span>
+                )}
+              </p>
+            </div>
+          )}
           {data.gameType === 'TUG_OF_WAR' && (
             <>
               <div className="rounded-2xl border border-cyan-500/25 bg-cyan-500/8 px-3.5 py-2.5">
@@ -301,7 +325,19 @@ export function ParticipantManagementPanel({
               <tr key={p.participantId} className="hover:bg-slate-900/50">
                 <td className="px-3.5 py-2.5 font-mono text-cyan-200">{p.studentId}</td>
                 <td className="px-3.5 py-2.5 font-medium text-white">
-                  <div>{p.displayName}</div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span>{p.displayName}</span>
+                    {p.identityVerified ? (
+                      <span
+                        title={`Verified (${p.identitySource ?? 'REGISTRY'})`}
+                        className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-300"
+                      >
+                        <ShieldCheck className="h-3 w-3" /> Verified
+                      </span>
+                    ) : p.identitySource === 'MANUAL' ? (
+                      <span className="text-[10px] font-medium text-amber-300">Manual</span>
+                    ) : null}
+                  </div>
                   {p.tabSwitchCount > 0 && (
                     <span className="text-[10px] text-amber-300">
                       {p.tabSwitchCount} visibility change{p.tabSwitchCount === 1 ? '' : 's'}
@@ -330,19 +366,26 @@ export function ParticipantManagementPanel({
                   </div>
                 </td>
                 <td className="px-3.5 py-2.5">
-                  {p.connectionStatus === 'CONNECTED' ? (
-                    <span className="inline-flex items-center gap-1.5 text-emerald-300">
-                      <Wifi className="h-3.5 w-3.5" /> Online
-                    </span>
-                  ) : p.connectionStatus === 'REVOKED' ? (
-                    <span className="inline-flex items-center gap-1.5 text-rose-300">
-                      <UserX className="h-3.5 w-3.5" /> Revoked
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 text-amber-300">
-                      <WifiOff className="h-3.5 w-3.5" /> Offline
-                    </span>
-                  )}
+                  <div className="flex flex-col gap-0.5">
+                    {p.connectionStatus === 'CONNECTED' ? (
+                      <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                        <Wifi className="h-3.5 w-3.5" /> Online
+                      </span>
+                    ) : p.connectionStatus === 'REVOKED' ? (
+                      <span className="inline-flex items-center gap-1.5 text-rose-300">
+                        <UserX className="h-3.5 w-3.5" /> Revoked
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 text-amber-300">
+                        <WifiOff className="h-3.5 w-3.5" /> Offline
+                      </span>
+                    )}
+                    {p.finishedAtMs && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-cyan-300">
+                        <CheckCircle2 className="h-3 w-3" /> Finished
+                      </span>
+                    )}
+                  </div>
                 </td>
                 <td className="px-3.5 py-2.5 text-right">
                   {p.removed ? (

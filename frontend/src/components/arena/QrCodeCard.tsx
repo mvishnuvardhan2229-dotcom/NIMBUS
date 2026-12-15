@@ -9,6 +9,8 @@ export interface QrCodeCardProps {
   readonly size?: 'md' | 'lg';
 }
 
+const QUIET_ZONE_MODULES = 4;
+
 export function QrCodeCard({ url, matchId, size = 'md' }: QrCodeCardProps) {
   const [copied, setCopied] = useState(false);
 
@@ -30,25 +32,34 @@ export function QrCodeCard({ url, matchId, size = 'md' }: QrCodeCardProps) {
     }
   };
 
-  const qrDimension = size === 'lg' ? 236 : 164;
+  const qrDimension = size === 'lg' ? 256 : 184;
+  const viewBoxSize = matrix ? matrix.length + QUIET_ZONE_MODULES * 2 : 0;
 
   return (
     <div className="flex flex-col items-center gap-4 text-center">
       {matrix ? (
-        <div className="rounded-2xl bg-white p-3.5 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.75)]">
+        <div className="rounded-2xl bg-white p-2 shadow-[0_18px_40px_-18px_rgba(0,0,0,0.75)]">
           <svg
             width={qrDimension}
             height={qrDimension}
-            viewBox={`0 0 ${matrix.length + 2} ${matrix.length + 2}`}
+            viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
             role="img"
             aria-label={`QR code to join match ${matchId}`}
             shapeRendering="crispEdges"
+            data-qr-url={url}
           >
-            <rect width={matrix.length + 2} height={matrix.length + 2} fill="#ffffff" />
+            <rect width={viewBoxSize} height={viewBoxSize} fill="#ffffff" />
             {matrix.map((row, r) =>
               row.map((dark, c) =>
                 dark ? (
-                  <rect key={`${r}-${c}`} x={c + 1} y={r + 1} width={1} height={1} fill="#050814" />
+                  <rect
+                    key={`${r}-${c}`}
+                    x={c + QUIET_ZONE_MODULES}
+                    y={r + QUIET_ZONE_MODULES}
+                    width={1}
+                    height={1}
+                    fill="#000000"
+                  />
                 ) : null,
               ),
             )}
@@ -67,7 +78,13 @@ export function QrCodeCard({ url, matchId, size = 'md' }: QrCodeCardProps) {
         variant="secondary"
         size="sm"
         onClick={() => void copyLink()}
-        leftIcon={copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
+        leftIcon={
+          copied ? (
+            <Check className="h-3.5 w-3.5 text-emerald-300" />
+          ) : (
+            <Copy className="h-3.5 w-3.5" />
+          )
+        }
       >
         {copied ? 'Join link copied' : 'Copy student join link'}
       </Button>

@@ -109,9 +109,21 @@ test('buildCreateMatchPayload supports isolated Custom Mode configuration', () =
   assert.equal(payload.questions[0].basePoints, 250);
 });
 
-test('getAvailableHostCommands exposes correct lifecycle commands per game and status', () => {
-  const liveQuizCmds = getAvailableHostCommands('LIVE_QUIZ', 'IN_PROGRESS', false).map((c) => c.command);
-  assert.deepEqual(liveQuizCmds, ['NEXT_QUESTION', 'CLOSE_QUESTION', 'PAUSE_MATCH', 'END_MATCH']);
+test('getAvailableHostCommands exposes correct lifecycle commands per game, progressionMode, and status', () => {
+  // Default Live Quiz is INDEPENDENT: no NEXT_QUESTION / CLOSE_QUESTION
+  const independentQuizCmds = getAvailableHostCommands('LIVE_QUIZ', 'IN_PROGRESS', false).map(
+    (c) => c.command,
+  );
+  assert.deepEqual(independentQuizCmds, ['PAUSE_MATCH', 'END_MATCH']);
+
+  // Legacy HOST_PACED Live Quiz still exposes NEXT_QUESTION / CLOSE_QUESTION
+  const hostPacedQuizCmds = getAvailableHostCommands(
+    'LIVE_QUIZ',
+    'IN_PROGRESS',
+    false,
+    'HOST_PACED',
+  ).map((c) => c.command);
+  assert.deepEqual(hostPacedQuizCmds, ['NEXT_QUESTION', 'CLOSE_QUESTION', 'PAUSE_MATCH', 'END_MATCH']);
 
   const tugCmds = getAvailableHostCommands('TUG_OF_WAR', 'IN_PROGRESS', false).map((c) => c.command);
   assert.deepEqual(tugCmds, ['PAUSE_MATCH', 'END_MATCH']);
@@ -121,6 +133,68 @@ test('getAvailableHostCommands exposes correct lifecycle commands per game and s
     ['PUBLISH_RESULTS'],
   );
   assert.deepEqual(getAvailableHostCommands('LIVE_QUIZ', 'COMPLETED', true), []);
+});
+
+test('buildCreateMatchPayload sets explicit verificationMode and INDEPENDENT Live Quiz progressionMode', () => {
+  const openQuiz = buildCreateMatchPayload({
+    requestId: 'req_ver_open_01',
+    title: 'Open Independent Quiz',
+    gameType: 'LIVE_QUIZ',
+    mode: 'CUSTOM',
+    resultRevealPolicy: 'AFTER_ADMIN_PUBLISH',
+    officialTimeLimitSec: 60,
+    maxParticipants: 200,
+    questions: [
+      {
+        questionId: 'q_v1',
+        orderIndex: 0,
+        prompt: 'Test?',
+        options: [
+          { optionId: 'a', label: 'A' },
+          { optionId: 'b', label: 'B' },
+        ],
+        correctOptionId: 'a',
+        explanation: '',
+        timeLimitSec: 60,
+        basePoints: 100,
+      },
+    ],
+    customOptions: {
+      wholeQuizTimerSec: 600,
+    },
+  });
+  assert.equal(openQuiz.config?.verificationMode, 'OPEN');
+  assert.equal(openQuiz.config?.progressionMode, 'INDEPENDENT');
+  assert.equal(openQuiz.config?.customConfig?.allowAnswerChange, true);
+  assert.equal(openQuiz.config?.customConfig?.allowCustomNavigation, true);
+
+  const registryQuiz = buildCreateMatchPayload({
+    requestId: 'req_ver_reg_01',
+    title: 'Registry Verified Quiz',
+    gameType: 'LIVE_QUIZ',
+    mode: 'COMPETITION',
+    resultRevealPolicy: 'AFTER_ADMIN_PUBLISH',
+    officialTimeLimitSec: 60,
+    maxParticipants: 500,
+    usePermanentStudentRegistry: true,
+    questions: [
+      {
+        questionId: 'q_v2',
+        orderIndex: 0,
+        prompt: 'Test?',
+        options: [
+          { optionId: 'a', label: 'A' },
+          { optionId: 'b', label: 'B' },
+        ],
+        correctOptionId: 'a',
+        explanation: '',
+        timeLimitSec: 60,
+        basePoints: 500,
+      },
+    ],
+  });
+  assert.equal(registryQuiz.config?.verificationMode, 'PERMANENT_REGISTRY');
+  assert.equal(registryQuiz.config?.progressionMode, 'INDEPENDENT');
 });
 
 test('buildJoinLink and generateQrMatrix produce valid link and square QR matrix', () => {

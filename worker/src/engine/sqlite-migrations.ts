@@ -387,6 +387,29 @@ export const GAME_ROOM_MIGRATIONS: readonly SqlMigration[] = [
       `ALTER TABLE participants ADD COLUMN removed_by_admin_id TEXT;`,
     ],
   },
+  {
+    version: 10,
+    description:
+      'Add independent Live Quiz per-participant deadlines, delivery timestamps, identity verification provenance, and finish reason',
+    statements: [
+      `ALTER TABLE participants ADD COLUMN current_question_deadline_at_ms INTEGER;`,
+      `ALTER TABLE participants ADD COLUMN current_question_remaining_ms_on_pause INTEGER;`,
+      `ALTER TABLE participants ADD COLUMN identity_verified INTEGER NOT NULL DEFAULT 0;`,
+      `ALTER TABLE participants ADD COLUMN identity_source TEXT;`,
+      `ALTER TABLE participants ADD COLUMN finish_reason TEXT;`,
+      `CREATE TABLE IF NOT EXISTS participant_question_delivery (
+        participant_id TEXT NOT NULL,
+        question_id TEXT NOT NULL,
+        first_delivered_at_ms INTEGER NOT NULL,
+        PRIMARY KEY (participant_id, question_id),
+        FOREIGN KEY (participant_id) REFERENCES participants(participant_id) ON DELETE CASCADE,
+        FOREIGN KEY (question_id) REFERENCES match_questions(question_id) ON DELETE CASCADE
+      );`,
+      `CREATE INDEX IF NOT EXISTS idx_participants_active_deadline
+        ON participants (current_question_deadline_at_ms ASC)
+        WHERE finished_at_ms IS NULL AND removed_at_ms IS NULL AND current_question_deadline_at_ms IS NOT NULL;`,
+    ],
+  },
 ];
 
 /**

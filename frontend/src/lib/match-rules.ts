@@ -5,10 +5,12 @@ import type {
   GameMode,
   GameType,
   HostCommandName,
+  LiveQuizProgressionMode,
   MatchQuestionInput,
   MatchStatus,
   ResultRevealPolicy,
   ScoringProfile,
+  VerificationMode,
 } from '../contracts/api';
 import { CreateMatchRequestSchema } from '../contracts/api';
 
@@ -218,6 +220,7 @@ export function getAvailableHostCommands(
   gameType: GameType,
   status: MatchStatus,
   resultsPublished: boolean,
+  progressionMode: LiveQuizProgressionMode = 'INDEPENDENT',
 ): readonly HostControlDefinition[] {
   switch (status) {
     case 'CREATED':
@@ -241,7 +244,7 @@ export function getAvailableHostCommands(
         },
       ];
     case 'IN_PROGRESS':
-      return gameType === 'LIVE_QUIZ'
+      return gameType === 'LIVE_QUIZ' && progressionMode === 'HOST_PACED'
         ? [
             { command: 'NEXT_QUESTION', label: 'Next Question', variant: 'primary' },
             { command: 'CLOSE_QUESTION', label: 'Close Round', variant: 'secondary' },
@@ -259,7 +262,10 @@ export function getAvailableHostCommands(
               command: 'END_MATCH',
               label: 'End Match',
               variant: 'danger',
-              confirmText: 'End the Tug of War match now and compute the final outcome?',
+              confirmText:
+                gameType === 'TUG_OF_WAR'
+                  ? 'End the Tug of War match now and compute the final outcome?'
+                  : 'End the live quiz now, lock unfinished attempts, and prepare results for publishing?',
             },
           ];
     case 'PAUSED':
@@ -352,18 +358,28 @@ export function buildCreateMatchPayload(input: BuildMatchConfigInput): CreateMat
     };
   });
 
+  const resolvedVerificationMode: VerificationMode = input.usePermanentStudentRegistry
+    ? 'PERMANENT_REGISTRY'
+    : input.requireRosterVerification && input.authorizedRoster && input.authorizedRoster.length > 0
+      ? 'MATCH_ROSTER'
+      : 'OPEN';
+
   const rosterFields =
-    input.usePermanentStudentRegistry
+    resolvedVerificationMode === 'PERMANENT_REGISTRY'
       ? {
+          verificationMode: 'PERMANENT_REGISTRY' as const,
           requireRosterVerification: true,
           usePermanentStudentRegistry: true,
         }
-      : input.requireRosterVerification && input.authorizedRoster && input.authorizedRoster.length > 0
+      : resolvedVerificationMode === 'MATCH_ROSTER'
         ? {
+            verificationMode: 'MATCH_ROSTER' as const,
             requireRosterVerification: true,
-            authorizedRoster: [...input.authorizedRoster],
+            authorizedRoster: [...(input.authorizedRoster ?? [])],
           }
-        : {};
+        : {
+            verificationMode: 'OPEN' as const,
+          };
 
   const jumbleField =
     input.jumbleQuestions !== undefined ? { jumbleQuestions: Boolean(input.jumbleQuestions) } : {};
@@ -386,6 +402,7 @@ export function buildCreateMatchPayload(input: BuildMatchConfigInput): CreateMat
           ? {
               officialTimeLimitSec: input.officialTimeLimitSec,
               maxParticipants: cappedMax,
+              progressionMode: 'INDEPENDENT',
               ...jumbleField,
               ...rosterFields,
             }
@@ -452,6 +469,8 @@ export function buildCreateMatchPayload(input: BuildMatchConfigInput): CreateMat
     input.customOptions?.scoringProfile ??
     (negMilli > 0 ? 'ACCURACY_NEGATIVE' : 'ACCURACY_ONLY');
 
+  const isWholeQuiz = wholeQuizTimerSec !== undefined;
+
   return CreateMatchRequestSchema.parse({
     requestId: input.requestId,
     title: input.title.trim(),
@@ -461,13 +480,20 @@ export function buildCreateMatchPayload(input: BuildMatchConfigInput): CreateMat
     questions: normalizedQuestions,
     config: {
       maxParticipants: Math.max(1, Math.min(2000, input.maxParticipants)),
+      progressionMode: 'INDEPENDENT',
       ...jumbleField,
       ...rosterFields,
       customConfig: {
         scoringProfile: resolvedProfile,
         negativeMarkingMilli: resolvedProfile === 'ACCURACY_NEGATIVE' ? negMilli : 0,
-        allowAnswerChange: Boolean(input.customOptions?.allowAnswerChange),
-        allowCustomNavigation: Boolean(input.customOptions?.allowCustomNavigation),
+        allowAnswerChange:
+          input.customOptions?.allowAnswerChange !== undefined
+            ? Boolean(input.customOptions.allowAnswerChange)
+            : isWholeQuiz,
+        allowCustomNavigation:
+          input.customOptions?.allowCustomNavigation !== undefined
+            ? Boolean(input.customOptions.allowCustomNavigation)
+            : isWholeQuiz,
         ...(wholeQuizTimerSec !== undefined ? { wholeQuizTimerSec } : {}),
         maxParticipants: Math.max(1, Math.min(2000, input.maxParticipants)),
       },

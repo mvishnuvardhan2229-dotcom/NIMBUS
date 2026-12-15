@@ -55,7 +55,7 @@ async function createTestMatch(
           basePoints: 500,
         },
       ],
-      ...(extraConfig ? { config: extraConfig } : {}),
+      config: { progressionMode: 'HOST_PACED', ...(extraConfig ?? {}) },
     }),
   });
   expect(res.status).toBe(201);

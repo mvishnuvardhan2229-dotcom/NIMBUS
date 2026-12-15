@@ -13,7 +13,9 @@ import {
   isScoreVisibleForPolicy,
   OFFICIAL_LIVE_QUIZ_BASE_POINTS,
   OFFICIAL_LIVE_QUIZ_MAX_PLAYERS,
+  rankLiveQuizParticipants,
   resolveLiveQuizMatchRules,
+  resolveVerificationMode,
   RuleValidationError,
   scoreCustomLiveQuizAnswer,
   scoreOfficialLiveQuizAnswer,
@@ -55,6 +57,9 @@ import type {
   AdminParticipantView,
   CreateMatchPayload,
   EngineSnapshotView,
+  FinishReason,
+  IdentitySource,
+  LiveQuizProgressionMode,
   MatchStatus,
   PublicParticipantView,
   PublicQuestionView,
@@ -62,16 +67,19 @@ import type {
   RoundStatus,
   SessionRole,
   TugLiveStateView,
+  VerificationMode,
   WebSocketSessionAttachment,
 } from '../engine/types';
 import type { WorkerEnv } from '../env';
 import {
+  FinishAttemptHttpRequestSchema,
   HostLifecycleCommandSchema,
   JoinMatchRequestSchema,
   ParticipantMyResultsRequestSchema,
   ReconnectHttpRequestSchema,
   RevokeSessionRequestSchema,
   RosterJoinMatchRequestSchema,
+  VerifyStudentRequestSchema,
 } from '../protocol/http-schemas';
 import {
   MAX_WS_MESSAGE_BYTES,
@@ -162,10 +170,15 @@ interface ParticipantRow extends Record<string, unknown> {
   question_order_json: string | null;
   current_step_index: number;
   current_question_started_at_ms: number | null;
+  current_question_deadline_at_ms?: number | null;
+  current_question_remaining_ms_on_pause?: number | null;
   disconnected_at_ms: number | null;
   roll_number?: string | null;
   branch?: string | null;
   section?: string | null;
+  identity_verified?: number;
+  identity_source?: IdentitySource | null;
+  finish_reason?: FinishReason | null;
   removed_at_ms?: number | null;
   removed_by_admin_id?: string | null;
 }
@@ -250,8 +263,10 @@ interface MatchConfigJson {
   readonly officialTimeLimitSec: OfficialLiveQuizTimerSec | null;
   readonly maxParticipants: number;
   readonly questionDistributionMode: 'SHARED_SET' | 'UNIQUE_PER_PLAYER';
+  readonly progressionMode: LiveQuizProgressionMode;
   readonly jumbleQuestions?: boolean;
   readonly uniqueAllocationSummary?: TugUniqueSlotSummary;
+  readonly verificationMode: VerificationMode;
   readonly requireRosterVerification?: boolean;
   readonly usePermanentStudentRegistry?: boolean;
   readonly customConfig: CustomQuizRulesConfig;
@@ -330,6 +345,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
 
   private getMatchConfig(state: MatchStateRow): MatchConfigJson {
     const parsed = JSON.parse(state.config_json) as Partial<MatchConfigJson>;
+    const verificationMode = resolveVerificationMode(parsed);
     return {
       defaultRoundGraceMs: parsed.defaultRoundGraceMs ?? DEFAULT_DEADLINE_GRACE_MS,
       reconnectTokenTtlMs: parsed.reconnectTokenTtlMs ?? DEFAULT_RECONNECT_TOKEN_TTL_MS,
@@ -345,12 +361,14 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       officialTimeLimitSec: parsed.officialTimeLimitSec ?? null,
       maxParticipants: parsed.maxParticipants ?? OFFICIAL_LIVE_QUIZ_MAX_PLAYERS,
       questionDistributionMode: parsed.questionDistributionMode ?? 'SHARED_SET',
+      progressionMode: parsed.progressionMode ?? 'INDEPENDENT',
       jumbleQuestions: parsed.jumbleQuestions ?? false,
       ...(parsed.uniqueAllocationSummary
         ? { uniqueAllocationSummary: parsed.uniqueAllocationSummary }
         : {}),
-      requireRosterVerification: parsed.requireRosterVerification ?? false,
-      usePermanentStudentRegistry: parsed.usePermanentStudentRegistry ?? false,
+      verificationMode,
+      requireRosterVerification: verificationMode !== 'OPEN',
+      usePermanentStudentRegistry: verificationMode === 'PERMANENT_REGISTRY',
       customConfig: parsed.customConfig
         ? {
             scoringProfile:
@@ -376,6 +394,14 @@ export class GameRoom extends DurableObject<WorkerEnv> {
             maxParticipants: parsed.maxParticipants ?? OFFICIAL_LIVE_QUIZ_MAX_PLAYERS,
           },
     };
+  }
+
+  private isIndependentLiveQuiz(state: MatchStateRow, config: MatchConfigJson): boolean {
+    return state.game_type === 'LIVE_QUIZ' && config.progressionMode === 'INDEPENDENT';
+  }
+
+  private isWholeQuizTimerMode(state: MatchStateRow, config: MatchConfigJson): boolean {
+    return state.mode === 'CUSTOM' && config.customConfig.wholeQuizTimerSec !== null;
   }
 
   private canRevealScoresToPlayer(state: MatchStateRow): boolean {
@@ -500,11 +526,95 @@ export class GameRoom extends DurableObject<WorkerEnv> {
 
   private buildLeaderboard(revealScores: boolean): LeaderboardEntryView[] {
     const connectedSet = this.reconcileAndGetConnectedPlayers();
+    const state = this.getMatchStateOrThrow();
+    const config = this.getMatchConfig(state);
     const rows = this.sql
       .exec<ParticipantRow>(
         'SELECT * FROM participants WHERE removed_at_ms IS NULL ORDER BY score_milli DESC, total_answer_time_ms ASC, participant_id ASC',
       )
       .toArray();
+
+    if (state.game_type === 'LIVE_QUIZ') {
+      const questions = this.sql
+        .exec<{ question_id: string; time_limit_sec: number }>(
+          'SELECT question_id, time_limit_sec FROM match_questions ORDER BY question_index ASC',
+        )
+        .toArray();
+      const questionTimeMsById = new Map(questions.map((q) => [q.question_id, q.time_limit_sec * 1000]));
+      const answeredRows = this.sql
+        .exec<{ participant_id: string; question_id: string }>(
+          'SELECT participant_id, question_id FROM accepted_answers',
+        )
+        .toArray();
+      const answeredByParticipant = new Map<string, Set<string>>();
+      for (const a of answeredRows) {
+        let set = answeredByParticipant.get(a.participant_id);
+        if (!set) {
+          set = new Set<string>();
+          answeredByParticipant.set(a.participant_id, set);
+        }
+        set.add(a.question_id);
+      }
+
+      const isWholeQuiz = this.isWholeQuizTimerMode(state, config);
+      const wholeQuizDurationMs = (config.customConfig.wholeQuizTimerSec ?? 0) * 1000;
+      const isMatchFinal = state.status === 'COMPLETED';
+      const defaultOrder = questions.map((q) => q.question_id);
+
+      const rankInputs = rows.map((p) => {
+        const answeredSet = answeredByParticipant.get(p.participant_id) ?? new Set<string>();
+        const isAttemptClosed = isMatchFinal || p.finished_at_ms !== null;
+        let unansweredPenaltyMs = 0;
+
+        if (isAttemptClosed) {
+          for (const q of questions) {
+            if (!answeredSet.has(q.question_id)) {
+              unansweredPenaltyMs += isWholeQuiz
+                ? Math.max(q.time_limit_sec * 1000, wholeQuizDurationMs)
+                : q.time_limit_sec * 1000;
+            }
+          }
+        } else if (this.isIndependentLiveQuiz(state, config) && !isWholeQuiz) {
+          const order = p.question_order_json
+            ? (JSON.parse(p.question_order_json) as string[])
+            : defaultOrder;
+          const limit = Math.min(order.length, Math.max(0, p.current_step_index));
+          for (let i = 0; i < limit; i++) {
+            const qId = order[i];
+            if (!answeredSet.has(qId)) {
+              unansweredPenaltyMs += questionTimeMsById.get(qId) ?? 60_000;
+            }
+          }
+        } else if (p.unanswered_count > 0) {
+          const avgDurationMs =
+            questions.length > 0
+              ? Math.round(
+                  questions.reduce((acc, q) => acc + q.time_limit_sec * 1000, 0) / questions.length,
+                )
+              : 60_000;
+          unansweredPenaltyMs = p.unanswered_count * avgDurationMs;
+        }
+
+        return {
+          participantId: p.participant_id,
+          scoreMilli: p.score_milli,
+          totalAnswerTimeMs: p.total_answer_time_ms,
+          unansweredCount: p.unanswered_count,
+          unansweredPenaltyMs,
+          row: p,
+        };
+      });
+
+      const ranked = rankLiveQuizParticipants(rankInputs);
+      return ranked.map((entry) => ({
+        ...toPublicParticipant(
+          entry.participant.row,
+          connectedSet.has(entry.participant.participantId),
+          revealScores,
+        ),
+        rank: entry.rank,
+      }));
+    }
 
     let lastScore: number | null = null;
     let lastTime: number | null = null;
@@ -849,9 +959,14 @@ export class GameRoom extends DurableObject<WorkerEnv> {
     nowMs: number,
   ): Extract<ServerWsMessage, { type: 'reconnect.snapshot' }> {
     const state = this.getMatchStateOrThrow();
+    const config = this.getMatchConfig(state);
     const round = this.getActiveRound();
+    const isIndepLive = this.isIndependentLiveQuiz(state, config);
+    const isWholeQuiz = this.isWholeQuizTimerMode(state, config);
+    const questionCount = this.getQuestionCount();
+
     let currentQuestionRow =
-      state.game_type === 'TUG_OF_WAR'
+      state.game_type === 'TUG_OF_WAR' || isIndepLive
         ? null
         : state.current_question_index >= 0
           ? this.getQuestionByIndex(state.current_question_index)
@@ -865,6 +980,16 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       ServerWsMessage,
       { type: 'reconnect.snapshot' }
     >['myAcceptedAnswerForActiveRound'] = null;
+    let participantFinished = false;
+    let participantFinishedAtMs: number | null = null;
+    let participantFinishReason: FinishReason | null = null;
+    let currentStepIndex: number | undefined;
+    let quizQuestions: PublicQuestionView[] | undefined;
+    let savedAnswers: Extract<ServerWsMessage, { type: 'reconnect.snapshot' }>['savedAnswers'];
+    let playerActiveRoundOverride: Extract<
+      ServerWsMessage,
+      { type: 'reconnect.snapshot' }
+    >['activeRound'] = null;
 
     if (role === 'PLAYER') {
       const pRows = this.sql
@@ -872,7 +997,15 @@ export class GameRoom extends DurableObject<WorkerEnv> {
         .toArray();
       if (pRows.length > 0) {
         const participant = pRows[0];
-        myParticipant = toPublicParticipant(participant, true, revealScores);
+        participantFinished = participant.finished_at_ms !== null;
+        participantFinishedAtMs = participant.finished_at_ms ?? null;
+        participantFinishReason = (participant.finish_reason ?? null) as FinishReason | null;
+        currentStepIndex = participant.current_step_index;
+
+        const revealOwnParticipantStats =
+          revealScores || (isIndepLive && (participantFinished || state.status === 'COMPLETED'));
+        myParticipant = toPublicParticipant(participant, true, revealOwnParticipantStats);
+
         if (state.game_type === 'TUG_OF_WAR' && round && state.status !== 'CREATED' && state.status !== 'LOBBY') {
           const questionOrder = participant.question_order_json
             ? (JSON.parse(participant.question_order_json) as string[])
@@ -880,54 +1013,145 @@ export class GameRoom extends DurableObject<WorkerEnv> {
           if (participant.current_step_index < questionOrder.length) {
             currentQuestionRow = this.getQuestionById(questionOrder[participant.current_step_index]);
           }
+        } else if (
+          isIndepLive &&
+          state.status !== 'CREATED' &&
+          state.status !== 'LOBBY' &&
+          state.status !== 'CANCELLED'
+        ) {
+          const allQuestions = this.sql
+            .exec<QuestionRow>('SELECT * FROM match_questions ORDER BY question_index ASC')
+            .toArray();
+          const allAnswers = this.sql
+            .exec<AcceptedAnswerRow>(
+              'SELECT * FROM accepted_answers WHERE participant_id = ?',
+              principalId,
+            )
+            .toArray();
+          savedAnswers = {};
+          for (const a of allAnswers) {
+            savedAnswers[a.question_id] = {
+              questionId: a.question_id,
+              selectedOptionId: a.selected_option_id,
+              acceptedAtMs: a.accepted_at_ms,
+              answerDurationMs: a.answer_duration_ms,
+              ...(revealAnswers
+                ? { isCorrect: a.is_correct === 1, scoreDeltaMilli: a.score_delta_milli }
+                : {}),
+            };
+          }
+
+          if (isWholeQuiz) {
+            quizQuestions = allQuestions.map((q) => toPublicQuestion(q));
+            const targetIdx = Math.max(
+              0,
+              Math.min(allQuestions.length - 1, participant.current_step_index),
+            );
+            currentQuestionRow = participantFinished ? null : (allQuestions[targetIdx] ?? null);
+            const matchRemMs =
+              state.status === 'PAUSED' || state.status === 'INTERRUPTED'
+                ? Math.max(0, state.match_remaining_ms_on_pause ?? 0)
+                : state.match_deadline_at_ms !== null
+                  ? computeRemainingMs(nowMs, state.match_deadline_at_ms)
+                  : 0;
+            playerActiveRoundOverride = currentQuestionRow
+              ? {
+                  questionIndex: currentQuestionRow.question_index,
+                  questionId: currentQuestionRow.question_id,
+                  roundStatus:
+                    state.status === 'COMPLETED' || participantFinished ? 'CLOSED' : 'ACTIVE',
+                  startedAtMs: state.started_at_ms,
+                  deadlineAtMs: state.match_deadline_at_ms,
+                  remainingMs:
+                    state.status === 'COMPLETED' || participantFinished ? 0 : matchRemMs,
+                }
+              : null;
+          } else {
+            const questionOrder = participant.question_order_json
+              ? (JSON.parse(participant.question_order_json) as string[])
+              : allQuestions.map((q) => q.question_id);
+            if (!participantFinished && participant.current_step_index < questionOrder.length) {
+              currentQuestionRow = this.getQuestionById(questionOrder[participant.current_step_index]);
+            }
+            if (currentQuestionRow) {
+              const pRemMs =
+                state.status === 'PAUSED' || state.status === 'INTERRUPTED'
+                  ? Math.max(0, participant.current_question_remaining_ms_on_pause ?? 0)
+                  : participant.current_question_deadline_at_ms != null
+                    ? computeRemainingMs(nowMs, participant.current_question_deadline_at_ms)
+                    : 0;
+              playerActiveRoundOverride = {
+                questionIndex: currentQuestionRow.question_index,
+                questionId: currentQuestionRow.question_id,
+                roundStatus:
+                  state.status === 'COMPLETED' || participantFinished ? 'CLOSED' : 'ACTIVE',
+                startedAtMs: participant.current_question_started_at_ms,
+                deadlineAtMs: participant.current_question_deadline_at_ms ?? null,
+                remainingMs: state.status === 'COMPLETED' || participantFinished ? 0 : pRemMs,
+              };
+            }
+          }
         }
       }
-      if (round) {
-        const targetQuestionId = currentQuestionRow?.question_id ?? round.question_id;
-        const aRows = this.sql
-          .exec<AcceptedAnswerRow>(
-            'SELECT * FROM accepted_answers WHERE participant_id = ? AND question_id = ?',
-            principalId,
-            targetQuestionId,
-          )
-          .toArray();
-        if (aRows.length > 0) {
-          const ans = aRows[0];
-          myAcceptedAnswer = {
-            questionId: ans.question_id,
-            selectedOptionId: ans.selected_option_id,
-            acceptedAtMs: ans.accepted_at_ms,
-            answerDurationMs: ans.answer_duration_ms,
-            ...(revealAnswers
-              ? { isCorrect: ans.is_correct === 1, scoreDeltaMilli: ans.score_delta_milli }
-              : {}),
-          };
+      if (currentQuestionRow || round) {
+        const targetQuestionId = currentQuestionRow?.question_id ?? round?.question_id;
+        if (targetQuestionId) {
+          const aRows = this.sql
+            .exec<AcceptedAnswerRow>(
+              'SELECT * FROM accepted_answers WHERE participant_id = ? AND question_id = ?',
+              principalId,
+              targetQuestionId,
+            )
+            .toArray();
+          if (aRows.length > 0) {
+            const ans = aRows[0];
+            myAcceptedAnswer = {
+              questionId: ans.question_id,
+              selectedOptionId: ans.selected_option_id,
+              acceptedAtMs: ans.accepted_at_ms,
+              answerDurationMs: ans.answer_duration_ms,
+              ...(revealAnswers
+                ? { isCorrect: ans.is_correct === 1, scoreDeltaMilli: ans.score_delta_milli }
+                : {}),
+            };
+          }
         }
       }
     }
 
-    const activeRoundView = round
-      ? {
-          questionIndex: round.question_index,
-          questionId: round.question_id,
-          roundStatus: round.round_status,
-          startedAtMs: round.started_at_ms,
-          deadlineAtMs: round.deadline_at_ms,
-          remainingMs:
-            round.round_status === 'ACTIVE'
-              ? state.status === 'PAUSED' || state.status === 'INTERRUPTED'
-                ? Math.max(0, round.remaining_ms_on_pause ?? 0)
-                : round.deadline_at_ms !== null
-                  ? computeRemainingMs(nowMs, round.deadline_at_ms)
-                  : 0
-              : 0,
-        }
-      : null;
+    const activeRoundView =
+      role === 'PLAYER' && isIndepLive
+        ? playerActiveRoundOverride
+        : round
+          ? {
+              questionIndex: round.question_index,
+              questionId: round.question_id,
+              roundStatus: round.round_status,
+              startedAtMs: round.started_at_ms,
+              deadlineAtMs: round.deadline_at_ms,
+              remainingMs:
+                round.round_status === 'ACTIVE'
+                  ? state.status === 'PAUSED' || state.status === 'INTERRUPTED'
+                    ? Math.max(0, round.remaining_ms_on_pause ?? 0)
+                    : round.deadline_at_ms !== null
+                      ? computeRemainingMs(nowMs, round.deadline_at_ms)
+                      : 0
+                  : 0,
+            }
+          : null;
+
+    // For Independent Live Quiz, global leaderboard stays strictly hidden from players until results are published
+    // (or policy is IMMEDIATE / AFTER_MATCH_END && COMPLETED).
+    const allowPlayerGlobalLeaderboard = isIndepLive
+      ? state.results_published === 1 ||
+        state.result_reveal_policy === 'IMMEDIATE' ||
+        (state.result_reveal_policy === 'AFTER_MATCH_END' && state.status === 'COMPLETED')
+      : revealScores && state.status !== 'CREATED' && state.status !== 'LOBBY';
 
     const leaderboard =
       role === 'HOST'
         ? this.buildLeaderboard(true)
-        : revealScores && state.status !== 'CREATED' && state.status !== 'LOBBY'
+        : allowPlayerGlobalLeaderboard && state.status !== 'CREATED' && state.status !== 'LOBBY'
           ? state.result_reveal_policy === 'WINNERS_ONLY'
             ? this.buildLeaderboard(true).filter((entry) => entry.rank <= 3)
             : this.buildLeaderboard(true).slice(0, MAX_PLAYER_LEADERBOARD_ENTRIES)
@@ -950,6 +1174,16 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       matchStatus: state.status,
       interruptedReason: state.interrupted_reason,
       resultsPublished: state.results_published === 1,
+      timerMode: isWholeQuiz ? 'WHOLE_QUIZ' : 'PER_QUESTION',
+      progressionMode: config.progressionMode,
+      matchDeadlineAtMs: state.match_deadline_at_ms,
+      participantFinished,
+      participantFinishedAtMs,
+      ...(participantFinishReason ? { finishReason: participantFinishReason } : {}),
+      questionCount,
+      ...(currentStepIndex !== undefined ? { currentStepIndex } : {}),
+      ...(quizQuestions ? { quizQuestions } : {}),
+      ...(savedAnswers ? { savedAnswers } : {}),
       currentQuestion: currentQuestionRow ? toPublicQuestion(currentQuestionRow) : null,
       activeRound: activeRoundView,
       myParticipant,
@@ -1026,6 +1260,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       .toArray();
     if (stateRows.length > 0) {
       const state = stateRows[0];
+      const config = this.getMatchConfig(state);
       if (state.status === 'IN_PROGRESS') {
         const round = this.getActiveRound();
         if (round && round.round_status === 'ACTIVE' && round.deadline_at_ms !== null) {
@@ -1033,6 +1268,20 @@ export class GameRoom extends DurableObject<WorkerEnv> {
         }
         if (state.match_deadline_at_ms !== null) {
           candidates.push(state.match_deadline_at_ms);
+        }
+        if (this.isIndependentLiveQuiz(state, config) && !this.isWholeQuizTimerMode(state, config)) {
+          const minRow = this.sql
+            .exec<{ min_deadline: number | null }>(
+              `SELECT MIN(current_question_deadline_at_ms) AS min_deadline
+               FROM participants
+               WHERE removed_at_ms IS NULL
+                 AND finished_at_ms IS NULL
+                 AND current_question_deadline_at_ms IS NOT NULL`,
+            )
+            .one();
+          if (minRow.min_deadline !== null) {
+            candidates.push(minRow.min_deadline);
+          }
         }
       }
       if (state.coordinator_sync_pending === 1) {
@@ -1187,9 +1436,11 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       throw err;
     }
 
-    const usePermanentStudentRegistry = Boolean(
-      params.payload.config?.usePermanentStudentRegistry,
-    );
+    const verificationMode = resolveVerificationMode(params.payload.config);
+    const usePermanentStudentRegistry = verificationMode === 'PERMANENT_REGISTRY';
+    const requireRosterVerification = verificationMode !== 'OPEN';
+    const progressionMode: LiveQuizProgressionMode =
+      params.payload.config?.progressionMode ?? 'INDEPENDENT';
     const config: MatchConfigJson = {
       defaultRoundGraceMs: params.payload.config?.defaultRoundGraceMs ?? DEFAULT_DEADLINE_GRACE_MS,
       reconnectTokenTtlMs:
@@ -1212,23 +1463,19 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       officialTimeLimitSec: resolvedOfficialTimeLimitSec,
       maxParticipants: resolvedMaxParticipants,
       questionDistributionMode: params.payload.config?.questionDistributionMode ?? 'SHARED_SET',
+      progressionMode,
       jumbleQuestions: Boolean(params.payload.config?.jumbleQuestions),
-      requireRosterVerification: Boolean(
-        params.payload.config?.requireRosterVerification || usePermanentStudentRegistry,
-      ),
+      verificationMode,
+      requireRosterVerification,
       usePermanentStudentRegistry,
       customConfig: resolvedCustomConfig,
     };
 
     const authorizedRoster = params.payload.config?.authorizedRoster ?? [];
-    if (
-      config.requireRosterVerification &&
-      authorizedRoster.length === 0 &&
-      !config.usePermanentStudentRegistry
-    ) {
+    if (verificationMode === 'MATCH_ROSTER' && authorizedRoster.length === 0) {
       throw new GameRoomError(
         'ROSTER_REQUIRED',
-        'Authorized student roster entries are required when roster verification is enabled',
+        'Authorized student roster entries are required when Match-Specific Roster Verification is enabled',
         400,
       );
     }
@@ -1295,7 +1542,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
         );
       }
 
-      if (config.requireRosterVerification && authorizedRoster.length > 0) {
+      if (config.verificationMode === 'MATCH_ROSTER' && authorizedRoster.length > 0) {
         const seenRosterIds = new Set<string>();
         for (const entry of authorizedRoster) {
           const normalizedId = entry.studentId.trim().toUpperCase();
@@ -1331,7 +1578,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
     return { initialized: true, matchId: params.matchId };
   }
 
-  private enforceHttpRateLimit(clientKey: string, scope: 'join' | 'reconnect'): void {
+  private enforceHttpRateLimit(clientKey: string, scope: 'join' | 'reconnect' | 'verify'): void {
     const state = this.getMatchStateOrThrow();
     const config = this.getMatchConfig(state);
     const sig = `${config.httpRateLimitMaxRequests}:${config.httpRateLimitWindowMs}`;
@@ -1380,8 +1627,254 @@ export class GameRoom extends DurableObject<WorkerEnv> {
   }
 
   /**
+   * Authoritatively verifies a Student ID prior to joining according to the match's
+   * configured verification mode (`OPEN`, `PERMANENT_REGISTRY`, or `MATCH_ROSTER`).
+   * Rate-limited per client key and never leaks unrelated student records.
+   */
+  public async verifyStudentForJoin(
+    rawBody: unknown,
+    clientKey = 'anonymous',
+  ): Promise<{
+    readonly matchId: string;
+    readonly verificationMode: VerificationMode;
+    readonly verified: boolean;
+    readonly canJoin: boolean;
+    readonly allowManualEntry: boolean;
+    readonly identitySource: IdentitySource | null;
+    readonly reasonCode?: string;
+    readonly message: string;
+    readonly student: {
+      readonly studentId: string;
+      readonly fullName: string;
+      readonly rollNumber: string | null;
+      readonly branch: string | null;
+      readonly section: string | null;
+    } | null;
+  }> {
+    this.enforceHttpRateLimit(clientKey, 'verify');
+
+    const parsed = VerifyStudentRequestSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      const rawId =
+        rawBody && typeof rawBody === 'object' && 'studentId' in rawBody
+          ? String((rawBody as { studentId?: unknown }).studentId ?? '').trim()
+          : '';
+      const rollHint = /^\d{1,3}$/.test(rawId)
+        ? ' Use your 7-character Student ID (e.g., O123456), not your class Roll Number.'
+        : '';
+      throw new GameRoomError(
+        'INVALID_STUDENT_ID_FORMAT',
+        `${parsed.error.issues.map((i) => i.message).join('; ')}${rollHint}`,
+        400,
+      );
+    }
+
+    const state = this.getMatchStateOrThrow();
+    if (state.status !== 'LOBBY') {
+      throw new GameRoomError(
+        state.status === 'CREATED'
+          ? 'REGISTRATION_LOCKED'
+          : state.status === 'COMPLETED' || state.status === 'CANCELLED'
+            ? 'MATCH_CLOSED'
+            : 'MATCH_ALREADY_STARTED',
+        state.status === 'CREATED'
+          ? 'Waiting room is not open yet.'
+          : state.status === 'COMPLETED' || state.status === 'CANCELLED'
+            ? 'This match has already ended.'
+            : 'This match is already in progress and closed to new joins.',
+        409,
+      );
+    }
+
+    const config = this.getMatchConfig(state);
+    const normalizedStudentId = parsed.data.studentId.trim().toUpperCase();
+
+    const alreadyJoined = this.sql
+      .exec<{ participant_id: string }>(
+        'SELECT participant_id FROM participants WHERE student_id = ? AND removed_at_ms IS NULL',
+        normalizedStudentId,
+      )
+      .toArray();
+    if (alreadyJoined.length > 0) {
+      return {
+        matchId: state.match_id,
+        verificationMode: config.verificationMode,
+        verified: false,
+        canJoin: false,
+        allowManualEntry: false,
+        identitySource: null,
+        reasonCode: 'DUPLICATE_STUDENT_ID',
+        message: 'This Student ID is already registered in this match.',
+        student: null,
+      };
+    }
+
+    if (config.verificationMode === 'MATCH_ROSTER') {
+      const rosterRows = this.sql
+        .exec<{
+          student_id: string;
+          full_name: string;
+          roll_number: string | null;
+          branch: string | null;
+          section: string | null;
+          verified_participant_id: string | null;
+        }>(
+          'SELECT student_id, full_name, roll_number, branch, section, verified_participant_id FROM match_roster WHERE student_id = ?',
+          normalizedStudentId,
+        )
+        .toArray();
+      if (rosterRows.length === 0) {
+        return {
+          matchId: state.match_id,
+          verificationMode: 'MATCH_ROSTER',
+          verified: false,
+          canJoin: false,
+          allowManualEntry: false,
+          identitySource: null,
+          reasonCode: 'ROSTER_NOT_AUTHORIZED',
+          message: 'Student ID was not found on the authorized roster for this competition.',
+          student: null,
+        };
+      }
+      const entry = rosterRows[0];
+      if (entry.verified_participant_id) {
+        return {
+          matchId: state.match_id,
+          verificationMode: 'MATCH_ROSTER',
+          verified: false,
+          canJoin: false,
+          allowManualEntry: false,
+          identitySource: null,
+          reasonCode: 'DUPLICATE_STUDENT_ID',
+          message: 'This authorized Student ID has already checked in.',
+          student: null,
+        };
+      }
+      return {
+        matchId: state.match_id,
+        verificationMode: 'MATCH_ROSTER',
+        verified: true,
+        canJoin: true,
+        allowManualEntry: false,
+        identitySource: 'MATCH_ROSTER',
+        message: 'Verified against the authorized match roster.',
+        student: {
+          studentId: entry.student_id,
+          fullName: entry.full_name,
+          rollNumber: entry.roll_number,
+          branch: entry.branch,
+          section: entry.section,
+        },
+      };
+    }
+
+    if (config.verificationMode === 'PERMANENT_REGISTRY') {
+      if (!this.env.STUDENT_REGISTRY) {
+        throw new GameRoomError(
+          'STUDENT_REGISTRY_NOT_CONFIGURED',
+          'Permanent campus Student Registry is not configured for this environment.',
+          503,
+        );
+      }
+      let d1Record: Awaited<ReturnType<typeof getStudentById>> = null;
+      try {
+        d1Record = await getStudentById(this.env, normalizedStudentId);
+      } catch {
+        throw new GameRoomError(
+          'REGISTRY_LOOKUP_FAILED',
+          'Unable to verify Student ID right now. Please try again.',
+          503,
+        );
+      }
+      if (!d1Record) {
+        return {
+          matchId: state.match_id,
+          verificationMode: 'PERMANENT_REGISTRY',
+          verified: false,
+          canJoin: false,
+          allowManualEntry: false,
+          identitySource: null,
+          reasonCode: 'ROSTER_NOT_AUTHORIZED',
+          message: 'Student ID was not found in the permanent campus Student Registry.',
+          student: null,
+        };
+      }
+      if (!d1Record.isActive) {
+        return {
+          matchId: state.match_id,
+          verificationMode: 'PERMANENT_REGISTRY',
+          verified: false,
+          canJoin: false,
+          allowManualEntry: false,
+          identitySource: null,
+          reasonCode: 'STUDENT_INACTIVE',
+          message: 'This Student ID is currently marked inactive in the Student Registry.',
+          student: null,
+        };
+      }
+      return {
+        matchId: state.match_id,
+        verificationMode: 'PERMANENT_REGISTRY',
+        verified: true,
+        canJoin: true,
+        allowManualEntry: false,
+        identitySource: 'PERMANENT_REGISTRY',
+        message: 'Verified against the permanent campus Student Registry.',
+        student: {
+          studentId: d1Record.studentId,
+          fullName: d1Record.fullName,
+          rollNumber: d1Record.rollNumber ?? null,
+          branch: d1Record.branch ?? null,
+          section: d1Record.section ?? null,
+        },
+      };
+    }
+
+    // OPEN mode: attempt optional D1 lookup; if found and active, verify officially; otherwise allow manual entry.
+    let d1Record: Awaited<ReturnType<typeof getStudentById>> = null;
+    if (this.env.STUDENT_REGISTRY) {
+      try {
+        d1Record = await getStudentById(this.env, normalizedStudentId);
+      } catch {
+        d1Record = null;
+      }
+    }
+    if (d1Record && d1Record.isActive) {
+      return {
+        matchId: state.match_id,
+        verificationMode: 'OPEN',
+        verified: true,
+        canJoin: true,
+        allowManualEntry: false,
+        identitySource: 'PERMANENT_REGISTRY',
+        message: 'Verified student details found in campus registry.',
+        student: {
+          studentId: d1Record.studentId,
+          fullName: d1Record.fullName,
+          rollNumber: d1Record.rollNumber ?? null,
+          branch: d1Record.branch ?? null,
+          section: d1Record.section ?? null,
+        },
+      };
+    }
+
+    return {
+      matchId: state.match_id,
+      verificationMode: 'OPEN',
+      verified: false,
+      canJoin: true,
+      allowManualEntry: true,
+      identitySource: 'MANUAL',
+      message:
+        'Student ID not found in campus registry. You can enter your name manually for this open match (marked as manual/unverified).',
+      student: null,
+    };
+  }
+
+  /**
    * Registers a student in the waiting room (`LOBBY`) with unique 7-character Student ID enforcement,
-   * optional D1 permanent Student Registry or match-scoped roster verification, and opaque CSPRNG tokens.
+   * authoritative verification mode enforcement (`OPEN`, `PERMANENT_REGISTRY`, `MATCH_ROSTER`),
+   * anti-tamper checks on verified identity fields, and opaque CSPRNG tokens.
    */
   public async joinParticipant(
     rawBody: unknown,
@@ -1391,6 +1884,11 @@ export class GameRoom extends DurableObject<WorkerEnv> {
     readonly participantId: string;
     readonly displayName: string;
     readonly teamId?: 'A' | 'B';
+    readonly identityVerified: boolean;
+    readonly identitySource: IdentitySource;
+    readonly rollNumber: string | null;
+    readonly branch: string | null;
+    readonly section: string | null;
     readonly sessionId: string;
     readonly sessionToken: string;
     readonly reconnectToken: string;
@@ -1402,7 +1900,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
     const preState = this.getMatchStateOrThrow();
     const preConfig = this.getMatchConfig(preState);
     const joinSchema =
-      preConfig.requireRosterVerification || preConfig.usePermanentStudentRegistry
+      preConfig.verificationMode !== 'OPEN'
         ? RosterJoinMatchRequestSchema
         : JoinMatchRequestSchema;
 
@@ -1458,17 +1956,31 @@ export class GameRoom extends DurableObject<WorkerEnv> {
     }
 
     const config = this.getMatchConfig(state);
-    // Optional async lookup against permanent Cloudflare D1 Student Registry before entering SQLite transaction
+    // Query D1 ONLY for PERMANENT_REGISTRY or optional lookup in OPEN mode.
+    // MATCH_ROSTER strictly NEVER falls back to D1.
     let d1StudentRecord: Awaited<ReturnType<typeof getStudentById>> = null;
-    if (config.requireRosterVerification || this.env.STUDENT_REGISTRY) {
-      const hasLocalRoster =
-        this.sql.exec<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM match_roster').one().cnt > 0;
-      if (config.usePermanentStudentRegistry || (!hasLocalRoster && this.env.STUDENT_REGISTRY)) {
-        try {
-          d1StudentRecord = await getStudentById(this.env, normalizedStudentId);
-        } catch {
-          d1StudentRecord = null;
+    if (
+      config.verificationMode === 'PERMANENT_REGISTRY' ||
+      (config.verificationMode === 'OPEN' && this.env.STUDENT_REGISTRY)
+    ) {
+      if (config.verificationMode === 'PERMANENT_REGISTRY' && !this.env.STUDENT_REGISTRY) {
+        throw new GameRoomError(
+          'STUDENT_REGISTRY_NOT_CONFIGURED',
+          'Permanent campus Student Registry is not configured for this environment.',
+          503,
+        );
+      }
+      try {
+        d1StudentRecord = await getStudentById(this.env, normalizedStudentId);
+      } catch {
+        if (config.verificationMode === 'PERMANENT_REGISTRY') {
+          throw new GameRoomError(
+            'REGISTRY_LOOKUP_FAILED',
+            'Unable to verify Student ID against permanent Student Registry right now.',
+            503,
+          );
         }
+        d1StudentRecord = null;
       }
     }
 
@@ -1489,6 +2001,8 @@ export class GameRoom extends DurableObject<WorkerEnv> {
     let resolvedRollNumber: string | null = null;
     let resolvedBranch: string | null = null;
     let resolvedSection: string | null = null;
+    let resolvedIdentityVerified = false;
+    let resolvedIdentitySource: IdentitySource = 'MANUAL';
     let assignedTeamOut: 'A' | 'B' | null = null;
     let joinedParticipantHost: PublicParticipantView | null = null;
     let joinedParticipantPlayer: PublicParticipantView | null = null;
@@ -1524,6 +2038,27 @@ export class GameRoom extends DurableObject<WorkerEnv> {
         normInputName === normRosterName ||
         (inputTokens.length > 0 && inputTokens.every((t) => rosterTokens.has(t)))
       );
+    };
+
+    const assertNoMetadataTampering = (official: {
+      rollNumber: string | null;
+      branch: string | null;
+      section: string | null;
+    }): void => {
+      const checkField = (label: string, submitted: string | undefined, expected: string | null) => {
+        const cleanSub = submitted?.trim();
+        if (!cleanSub || !expected) return;
+        if (cleanSub.toLowerCase() !== expected.trim().toLowerCase()) {
+          throw new GameRoomError(
+            'IDENTITY_TAMPER_REJECTED',
+            `Submitted ${label} does not match the verified student record`,
+            403,
+          );
+        }
+      };
+      checkField('roll number', parsed.data.rollNumber, official.rollNumber);
+      checkField('branch', parsed.data.branch, official.branch);
+      checkField('section', parsed.data.section, official.section);
     };
 
     try {
@@ -1562,95 +2097,124 @@ export class GameRoom extends DurableObject<WorkerEnv> {
           );
         }
 
-        if (config.requireRosterVerification) {
-          const localRosterCount = this.sql
-            .exec<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM match_roster')
-            .one().cnt;
-
-          if (localRosterCount > 0) {
-            const rosterRows = this.sql
-              .exec<{
-                student_id: string;
-                full_name: string;
-                roll_number: string | null;
-                branch: string | null;
-                section: string | null;
-                verified_participant_id: string | null;
-              }>(
-                'SELECT student_id, full_name, roll_number, branch, section, verified_participant_id FROM match_roster WHERE student_id = ?',
-                normalizedStudentId,
-              )
-              .toArray();
-            if (rosterRows.length === 0) {
-              throw new GameRoomError(
-                'ROSTER_NOT_AUTHORIZED',
-                'Student ID was not found on the authorized roster for this competition',
-                403,
-              );
-            }
-            const rosterEntry = rosterRows[0];
-            if (rosterEntry.verified_participant_id) {
-              throw new GameRoomError(
-                'DUPLICATE_STUDENT_ID',
-                'This authorized Student ID has already checked in',
-                409,
-              );
-            }
-            if (!matchesAuthorizedName(parsed.data.displayName, rosterEntry.full_name)) {
-              throw new GameRoomError(
-                'ROSTER_NAME_MISMATCH',
-                'Display name does not match the authorized student roster record for that Student ID',
-                403,
-              );
-            }
-            resolvedDisplayName = rosterEntry.full_name.slice(0, 48);
-            resolvedRollNumber = rosterEntry.roll_number;
-            resolvedBranch = rosterEntry.branch;
-            resolvedSection = rosterEntry.section;
-            this.sql.exec(
-              'UPDATE match_roster SET verified_participant_id = ? WHERE student_id = ?',
-              participantId,
+        if (config.verificationMode === 'MATCH_ROSTER') {
+          const rosterRows = this.sql
+            .exec<{
+              student_id: string;
+              full_name: string;
+              roll_number: string | null;
+              branch: string | null;
+              section: string | null;
+              verified_participant_id: string | null;
+            }>(
+              'SELECT student_id, full_name, roll_number, branch, section, verified_participant_id FROM match_roster WHERE student_id = ?',
               normalizedStudentId,
+            )
+            .toArray();
+          if (rosterRows.length === 0) {
+            throw new GameRoomError(
+              'ROSTER_NOT_AUTHORIZED',
+              'Student ID was not found on the authorized roster for this competition',
+              403,
             );
-          } else {
-            if (!d1StudentRecord) {
-              throw new GameRoomError(
-                'ROSTER_NOT_AUTHORIZED',
-                'Student ID was not found in the permanent campus Student Registry',
-                403,
-              );
-            }
-            if (!d1StudentRecord.isActive) {
-              throw new GameRoomError(
-                'STUDENT_INACTIVE',
-                'This Student ID is currently marked inactive in the Student Registry',
-                403,
-              );
-            }
-            if (!matchesAuthorizedName(parsed.data.displayName, d1StudentRecord.fullName)) {
+          }
+          const rosterEntry = rosterRows[0];
+          if (rosterEntry.verified_participant_id) {
+            throw new GameRoomError(
+              'DUPLICATE_STUDENT_ID',
+              'This authorized Student ID has already checked in',
+              409,
+            );
+          }
+          if (!matchesAuthorizedName(parsed.data.displayName, rosterEntry.full_name)) {
+            throw new GameRoomError(
+              'ROSTER_NAME_MISMATCH',
+              'Display name does not match the authorized student roster record for that Student ID',
+              403,
+            );
+          }
+          assertNoMetadataTampering({
+            rollNumber: rosterEntry.roll_number,
+            branch: rosterEntry.branch,
+            section: rosterEntry.section,
+          });
+          resolvedDisplayName = rosterEntry.full_name.slice(0, 48);
+          resolvedRollNumber = rosterEntry.roll_number;
+          resolvedBranch = rosterEntry.branch;
+          resolvedSection = rosterEntry.section;
+          resolvedIdentityVerified = true;
+          resolvedIdentitySource = 'MATCH_ROSTER';
+          this.sql.exec(
+            'UPDATE match_roster SET verified_participant_id = ? WHERE student_id = ?',
+            participantId,
+            normalizedStudentId,
+          );
+        } else if (config.verificationMode === 'PERMANENT_REGISTRY') {
+          if (!d1StudentRecord) {
+            throw new GameRoomError(
+              'ROSTER_NOT_AUTHORIZED',
+              'Student ID was not found in the permanent campus Student Registry',
+              403,
+            );
+          }
+          if (!d1StudentRecord.isActive) {
+            throw new GameRoomError(
+              'STUDENT_INACTIVE',
+              'This Student ID is currently marked inactive in the Student Registry',
+              403,
+            );
+          }
+          if (!matchesAuthorizedName(parsed.data.displayName, d1StudentRecord.fullName)) {
+            throw new GameRoomError(
+              'ROSTER_NAME_MISMATCH',
+              'Entered name does not match the registered student record for that Student ID',
+              403,
+            );
+          }
+          assertNoMetadataTampering({
+            rollNumber: d1StudentRecord.rollNumber ?? null,
+            branch: d1StudentRecord.branch ?? null,
+            section: d1StudentRecord.section ?? null,
+          });
+          resolvedDisplayName = d1StudentRecord.fullName.slice(0, 48);
+          resolvedRollNumber = d1StudentRecord.rollNumber ?? null;
+          resolvedBranch = d1StudentRecord.branch ?? null;
+          resolvedSection = d1StudentRecord.section ?? null;
+          resolvedIdentityVerified = true;
+          resolvedIdentitySource = 'PERMANENT_REGISTRY';
+        } else {
+          // OPEN mode: prefer authoritative D1 record when active, otherwise allow manual unverified entry
+          if (d1StudentRecord && d1StudentRecord.isActive) {
+            if (
+              parsed.data.displayName.trim() &&
+              !matchesAuthorizedName(parsed.data.displayName, d1StudentRecord.fullName)
+            ) {
               throw new GameRoomError(
                 'ROSTER_NAME_MISMATCH',
-                'Entered name does not match the registered student record for that Student ID',
+                'Entered name does not match the verified campus registry record for that Student ID',
                 403,
               );
             }
+            assertNoMetadataTampering({
+              rollNumber: d1StudentRecord.rollNumber ?? null,
+              branch: d1StudentRecord.branch ?? null,
+              section: d1StudentRecord.section ?? null,
+            });
             resolvedDisplayName = d1StudentRecord.fullName.slice(0, 48);
             resolvedRollNumber = d1StudentRecord.rollNumber ?? null;
             resolvedBranch = d1StudentRecord.branch ?? null;
             resolvedSection = d1StudentRecord.section ?? null;
-          }
-        } else {
-          if (!resolvedDisplayName) {
-            if (d1StudentRecord?.isActive) {
-              resolvedDisplayName = d1StudentRecord.fullName.slice(0, 48);
-            } else {
+            resolvedIdentityVerified = true;
+            resolvedIdentitySource = 'PERMANENT_REGISTRY';
+          } else {
+            if (!resolvedDisplayName) {
               throw new GameRoomError('VALIDATION_ERROR', 'Display name is required', 400);
             }
-          }
-          if (d1StudentRecord) {
-            resolvedRollNumber = d1StudentRecord.rollNumber ?? null;
-            resolvedBranch = d1StudentRecord.branch ?? null;
-            resolvedSection = d1StudentRecord.section ?? null;
+            resolvedRollNumber = parsed.data.rollNumber?.trim() || null;
+            resolvedBranch = parsed.data.branch?.trim() || null;
+            resolvedSection = parsed.data.section?.trim() || null;
+            resolvedIdentityVerified = false;
+            resolvedIdentitySource = 'MANUAL';
           }
         }
 
@@ -1696,8 +2260,9 @@ export class GameRoom extends DurableObject<WorkerEnv> {
             participant_id, display_name, student_id, team_id,
             score_milli, total_answer_time_ms, correct_count, wrong_count,
             unanswered_count, visibility_change_count, ready, joined_at_ms,
-            question_order_json, current_step_index, roll_number, branch, section
-          ) VALUES (?, ?, ?, ?, 0, 0, 0, 0, 0, 0, 0, ?, ?, 0, ?, ?, ?)`,
+            question_order_json, current_step_index, roll_number, branch, section,
+            identity_verified, identity_source
+          ) VALUES (?, ?, ?, ?, 0, 0, 0, 0, 0, 0, 0, ?, ?, 0, ?, ?, ?, ?, ?)`,
           participantId,
           resolvedDisplayName,
           normalizedStudentId,
@@ -1707,6 +2272,8 @@ export class GameRoom extends DurableObject<WorkerEnv> {
           resolvedRollNumber,
           resolvedBranch,
           resolvedSection,
+          resolvedIdentityVerified ? 1 : 0,
+          resolvedIdentitySource,
         );
 
         this.sql.exec(
@@ -1726,7 +2293,12 @@ export class GameRoom extends DurableObject<WorkerEnv> {
 
         eventSeq = this.appendEventInTx(
           'player.joined',
-          { participantId, displayName: resolvedDisplayName },
+          {
+            participantId,
+            displayName: resolvedDisplayName,
+            identityVerified: resolvedIdentityVerified,
+            identitySource: resolvedIdentitySource,
+          },
           nowMs,
         );
 
@@ -1790,6 +2362,11 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       participantId,
       displayName: resolvedDisplayName,
       ...(assignedTeamOut ? { teamId: assignedTeamOut } : {}),
+      identityVerified: resolvedIdentityVerified,
+      identitySource: resolvedIdentitySource,
+      rollNumber: resolvedRollNumber,
+      branch: resolvedBranch,
+      section: resolvedSection,
       sessionId,
       sessionToken,
       reconnectToken,
@@ -2419,10 +2996,135 @@ export class GameRoom extends DurableObject<WorkerEnv> {
             break;
           }
 
-          const wholeQuizDeadline =
-            state.mode === 'CUSTOM' && config.customConfig.wholeQuizTimerSec
-              ? computeDeadlineMs(nowMs, config.customConfig.wholeQuizTimerSec)
-              : null;
+          const hasWholeQuizTimer = this.isWholeQuizTimerMode(state, config);
+          const wholeQuizDeadline = hasWholeQuizTimer
+            ? computeDeadlineMs(nowMs, config.customConfig.wholeQuizTimerSec!)
+            : null;
+
+          if (this.isIndependentLiveQuiz(state, config)) {
+            const allQuestions = this.sql
+              .exec<QuestionRow>('SELECT * FROM match_questions ORDER BY question_index ASC')
+              .toArray();
+            if (allQuestions.length === 0) {
+              throw new GameRoomError('NO_MORE_QUESTIONS', 'Match has no questions to start', 409);
+            }
+            const firstQuestion = allQuestions[0];
+            const existingRound = this.getActiveRound();
+            const nextRoundVersion = (existingRound?.round_version ?? 0) + 1;
+
+            this.sql.exec(
+              `UPDATE match_state
+               SET status = 'IN_PROGRESS',
+                   paused_at_ms = NULL,
+                   started_at_ms = COALESCE(started_at_ms, ?),
+                   match_deadline_at_ms = COALESCE(match_deadline_at_ms, ?)
+               WHERE id = 1`,
+              nowMs,
+              wholeQuizDeadline,
+            );
+
+            // In Independent Per-Question mode, active_round.deadline_at_ms is NULL so global
+            // alarm never closes a round for all players; per-participant deadlines drive alarm().
+            this.sql.exec(
+              `INSERT INTO active_round (
+                id, question_index, question_id, round_status, started_at_ms,
+                deadline_at_ms, remaining_ms_on_pause, closed_at_ms, round_version
+              ) VALUES (1, 0, ?, 'ACTIVE', ?, ?, NULL, NULL, ?)
+              ON CONFLICT(id) DO UPDATE SET
+                question_index = 0,
+                question_id = excluded.question_id,
+                round_status = 'ACTIVE',
+                started_at_ms = excluded.started_at_ms,
+                deadline_at_ms = excluded.deadline_at_ms,
+                remaining_ms_on_pause = NULL,
+                closed_at_ms = NULL,
+                round_version = excluded.round_version`,
+              firstQuestion.question_id,
+              nowMs,
+              wholeQuizDeadline,
+              nextRoundVersion,
+            );
+
+            const orderedIds = allQuestions.map((q) => q.question_id);
+            const orderedIdsJson = JSON.stringify(orderedIds);
+            const firstPerQuestionDeadline = hasWholeQuizTimer
+              ? null
+              : computeDeadlineMs(nowMs, firstQuestion.time_limit_sec);
+            const deliveredDeadline = hasWholeQuizTimer
+              ? wholeQuizDeadline!
+              : firstPerQuestionDeadline!;
+
+            const activeParticipants = this.sql
+              .exec<ParticipantRow>(
+                'SELECT * FROM participants WHERE removed_at_ms IS NULL ORDER BY joined_at_ms ASC',
+              )
+              .toArray();
+
+            for (const p of activeParticipants) {
+              this.sql.exec(
+                `UPDATE participants
+                 SET question_order_json = ?,
+                     current_step_index = 0,
+                     current_question_started_at_ms = ?,
+                     current_question_deadline_at_ms = ?,
+                     current_question_remaining_ms_on_pause = NULL,
+                     finished_at_ms = NULL,
+                     finish_reason = NULL
+                 WHERE participant_id = ?`,
+                orderedIdsJson,
+                nowMs,
+                firstPerQuestionDeadline,
+                p.participant_id,
+              );
+              this.sql.exec(
+                `INSERT OR IGNORE INTO participant_question_delivery (
+                  participant_id, question_id, first_delivered_at_ms
+                ) VALUES (?, ?, ?)`,
+                p.participant_id,
+                firstQuestion.question_id,
+                nowMs,
+              );
+            }
+
+            nextQuestionIndex = 0;
+            shouldScheduleAlarm = true;
+            shouldFlushLeaderboard = true;
+            shouldFlushLeaderboardForce = true;
+            shouldFlushLeaderboardPlayers = false;
+
+            const deliverySeq = this.appendEventInTx(
+              'question.delivered',
+              {
+                gameType: 'LIVE_QUIZ',
+                progressionMode: 'INDEPENDENT',
+                timerMode: hasWholeQuizTimer ? 'WHOLE_QUIZ' : 'PER_QUESTION',
+                totalQuestions: allQuestions.length,
+                deadlineAtMs: deliveredDeadline,
+              },
+              nowMs,
+            );
+
+            const firstPublicQ = toPublicQuestion(firstQuestion);
+            for (const p of activeParticipants) {
+              directMessages.push({
+                role: 'PLAYER',
+                principalId: p.participant_id,
+                message: {
+                  protocolVersion: WS_PROTOCOL_VERSION,
+                  messageId: generateSafeId('msg', 6),
+                  matchId: state.match_id,
+                  type: 'question.delivered',
+                  eventSeq: deliverySeq,
+                  question: firstPublicQ,
+                  startedAtMs: nowMs,
+                  deadlineAtMs: deliveredDeadline,
+                  serverNowMs: nowMs,
+                },
+              });
+            }
+            break;
+          }
+
           this.sql.exec(
             `UPDATE match_state
              SET status = 'IN_PROGRESS',
@@ -2442,6 +3144,13 @@ export class GameRoom extends DurableObject<WorkerEnv> {
             throw new GameRoomError(
               'INVALID_STATE_TRANSITION',
               'NEXT_QUESTION is not supported in Tug of War; participants advance through their shuffled queues independently',
+              409,
+            );
+          }
+          if (this.isIndependentLiveQuiz(state, config)) {
+            throw new GameRoomError(
+              'INVALID_STATE_TRANSITION',
+              'Live Quiz uses independent participant progression; participants advance automatically without host NEXT_QUESTION',
               409,
             );
           }
@@ -2474,6 +3183,13 @@ export class GameRoom extends DurableObject<WorkerEnv> {
         }
 
         case 'CLOSE_QUESTION': {
+          if (this.isIndependentLiveQuiz(state, config)) {
+            throw new GameRoomError(
+              'INVALID_STATE_TRANSITION',
+              'CLOSE_QUESTION is not used in independent Live Quiz progression; use PAUSE_MATCH or END_MATCH instead',
+              409,
+            );
+          }
           if (state.status !== 'IN_PROGRESS') {
             throw new GameRoomError(
               'INVALID_STATE_TRANSITION',
@@ -2550,6 +3266,26 @@ export class GameRoom extends DurableObject<WorkerEnv> {
               rem,
             );
           }
+          if (this.isIndependentLiveQuiz(state, config) && !this.isWholeQuizTimerMode(state, config)) {
+            const activePs = this.sql
+              .exec<ParticipantRow>(
+                `SELECT * FROM participants
+                 WHERE removed_at_ms IS NULL AND finished_at_ms IS NULL
+                   AND current_question_deadline_at_ms IS NOT NULL`,
+              )
+              .toArray();
+            for (const p of activePs) {
+              const pRem = computeRemainingMs(nowMs, p.current_question_deadline_at_ms!);
+              this.sql.exec(
+                `UPDATE participants
+                 SET current_question_remaining_ms_on_pause = ?,
+                     current_question_deadline_at_ms = NULL
+                 WHERE participant_id = ?`,
+                pRem,
+                p.participant_id,
+              );
+            }
+          }
           shouldScheduleAlarm = true;
           shouldFlushLeaderboard = true;
           break;
@@ -2563,12 +3299,11 @@ export class GameRoom extends DurableObject<WorkerEnv> {
               409,
             );
           }
-          const hasWholeQuizTimer =
-            state.mode === 'CUSTOM' && config.customConfig.wholeQuizTimerSec !== null;
+          const hasWholeQuizTimer = this.isWholeQuizTimerMode(state, config);
           const resumeMatchRem = this.computeMatchRemainingMs(state, nowMs);
           if (hasWholeQuizTimer && resumeMatchRem !== null && resumeMatchRem <= 0) {
             completedAtMs = nowMs;
-            this.completeMatchInTx(nowMs);
+            this.completeMatchInTx(nowMs, 'TIMER_EXPIRED');
             shouldScheduleAlarm = true;
             shouldFlushLeaderboard = true;
             shouldFlushLeaderboardForce = true;
@@ -2586,6 +3321,119 @@ export class GameRoom extends DurableObject<WorkerEnv> {
           if (restoredMatchDeadline !== null) {
             shouldScheduleAlarm = true;
           }
+
+          if (this.isIndependentLiveQuiz(state, config)) {
+            if (pausedDurationMs > 0) {
+              this.sql.exec(
+                `UPDATE participant_question_delivery
+                 SET first_delivered_at_ms = first_delivered_at_ms + ?
+                 WHERE participant_id IN (
+                   SELECT participant_id FROM participants
+                   WHERE removed_at_ms IS NULL AND finished_at_ms IS NULL
+                 )`,
+                pausedDurationMs,
+              );
+            }
+            if (hasWholeQuizTimer) {
+              if (restoredMatchDeadline !== null) {
+                this.sql.exec(
+                  'UPDATE active_round SET deadline_at_ms = ?, remaining_ms_on_pause = NULL WHERE id = 1',
+                  restoredMatchDeadline,
+                );
+                const round = this.getActiveRound();
+                if (round) {
+                  const seq = this.appendEventInTx(
+                    'timer.sync',
+                    { questionId: round.question_id, deadlineAtMs: restoredMatchDeadline },
+                    nowMs,
+                  );
+                  outgoingBroadcasts.push({
+                    protocolVersion: WS_PROTOCOL_VERSION,
+                    messageId: generateSafeId('msg', 6),
+                    matchId: state.match_id,
+                    type: 'timer.sync',
+                    eventSeq: seq,
+                    questionIndex: round.question_index,
+                    questionId: round.question_id,
+                    roundStatus: 'ACTIVE',
+                    deadlineAtMs: restoredMatchDeadline,
+                    remainingMs: resumeMatchRem ?? 0,
+                    serverNowMs: nowMs,
+                  });
+                }
+              }
+            } else {
+              const allQIds = this.sql
+                .exec<{ question_id: string }>(
+                  'SELECT question_id FROM match_questions ORDER BY question_index ASC',
+                )
+                .toArray()
+                .map((q) => q.question_id);
+              const pausedPs = this.sql
+                .exec<ParticipantRow>(
+                  'SELECT * FROM participants WHERE removed_at_ms IS NULL AND finished_at_ms IS NULL',
+                )
+                .toArray();
+              for (const p of pausedPs) {
+                const order = p.question_order_json
+                  ? (JSON.parse(p.question_order_json) as string[])
+                  : allQIds;
+                const rem = p.current_question_remaining_ms_on_pause ?? 0;
+                const curQId = order[p.current_step_index];
+                const curQ = curQId ? this.getQuestionById(curQId) : null;
+                if (rem > 0 && curQ) {
+                  const newPDeadline = nowMs + rem;
+                  this.sql.exec(
+                    `UPDATE participants
+                     SET current_question_deadline_at_ms = ?,
+                         current_question_remaining_ms_on_pause = NULL,
+                         current_question_started_at_ms = CASE
+                           WHEN current_question_started_at_ms IS NOT NULL THEN current_question_started_at_ms + ?
+                           ELSE ?
+                         END
+                     WHERE participant_id = ?`,
+                    newPDeadline,
+                    pausedDurationMs,
+                    nowMs,
+                    p.participant_id,
+                  );
+                  const seq = this.appendEventInTx(
+                    'timer.sync',
+                    { participantId: p.participant_id, questionId: curQ.question_id, deadlineAtMs: newPDeadline },
+                    nowMs,
+                  );
+                  directMessages.push({
+                    role: 'PLAYER',
+                    principalId: p.participant_id,
+                    message: {
+                      protocolVersion: WS_PROTOCOL_VERSION,
+                      messageId: generateSafeId('msg', 6),
+                      matchId: state.match_id,
+                      type: 'timer.sync',
+                      eventSeq: seq,
+                      questionIndex: curQ.question_index,
+                      questionId: curQ.question_id,
+                      roundStatus: 'ACTIVE',
+                      deadlineAtMs: newPDeadline,
+                      remainingMs: rem,
+                      serverNowMs: nowMs,
+                    },
+                  });
+                } else {
+                  this.advanceExpiredParticipantInTx({
+                    state,
+                    participant: p,
+                    order,
+                    nowMs,
+                    directMessages,
+                  });
+                }
+              }
+              shouldScheduleAlarm = true;
+            }
+            break;
+          }
+
           const round = this.getActiveRound();
           if (round && round.round_status === 'ACTIVE') {
             const rem = round.remaining_ms_on_pause ?? 0;
@@ -2685,6 +3533,26 @@ export class GameRoom extends DurableObject<WorkerEnv> {
               rem,
             );
           }
+          if (this.isIndependentLiveQuiz(state, config) && !this.isWholeQuizTimerMode(state, config)) {
+            const activePs = this.sql
+              .exec<ParticipantRow>(
+                `SELECT * FROM participants
+                 WHERE removed_at_ms IS NULL AND finished_at_ms IS NULL
+                   AND current_question_deadline_at_ms IS NOT NULL`,
+              )
+              .toArray();
+            for (const p of activePs) {
+              const pRem = computeRemainingMs(nowMs, p.current_question_deadline_at_ms!);
+              this.sql.exec(
+                `UPDATE participants
+                 SET current_question_remaining_ms_on_pause = ?,
+                     current_question_deadline_at_ms = NULL
+                 WHERE participant_id = ?`,
+                pRem,
+                p.participant_id,
+              );
+            }
+          }
           shouldScheduleAlarm = true;
           break;
         }
@@ -2699,8 +3567,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
           }
           const action = cmd.recoveryAction ?? 'RESUME_ROUND';
           const round = this.getActiveRound();
-          const hasWholeQuizTimer =
-            state.mode === 'CUSTOM' && config.customConfig.wholeQuizTimerSec !== null;
+          const hasWholeQuizTimer = this.isWholeQuizTimerMode(state, config);
           const recoverMatchRem = this.computeMatchRemainingMs(state, nowMs);
 
           if (
@@ -2710,7 +3577,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
             recoverMatchRem <= 0
           ) {
             completedAtMs = nowMs;
-            this.completeMatchInTx(nowMs);
+            this.completeMatchInTx(nowMs, 'TIMER_EXPIRED');
             shouldScheduleAlarm = true;
             shouldFlushLeaderboard = true;
             shouldFlushLeaderboardForce = true;
@@ -2732,6 +3599,48 @@ export class GameRoom extends DurableObject<WorkerEnv> {
             );
             if (restoredMatchDeadline !== null) {
               shouldScheduleAlarm = true;
+            }
+            if (this.isIndependentLiveQuiz(state, config)) {
+              if (interruptedDurationMs > 0) {
+                this.sql.exec(
+                  `UPDATE participant_question_delivery
+                   SET first_delivered_at_ms = first_delivered_at_ms + ?
+                   WHERE participant_id IN (
+                     SELECT participant_id FROM participants
+                     WHERE removed_at_ms IS NULL AND finished_at_ms IS NULL
+                   )`,
+                  interruptedDurationMs,
+                );
+              }
+              if (!hasWholeQuizTimer) {
+                const pausedPs = this.sql
+                  .exec<ParticipantRow>(
+                    'SELECT * FROM participants WHERE removed_at_ms IS NULL AND finished_at_ms IS NULL',
+                  )
+                  .toArray();
+                for (const p of pausedPs) {
+                  const remMs = cmd.timeLimitSecOverride
+                    ? cmd.timeLimitSecOverride * 1000
+                    : Math.max(5_000, p.current_question_remaining_ms_on_pause ?? 15_000);
+                  const newPDeadline = nowMs + remMs;
+                  this.sql.exec(
+                    `UPDATE participants
+                     SET current_question_deadline_at_ms = ?,
+                         current_question_remaining_ms_on_pause = NULL
+                     WHERE participant_id = ?`,
+                    newPDeadline,
+                    p.participant_id,
+                  );
+                }
+                shouldScheduleAlarm = true;
+              } else if (restoredMatchDeadline !== null) {
+                this.sql.exec(
+                  'UPDATE active_round SET deadline_at_ms = ?, remaining_ms_on_pause = NULL WHERE id = 1',
+                  restoredMatchDeadline,
+                );
+                shouldScheduleAlarm = true;
+              }
+              break;
             }
             if (round && round.round_status === 'ACTIVE') {
               const remMs = cmd.timeLimitSecOverride
@@ -2786,7 +3695,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
             }
           } else {
             completedAtMs = nowMs;
-            this.completeMatchInTx(nowMs);
+            this.completeMatchInTx(nowMs, 'MATCH_ENDED');
             shouldScheduleAlarm = true;
             shouldFlushLeaderboard = true;
             shouldFlushLeaderboardForce = true;
@@ -3023,7 +3932,140 @@ export class GameRoom extends DurableObject<WorkerEnv> {
     return publicResult;
   }
 
-  private completeMatchInTx(nowMs: number): void {
+  private advanceExpiredParticipantInTx(params: {
+    readonly state: MatchStateRow;
+    readonly participant: ParticipantRow;
+    readonly order: readonly string[];
+    readonly nowMs: number;
+    readonly directMessages: Array<{
+      readonly role: SessionRole;
+      readonly principalId: string;
+      readonly message: ServerWsMessage;
+    }>;
+  }): void {
+    const { state, participant, order, nowMs, directMessages } = params;
+    const currentQId = order[participant.current_step_index];
+    let alreadyAnsweredCurrent = false;
+    if (currentQId) {
+      alreadyAnsweredCurrent =
+        this.sql
+          .exec<{ cnt: number }>(
+            'SELECT COUNT(*) AS cnt FROM accepted_answers WHERE participant_id = ? AND question_id = ?',
+            participant.participant_id,
+            currentQId,
+          )
+          .one().cnt > 0;
+    }
+
+    const nextStepIndex = participant.current_step_index + 1;
+    const nextUnanswered = alreadyAnsweredCurrent
+      ? participant.unanswered_count
+      : participant.unanswered_count + 1;
+
+    if (nextStepIndex < order.length) {
+      const nextQRow = this.getQuestionById(order[nextStepIndex]);
+      if (nextQRow) {
+        const nextDeadline = computeDeadlineMs(nowMs, nextQRow.time_limit_sec);
+        this.sql.exec(
+          `UPDATE participants
+           SET unanswered_count = ?,
+               current_step_index = ?,
+               current_question_started_at_ms = ?,
+               current_question_deadline_at_ms = ?,
+               current_question_remaining_ms_on_pause = NULL
+           WHERE participant_id = ?`,
+          nextUnanswered,
+          nextStepIndex,
+          nowMs,
+          nextDeadline,
+          participant.participant_id,
+        );
+        this.sql.exec(
+          `INSERT OR IGNORE INTO participant_question_delivery (
+            participant_id, question_id, first_delivered_at_ms
+          ) VALUES (?, ?, ?)`,
+          participant.participant_id,
+          nextQRow.question_id,
+          nowMs,
+        );
+        this.sql.exec('UPDATE match_state SET leaderboard_dirty = 1 WHERE id = 1');
+        const seq = this.appendEventInTx(
+          'question.timeout_advanced',
+          {
+            participantId: participant.participant_id,
+            expiredQuestionId: currentQId ?? null,
+            nextQuestionId: nextQRow.question_id,
+            nextStepIndex,
+          },
+          nowMs,
+        );
+        directMessages.push({
+          role: 'PLAYER',
+          principalId: participant.participant_id,
+          message: {
+            protocolVersion: WS_PROTOCOL_VERSION,
+            messageId: generateSafeId('msg', 6),
+            matchId: state.match_id,
+            type: 'question.delivered',
+            eventSeq: seq,
+            question: toPublicQuestion(nextQRow),
+            startedAtMs: nowMs,
+            deadlineAtMs: nextDeadline,
+            serverNowMs: nowMs,
+          },
+        });
+        return;
+      }
+    }
+
+    const answeredTotal = participant.correct_count + participant.wrong_count;
+    const finalUnanswered = Math.max(0, order.length - answeredTotal);
+    this.sql.exec(
+      `UPDATE participants
+       SET unanswered_count = ?,
+           current_step_index = ?,
+           current_question_started_at_ms = NULL,
+           current_question_deadline_at_ms = NULL,
+           current_question_remaining_ms_on_pause = NULL,
+           finished_at_ms = ?,
+           finish_reason = 'TIMER_EXPIRED'
+       WHERE participant_id = ?`,
+      finalUnanswered,
+      order.length,
+      nowMs,
+      participant.participant_id,
+    );
+    this.sql.exec('UPDATE match_state SET leaderboard_dirty = 1 WHERE id = 1');
+    const seq = this.appendEventInTx(
+      'player.finished',
+      { participantId: participant.participant_id, finishReason: 'TIMER_EXPIRED' },
+      nowMs,
+    );
+    directMessages.push({
+      role: 'PLAYER',
+      principalId: participant.participant_id,
+      message: {
+        protocolVersion: WS_PROTOCOL_VERSION,
+        messageId: generateSafeId('msg', 6),
+        matchId: state.match_id,
+        type: 'player.finished',
+        eventSeq: seq,
+        participantId: participant.participant_id,
+        finishedAtMs: nowMs,
+        finishReason: 'TIMER_EXPIRED',
+        attemptedCount: answeredTotal,
+        correctCount: participant.correct_count,
+        wrongCount: participant.wrong_count,
+        unansweredCount: finalUnanswered,
+        scoreMilli: participant.score_milli,
+        totalAnswerTimeMs: participant.total_answer_time_ms,
+        matchStatus: state.status,
+        serverNowMs: nowMs,
+      },
+    });
+  }
+
+  private completeMatchInTx(nowMs: number, defaultFinishReason: FinishReason = 'MATCH_ENDED'): void {
     const beforeState = this.getMatchStateOrThrow();
     const autoPublishOnEnd =
       beforeState.result_reveal_policy === 'AFTER_MATCH_END' && beforeState.results_published === 0;
@@ -3053,14 +4095,19 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       );
     }
 
-    // Compute accurate unanswered_count for every participant from the immutable match question count.
+    // Compute accurate unanswered_count for every participant from the immutable match question count
+    // and finalize any unfinished attempts without disturbing already-finished attempts.
     const questionCount = this.getQuestionCount();
     this.sql.exec(
       `UPDATE participants
        SET unanswered_count = MAX(0, ? - (correct_count + wrong_count)),
-           finished_at_ms = COALESCE(finished_at_ms, ?)`,
+           finished_at_ms = COALESCE(finished_at_ms, ?),
+           finish_reason = COALESCE(finish_reason, ?),
+           current_question_deadline_at_ms = NULL,
+           current_question_remaining_ms_on_pause = NULL`,
       questionCount,
       nowMs,
+      defaultFinishReason,
     );
 
     const refreshed = this.getMatchStateOrThrow();
@@ -3099,7 +4146,10 @@ export class GameRoom extends DurableObject<WorkerEnv> {
         readonly isCorrect?: boolean;
         readonly scoreDeltaMilli?: number;
         readonly nextQuestion?: PublicQuestionView | null;
+        readonly nextQuestionStartedAtMs?: number | null;
+        readonly nextQuestionDeadlineAtMs?: number | null;
         readonly participantCompleted?: boolean;
+        readonly finishReason?: FinishReason;
       }
     | {
         readonly accepted: false;
@@ -3111,12 +4161,15 @@ export class GameRoom extends DurableObject<WorkerEnv> {
     const nowMs = Date.now();
     let coalesceMs = DEFAULT_LEADERBOARD_COALESCE_MS;
     let shouldScheduleCoalesce = false;
+    let shouldRescheduleAlarm = false;
 
     const outcome = this.ctx.storage.transactionSync(() => {
       const state = this.getMatchStateOrThrow();
       const config = this.getMatchConfig(state);
       coalesceMs = config.leaderboardCoalesceMs;
       const revealAnswers = this.canRevealAnswersToPlayer(state);
+      const isIndepLive = this.isIndependentLiveQuiz(state, config);
+      const isWholeQuiz = this.isWholeQuizTimerMode(state, config);
 
       // 1. Exact idempotency check
       const idemRows = this.sql
@@ -3136,7 +4189,10 @@ export class GameRoom extends DurableObject<WorkerEnv> {
           scoreDeltaMilli: number;
           eventSeq: number;
           nextQuestion?: PublicQuestionView | null;
+          nextQuestionStartedAtMs?: number | null;
+          nextQuestionDeadlineAtMs?: number | null;
           participantCompleted?: boolean;
+          finishReason?: FinishReason;
         };
         return {
           accepted: true as const,
@@ -3148,9 +4204,16 @@ export class GameRoom extends DurableObject<WorkerEnv> {
             ? { isCorrect: cached.isCorrect, scoreDeltaMilli: cached.scoreDeltaMilli }
             : {}),
           ...(cached.nextQuestion !== undefined ? { nextQuestion: cached.nextQuestion } : {}),
+          ...(cached.nextQuestionStartedAtMs !== undefined
+            ? { nextQuestionStartedAtMs: cached.nextQuestionStartedAtMs }
+            : {}),
+          ...(cached.nextQuestionDeadlineAtMs !== undefined
+            ? { nextQuestionDeadlineAtMs: cached.nextQuestionDeadlineAtMs }
+            : {}),
           ...(cached.participantCompleted !== undefined
             ? { participantCompleted: cached.participantCompleted }
             : {}),
+          ...(cached.finishReason !== undefined ? { finishReason: cached.finishReason } : {}),
         };
       }
 
@@ -3163,35 +4226,53 @@ export class GameRoom extends DurableObject<WorkerEnv> {
         };
       }
 
-      const round = this.getActiveRound();
-      if (
-        !round ||
-        round.round_status !== 'ACTIVE' ||
-        (state.game_type !== 'TUG_OF_WAR' && round.question_id !== params.questionId)
-      ) {
+      const pRows = this.sql
+        .exec<ParticipantRow>(
+          'SELECT * FROM participants WHERE participant_id = ? AND removed_at_ms IS NULL',
+          params.participantId,
+        )
+        .toArray();
+      if (pRows.length === 0) {
         return {
           accepted: false as const,
           eventSeq: state.event_seq,
-          reasonCode: 'QUESTION_NOT_ACTIVE',
-          message: 'Submitted question is not currently active',
+          reasonCode: 'PARTICIPANT_NOT_FOUND',
+          message: 'Participant record not found',
         };
+      }
+      const participant = pRows[0];
+
+      if (participant.finished_at_ms !== null) {
+        return {
+          accepted: false as const,
+          eventSeq: state.event_seq,
+          reasonCode: 'ATTEMPT_ALREADY_FINISHED',
+          message: 'Your attempt has already been finalized and locked',
+        };
+      }
+
+      const round = this.getActiveRound();
+      if (!isIndepLive) {
+        if (
+          !round ||
+          round.round_status !== 'ACTIVE' ||
+          (state.game_type !== 'TUG_OF_WAR' && round.question_id !== params.questionId)
+        ) {
+          return {
+            accepted: false as const,
+            eventSeq: state.event_seq,
+            reasonCode: 'QUESTION_NOT_ACTIVE',
+            message: 'Submitted question is not currently active',
+          };
+        }
       }
 
       let tugParticipant: ParticipantRow | null = null;
       let tugQuestionOrder: string[] = [];
+      let liveQuestionOrder: string[] = [];
+
       if (state.game_type === 'TUG_OF_WAR') {
-        const pRows = this.sql
-          .exec<ParticipantRow>('SELECT * FROM participants WHERE participant_id = ?', params.participantId)
-          .toArray();
-        if (pRows.length === 0) {
-          return {
-            accepted: false as const,
-            eventSeq: state.event_seq,
-            reasonCode: 'PARTICIPANT_NOT_FOUND',
-            message: 'Participant record not found for Tug of War answer',
-          };
-        }
-        tugParticipant = pRows[0];
+        tugParticipant = participant;
         tugQuestionOrder = tugParticipant.question_order_json
           ? (JSON.parse(tugParticipant.question_order_json) as string[])
           : [];
@@ -3208,12 +4289,31 @@ export class GameRoom extends DurableObject<WorkerEnv> {
             message: expectedCheck.reason,
           };
         }
+      } else if (isIndepLive && !isWholeQuiz) {
+        liveQuestionOrder = participant.question_order_json
+          ? (JSON.parse(participant.question_order_json) as string[])
+          : this.sql
+              .exec<{ question_id: string }>(
+                'SELECT question_id FROM match_questions ORDER BY question_index ASC',
+              )
+              .toArray()
+              .map((q) => q.question_id);
+        const expectedQId = liveQuestionOrder[participant.current_step_index];
+        if (!expectedQId || expectedQId !== params.questionId) {
+          return {
+            accepted: false as const,
+            eventSeq: state.event_seq,
+            reasonCode: 'QUESTION_NOT_ACTIVE',
+            message: 'Submitted question does not match your current active question',
+          };
+        }
       }
 
+      // Deadline checks (Whole-Quiz, Independent Per-Question, or Shared Round)
       if (
-        state.mode === 'CUSTOM' &&
-        state.match_deadline_at_ms !== null &&
-        isDeadlinePassed(nowMs, state.match_deadline_at_ms, config.defaultRoundGraceMs)
+        isWholeQuiz &&
+        (state.match_deadline_at_ms === null ||
+          isDeadlinePassed(nowMs, state.match_deadline_at_ms, config.defaultRoundGraceMs))
       ) {
         return {
           accepted: false as const,
@@ -3223,16 +4323,42 @@ export class GameRoom extends DurableObject<WorkerEnv> {
         };
       }
 
-      if (
-        round.deadline_at_ms === null ||
-        isDeadlinePassed(nowMs, round.deadline_at_ms, config.defaultRoundGraceMs)
-      ) {
-        return {
-          accepted: false as const,
-          eventSeq: state.event_seq,
-          reasonCode: 'ANSWER_DEADLINE_PASSED',
-          message: 'Server deadline for active question has passed',
-        };
+      let effectiveDeadlineMs: number;
+      if (isIndepLive) {
+        if (isWholeQuiz) {
+          effectiveDeadlineMs = state.match_deadline_at_ms!;
+        } else {
+          if (
+            participant.current_question_deadline_at_ms == null ||
+            isDeadlinePassed(
+              nowMs,
+              participant.current_question_deadline_at_ms,
+              config.defaultRoundGraceMs,
+            )
+          ) {
+            return {
+              accepted: false as const,
+              eventSeq: state.event_seq,
+              reasonCode: 'ANSWER_DEADLINE_PASSED',
+              message: 'Server deadline for your current question has passed',
+            };
+          }
+          effectiveDeadlineMs = participant.current_question_deadline_at_ms;
+        }
+      } else {
+        if (
+          !round ||
+          round.deadline_at_ms === null ||
+          isDeadlinePassed(nowMs, round.deadline_at_ms, config.defaultRoundGraceMs)
+        ) {
+          return {
+            accepted: false as const,
+            eventSeq: state.event_seq,
+            reasonCode: 'ANSWER_DEADLINE_PASSED',
+            message: 'Server deadline for active question has passed',
+          };
+        }
+        effectiveDeadlineMs = round.deadline_at_ms;
       }
 
       const qRows = this.sql
@@ -3282,7 +4408,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
         isCorrectRaw = params.selectedOptionId === question.correct_option_id;
       }
 
-      // 2. Duplicate answer or isolated Custom Mode answer change check
+      // 2. Duplicate answer or isolated Custom Mode / Whole-Quiz answer modification check
       const existingAns = this.sql
         .exec<AcceptedAnswerRow>(
           'SELECT * FROM accepted_answers WHERE participant_id = ? AND question_id = ?',
@@ -3301,17 +4427,38 @@ export class GameRoom extends DurableObject<WorkerEnv> {
         };
       }
 
-      // 3. Server-authoritative scoring: Competition Mode vs isolated Custom Mode vs Tug of War
+      // 3. Server-authoritative scoring & answer duration measurement
+      let deliveryStartMs = nowMs;
+      if (isIndepLive && isWholeQuiz) {
+        this.sql.exec(
+          `INSERT OR IGNORE INTO participant_question_delivery (
+            participant_id, question_id, first_delivered_at_ms
+          ) VALUES (?, ?, ?)`,
+          params.participantId,
+          params.questionId,
+          nowMs,
+        );
+        const delRow = this.sql
+          .exec<{ first_delivered_at_ms: number }>(
+            `SELECT first_delivered_at_ms FROM participant_question_delivery
+             WHERE participant_id = ? AND question_id = ?`,
+            params.participantId,
+            params.questionId,
+          )
+          .one();
+        deliveryStartMs = delRow.first_delivered_at_ms;
+      }
+
       const scored =
         state.game_type === 'TUG_OF_WAR' && tugParticipant
           ? scoreTugOfWarAnswer({
               isCorrect: isCorrectRaw,
               basePoints: question.base_points,
               questionStartedAtMs:
-                tugParticipant.current_question_started_at_ms ?? round.started_at_ms ?? nowMs,
+                tugParticipant.current_question_started_at_ms ?? round?.started_at_ms ?? nowMs,
               acceptedAtMs: nowMs,
               timeLimitSec: question.time_limit_sec,
-              deadlineAtMs: round.deadline_at_ms,
+              deadlineAtMs: effectiveDeadlineMs,
               scoringProfile:
                 state.mode === 'CUSTOM' ? config.customConfig.scoringProfile : 'ACCURACY_ONLY',
               negativeMarkingMilli:
@@ -3321,14 +4468,14 @@ export class GameRoom extends DurableObject<WorkerEnv> {
             ? scoreOfficialLiveQuizAnswer({
                 isCorrect: isCorrectRaw,
                 serverNowMs: nowMs,
-                deadlineAtMs: round.deadline_at_ms,
+                deadlineAtMs: effectiveDeadlineMs,
                 timeLimitSec: question.time_limit_sec,
               })
             : state.mode === 'CUSTOM' && state.game_type === 'LIVE_QUIZ'
               ? scoreCustomLiveQuizAnswer({
                   isCorrect: isCorrectRaw,
                   serverNowMs: nowMs,
-                  deadlineAtMs: round.deadline_at_ms,
+                  deadlineAtMs: effectiveDeadlineMs,
                   timeLimitSec: question.time_limit_sec,
                   basePoints: question.base_points,
                   custom: config.customConfig,
@@ -3339,17 +4486,31 @@ export class GameRoom extends DurableObject<WorkerEnv> {
                   answerDurationMs: Math.max(
                     0,
                     Math.round(question.time_limit_sec * 1000) -
-                      computeRemainingMs(nowMs, round.deadline_at_ms),
+                      computeRemainingMs(nowMs, effectiveDeadlineMs),
                   ),
                   remainingWholeSeconds: Math.floor(
-                    computeRemainingMs(nowMs, round.deadline_at_ms) / 1000,
+                    computeRemainingMs(nowMs, effectiveDeadlineMs) / 1000,
                   ),
                 };
+
       const isCorrect = scored.isCorrect;
       const scoreDeltaMilli = scored.scoreDeltaMilli;
-      const durationMs = scored.answerDurationMs;
+      const durationMs =
+        isIndepLive && isWholeQuiz
+          ? Math.max(
+              0,
+              Math.min(
+                (config.customConfig.wholeQuizTimerSec ?? question.time_limit_sec) * 1000,
+                nowMs - deliveryStartMs,
+              ),
+            )
+          : scored.answerDurationMs;
+
       let nextQuestion: PublicQuestionView | null | undefined;
+      let nextQuestionStartedAtMs: number | null | undefined;
+      let nextQuestionDeadlineAtMs: number | null | undefined;
       let participantCompleted: boolean | undefined;
+      let finishReason: FinishReason | undefined;
 
       if (canChangeAnswer) {
         const prev = existingAns[0];
@@ -3373,12 +4534,14 @@ export class GameRoom extends DurableObject<WorkerEnv> {
            SET score_milli = score_milli + ?,
                total_answer_time_ms = total_answer_time_ms + ?,
                correct_count = correct_count + ?,
-               wrong_count = wrong_count + ?
+               wrong_count = wrong_count + ?,
+               current_step_index = ?
            WHERE participant_id = ?`,
           scoreDeltaMilli - prev.score_delta_milli,
           durationMs - prev.answer_duration_ms,
           (isCorrect ? 1 : 0) - prevCorrect,
           (isCorrect ? 0 : 1) - prevWrong,
+          isIndepLive && isWholeQuiz ? question.question_index : participant.current_step_index,
           params.participantId,
         );
       } else {
@@ -3418,7 +4581,8 @@ export class GameRoom extends DurableObject<WorkerEnv> {
                  wrong_count = wrong_count + ?,
                  current_step_index = ?,
                  current_question_started_at_ms = ?,
-                 finished_at_ms = ?
+                 finished_at_ms = ?,
+                 finish_reason = ?
              WHERE participant_id = ?`,
             scoreDeltaMilli,
             durationMs,
@@ -3427,6 +4591,94 @@ export class GameRoom extends DurableObject<WorkerEnv> {
             nextStepIndex,
             isFinished ? null : nowMs,
             isFinished ? nowMs : null,
+            isFinished ? 'COMPLETED_ALL' : null,
+            params.participantId,
+          );
+        } else if (isIndepLive && !isWholeQuiz) {
+          const nextStepIndex = participant.current_step_index + 1;
+          const isFinished = nextStepIndex >= liveQuestionOrder.length;
+          const nextQRow =
+            !isFinished && liveQuestionOrder[nextStepIndex]
+              ? this.getQuestionById(liveQuestionOrder[nextStepIndex])
+              : null;
+          nextQuestion = nextQRow ? toPublicQuestion(nextQRow) : null;
+          participantCompleted = isFinished;
+          if (!isFinished && nextQRow) {
+            nextQuestionStartedAtMs = nowMs;
+            nextQuestionDeadlineAtMs = computeDeadlineMs(nowMs, nextQRow.time_limit_sec);
+            this.sql.exec(
+              `INSERT OR IGNORE INTO participant_question_delivery (
+                participant_id, question_id, first_delivered_at_ms
+              ) VALUES (?, ?, ?)`,
+              params.participantId,
+              nextQRow.question_id,
+              nowMs,
+            );
+            this.sql.exec(
+              `UPDATE participants
+               SET score_milli = score_milli + ?,
+                   total_answer_time_ms = total_answer_time_ms + ?,
+                   correct_count = correct_count + ?,
+                   wrong_count = wrong_count + ?,
+                   current_step_index = ?,
+                   current_question_started_at_ms = ?,
+                   current_question_deadline_at_ms = ?,
+                   current_question_remaining_ms_on_pause = NULL
+               WHERE participant_id = ?`,
+              scoreDeltaMilli,
+              durationMs,
+              isCorrect ? 1 : 0,
+              isCorrect ? 0 : 1,
+              nextStepIndex,
+              nextQuestionStartedAtMs,
+              nextQuestionDeadlineAtMs,
+              params.participantId,
+            );
+          } else {
+            finishReason = 'COMPLETED_ALL';
+            nextQuestionStartedAtMs = null;
+            nextQuestionDeadlineAtMs = null;
+            const totalAnswered = participant.correct_count + participant.wrong_count + 1;
+            const finalUnanswered = Math.max(0, liveQuestionOrder.length - totalAnswered);
+            this.sql.exec(
+              `UPDATE participants
+               SET score_milli = score_milli + ?,
+                   total_answer_time_ms = total_answer_time_ms + ?,
+                   correct_count = correct_count + ?,
+                   wrong_count = wrong_count + ?,
+                   unanswered_count = ?,
+                   current_step_index = ?,
+                   current_question_started_at_ms = NULL,
+                   current_question_deadline_at_ms = NULL,
+                   current_question_remaining_ms_on_pause = NULL,
+                   finished_at_ms = ?,
+                   finish_reason = 'COMPLETED_ALL'
+               WHERE participant_id = ?`,
+              scoreDeltaMilli,
+              durationMs,
+              isCorrect ? 1 : 0,
+              isCorrect ? 0 : 1,
+              finalUnanswered,
+              nextStepIndex,
+              nowMs,
+              params.participantId,
+            );
+          }
+          shouldRescheduleAlarm = true;
+        } else if (isIndepLive && isWholeQuiz) {
+          this.sql.exec(
+            `UPDATE participants
+             SET score_milli = score_milli + ?,
+                 total_answer_time_ms = total_answer_time_ms + ?,
+                 correct_count = correct_count + ?,
+                 wrong_count = wrong_count + ?,
+                 current_step_index = ?
+             WHERE participant_id = ?`,
+            scoreDeltaMilli,
+            durationMs,
+            isCorrect ? 1 : 0,
+            isCorrect ? 0 : 1,
+            question.question_index,
             params.participantId,
           );
         } else {
@@ -3465,7 +4717,10 @@ export class GameRoom extends DurableObject<WorkerEnv> {
         scoreDeltaMilli,
         eventSeq,
         ...(nextQuestion !== undefined ? { nextQuestion } : {}),
+        ...(nextQuestionStartedAtMs !== undefined ? { nextQuestionStartedAtMs } : {}),
+        ...(nextQuestionDeadlineAtMs !== undefined ? { nextQuestionDeadlineAtMs } : {}),
         ...(participantCompleted !== undefined ? { participantCompleted } : {}),
+        ...(finishReason !== undefined ? { finishReason } : {}),
       };
 
       this.sql.exec(
@@ -3487,9 +4742,16 @@ export class GameRoom extends DurableObject<WorkerEnv> {
         answerDurationMs: durationMs,
         ...(revealAnswers ? { isCorrect, scoreDeltaMilli } : {}),
         ...(nextQuestion !== undefined ? { nextQuestion } : {}),
+        ...(nextQuestionStartedAtMs !== undefined ? { nextQuestionStartedAtMs } : {}),
+        ...(nextQuestionDeadlineAtMs !== undefined ? { nextQuestionDeadlineAtMs } : {}),
         ...(participantCompleted !== undefined ? { participantCompleted } : {}),
+        ...(finishReason !== undefined ? { finishReason } : {}),
       };
     });
+
+    if (shouldRescheduleAlarm) {
+      await this.rescheduleNextAlarm(nowMs);
+    }
 
     if (shouldScheduleCoalesce) {
       this.scheduleLeaderboardCoalesce(nowMs, coalesceMs);
@@ -3499,12 +4761,286 @@ export class GameRoom extends DurableObject<WorkerEnv> {
   }
 
   /**
+   * Authoritative Whole-Quiz question navigation: allows moving to any valid question
+   * without resetting or extending the common quiz timer.
+   */
+  public async navigateParticipantQuestion(params: {
+    readonly participantId: string;
+    readonly questionIndex: number;
+  }): Promise<
+    | {
+        readonly ok: true;
+        readonly eventSeq: number;
+        readonly question: PublicQuestionView;
+        readonly startedAtMs: number;
+        readonly deadlineAtMs: number;
+        readonly serverNowMs: number;
+      }
+    | {
+        readonly ok: false;
+        readonly code: string;
+        readonly message: string;
+      }
+  > {
+    const nowMs = Date.now();
+    return this.ctx.storage.transactionSync(() => {
+      const state = this.getMatchStateOrThrow();
+      const config = this.getMatchConfig(state);
+      if (state.status !== 'IN_PROGRESS') {
+        return {
+          ok: false as const,
+          code: 'INVALID_STATE_TRANSITION',
+          message: `Cannot navigate questions while match is "${state.status}"`,
+        };
+      }
+      if (!this.isIndependentLiveQuiz(state, config) || !this.isWholeQuizTimerMode(state, config)) {
+        return {
+          ok: false as const,
+          code: 'NAVIGATION_NOT_ALLOWED',
+          message: 'Question navigation is only available in Whole-Quiz Timer mode',
+        };
+      }
+      if (
+        state.match_deadline_at_ms === null ||
+        isDeadlinePassed(nowMs, state.match_deadline_at_ms, config.defaultRoundGraceMs)
+      ) {
+        return {
+          ok: false as const,
+          code: 'ANSWER_DEADLINE_PASSED',
+          message: 'Whole-quiz timer has expired',
+        };
+      }
+      const pRows = this.sql
+        .exec<ParticipantRow>(
+          'SELECT * FROM participants WHERE participant_id = ? AND removed_at_ms IS NULL',
+          params.participantId,
+        )
+        .toArray();
+      if (pRows.length === 0) {
+        return { ok: false as const, code: 'PARTICIPANT_NOT_FOUND', message: 'Participant not found' };
+      }
+      if (pRows[0].finished_at_ms !== null) {
+        return {
+          ok: false as const,
+          code: 'ATTEMPT_ALREADY_FINISHED',
+          message: 'Your attempt has already been finished and locked',
+        };
+      }
+      const qRow = this.getQuestionByIndex(params.questionIndex);
+      if (!qRow) {
+        return {
+          ok: false as const,
+          code: 'INVALID_QUESTION_INDEX',
+          message: `Question index ${params.questionIndex} is out of bounds`,
+        };
+      }
+      this.sql.exec(
+        'UPDATE participants SET current_step_index = ? WHERE participant_id = ?',
+        params.questionIndex,
+        params.participantId,
+      );
+      this.sql.exec(
+        `INSERT OR IGNORE INTO participant_question_delivery (
+          participant_id, question_id, first_delivered_at_ms
+        ) VALUES (?, ?, ?)`,
+        params.participantId,
+        qRow.question_id,
+        nowMs,
+      );
+      return {
+        ok: true as const,
+        eventSeq: state.event_seq,
+        question: toPublicQuestion(qRow),
+        startedAtMs: state.started_at_ms ?? nowMs,
+        deadlineAtMs: state.match_deadline_at_ms,
+        serverNowMs: nowMs,
+      };
+    });
+  }
+
+  /**
+   * Authoritatively finalizes ONLY the requesting participant's attempt.
+   * Idempotent: repeated calls return the locked attempt summary without altering scores or other players.
+   */
+  public async finishParticipantAttempt(params: {
+    readonly participantId: string;
+  }): Promise<{
+    readonly matchId: string;
+    readonly participantId: string;
+    readonly alreadyFinished: boolean;
+    readonly finishedAtMs: number;
+    readonly finishReason: FinishReason;
+    readonly attemptedCount: number;
+    readonly correctCount: number;
+    readonly wrongCount: number;
+    readonly unansweredCount: number;
+    readonly scoreMilli: number;
+    readonly totalAnswerTimeMs: number;
+    readonly matchStatus: MatchStatus;
+    readonly eventSeq: number;
+    readonly serverNowMs: number;
+  }> {
+    const nowMs = Date.now();
+    let coalesceMs = DEFAULT_LEADERBOARD_COALESCE_MS;
+    let shouldNotify = false;
+
+    const result = this.ctx.storage.transactionSync(() => {
+      const state = this.getMatchStateOrThrow();
+      const config = this.getMatchConfig(state);
+      coalesceMs = config.leaderboardCoalesceMs;
+
+      if (
+        state.status !== 'IN_PROGRESS' &&
+        state.status !== 'PAUSED' &&
+        state.status !== 'COMPLETED'
+      ) {
+        throw new GameRoomError(
+          'INVALID_STATE_TRANSITION',
+          `Cannot finish attempt while match is "${state.status}"`,
+          409,
+        );
+      }
+
+      const pRows = this.sql
+        .exec<ParticipantRow>(
+          'SELECT * FROM participants WHERE participant_id = ? AND removed_at_ms IS NULL',
+          params.participantId,
+        )
+        .toArray();
+      if (pRows.length === 0) {
+        throw new GameRoomError('NOT_FOUND', 'Participant record not found', 404);
+      }
+      const p = pRows[0];
+      const questionCount = this.getQuestionCount();
+      const attemptedCount = p.correct_count + p.wrong_count;
+
+      if (p.finished_at_ms !== null) {
+        return {
+          matchId: state.match_id,
+          participantId: p.participant_id,
+          alreadyFinished: true,
+          finishedAtMs: p.finished_at_ms,
+          finishReason: (p.finish_reason ?? 'MANUAL_FINISH') as FinishReason,
+          attemptedCount,
+          correctCount: p.correct_count,
+          wrongCount: p.wrong_count,
+          unansweredCount: Math.max(0, questionCount - attemptedCount),
+          scoreMilli: p.score_milli,
+          totalAnswerTimeMs: p.total_answer_time_ms,
+          matchStatus: state.status,
+          eventSeq: state.event_seq,
+          serverNowMs: nowMs,
+        };
+      }
+
+      const unansweredCount = Math.max(0, questionCount - attemptedCount);
+      this.sql.exec(
+        `UPDATE participants
+         SET finished_at_ms = ?,
+             finish_reason = 'MANUAL_FINISH',
+             unanswered_count = ?,
+             current_question_started_at_ms = NULL,
+             current_question_deadline_at_ms = NULL,
+             current_question_remaining_ms_on_pause = NULL
+         WHERE participant_id = ?`,
+        nowMs,
+        unansweredCount,
+        p.participant_id,
+      );
+      this.sql.exec('UPDATE match_state SET leaderboard_dirty = 1 WHERE id = 1');
+      const eventSeq = this.appendEventInTx(
+        'player.finished',
+        { participantId: p.participant_id, finishReason: 'MANUAL_FINISH' },
+        nowMs,
+      );
+      shouldNotify = true;
+
+      return {
+        matchId: state.match_id,
+        participantId: p.participant_id,
+        alreadyFinished: false,
+        finishedAtMs: nowMs,
+        finishReason: 'MANUAL_FINISH' as FinishReason,
+        attemptedCount,
+        correctCount: p.correct_count,
+        wrongCount: p.wrong_count,
+        unansweredCount,
+        scoreMilli: p.score_milli,
+        totalAnswerTimeMs: p.total_answer_time_ms,
+        matchStatus: state.status,
+        eventSeq,
+        serverNowMs: nowMs,
+      };
+    });
+
+    if (shouldNotify) {
+      await this.rescheduleNextAlarm(nowMs);
+      this.sendToPrincipal('PLAYER', result.participantId, {
+        protocolVersion: WS_PROTOCOL_VERSION,
+        messageId: generateSafeId('msg', 6),
+        matchId: result.matchId,
+        type: 'player.finished',
+        eventSeq: result.eventSeq,
+        participantId: result.participantId,
+        finishedAtMs: result.finishedAtMs,
+        finishReason: result.finishReason,
+        attemptedCount: result.attemptedCount,
+        correctCount: result.correctCount,
+        wrongCount: result.wrongCount,
+        unansweredCount: result.unansweredCount,
+        scoreMilli: result.scoreMilli,
+        totalAnswerTimeMs: result.totalAnswerTimeMs,
+        matchStatus: result.matchStatus,
+        serverNowMs: nowMs,
+      });
+      this.scheduleLeaderboardCoalesce(nowMs, coalesceMs);
+    }
+
+    return result;
+  }
+
+  /**
+   * HTTP endpoint handler for `POST /api/matches/:matchId/finish`.
+   */
+  public async finishParticipantHttp(rawBody: unknown) {
+    const parsed = FinishAttemptHttpRequestSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      throw new GameRoomError('INVALID_SESSION', 'sessionToken or reconnectToken is required', 401);
+    }
+    const nowMs = Date.now();
+    const authRes = await this.authenticateSessionToken({
+      sessionToken: parsed.data.sessionToken,
+      reconnectToken: parsed.data.reconnectToken,
+      nowMs,
+    });
+    if (!authRes.session) {
+      throw new GameRoomError(
+        authRes.expired ? 'SESSION_EXPIRED' : 'INVALID_SESSION',
+        authRes.expired ? 'Session or reconnect token has expired' : 'Unknown or revoked session token',
+        401,
+      );
+    }
+    if (authRes.session.role !== 'PLAYER') {
+      throw new GameRoomError('FORBIDDEN', 'Only PLAYER sessions may finish an attempt', 403);
+    }
+    return this.finishParticipantAttempt({ participantId: authRes.session.principal_id });
+  }
+
+  /**
    * Returns current authoritative engine snapshot for coordinator/admin status queries.
    */
   public async getEngineSnapshot(): Promise<EngineSnapshotView> {
     const state = this.getMatchStateOrThrow();
     const config = this.getMatchConfig(state);
     const round = this.getActiveRound();
+    const counts = this.sql
+      .exec<{ total_cnt: number; finished_cnt: number }>(
+        `SELECT COUNT(*) AS total_cnt,
+                SUM(CASE WHEN finished_at_ms IS NOT NULL THEN 1 ELSE 0 END) AS finished_cnt
+         FROM participants
+         WHERE removed_at_ms IS NULL`,
+      )
+      .one();
     return {
       matchId: state.match_id,
       title: state.title,
@@ -3517,6 +5053,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       eventSeq: state.event_seq,
       currentQuestionIndex: state.current_question_index,
       questionCount: this.getQuestionCount(),
+      progressionMode: config.progressionMode,
       jumbleQuestions: Boolean(config.jumbleQuestions),
       timerMode:
         state.mode === 'CUSTOM' && config.customConfig.wholeQuizTimerSec
@@ -3532,8 +5069,11 @@ export class GameRoom extends DurableObject<WorkerEnv> {
               : {}),
           }
         : {}),
+      verificationMode: config.verificationMode,
       rosterVerificationRequired: Boolean(config.requireRosterVerification),
       usePermanentStudentRegistry: Boolean(config.usePermanentStudentRegistry),
+      finishedParticipantCount: Number(counts.finished_cnt ?? 0),
+      totalParticipantCount: Number(counts.total_cnt ?? 0),
       interruptedReason: state.interrupted_reason,
       matchDeadlineAtMs: state.match_deadline_at_ms,
       matchRemainingMsOnPause: state.match_remaining_ms_on_pause,
@@ -3564,7 +5104,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
 
   /**
    * Admin-only full participant management view (includes private Student ID, Roll Number,
-   * Branch, Section, connection/revocation status, and recent rejected join attempts).
+   * Branch, Section, verification status, finish state, connection/revocation status, and recent rejected join attempts).
    */
   public async getAdminParticipants(): Promise<{
     readonly participants: AdminParticipantView[];
@@ -3605,9 +5145,14 @@ export class GameRoom extends DurableObject<WorkerEnv> {
         rollNumber: p.roll_number ?? null,
         branch: p.branch ?? null,
         section: p.section ?? null,
+        identityVerified: Boolean(p.identity_verified),
+        identitySource: (p.identity_source ?? null) as IdentitySource | null,
         ready: p.ready === 1,
         visibilityChangeCount: p.visibility_change_count,
         joinedAtMs: p.joined_at_ms,
+        finishedAtMs: p.finished_at_ms ?? null,
+        finishReason: (p.finish_reason ?? null) as FinishReason | null,
+        currentStepIndex: p.current_step_index,
         disconnectedAtMs: p.disconnected_at_ms ?? null,
         revoked: Boolean(p.removed_at_ms) || revokedSet.has(p.participant_id),
         removed: Boolean(p.removed_at_ms),
@@ -3658,6 +5203,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       // Ignore if no alarm exists.
     }
     this.ctx.storage.transactionSync(() => {
+      this.sql.exec('DELETE FROM participant_question_delivery');
       this.sql.exec('DELETE FROM accepted_answers');
       this.sql.exec('DELETE FROM sessions');
       this.sql.exec('DELETE FROM participants');
@@ -3781,8 +5327,10 @@ export class GameRoom extends DurableObject<WorkerEnv> {
   }
 
   /**
-   * Participant-authenticated personal score, rank, and question-by-question review,
-   * strictly enforcing resultRevealPolicy (including SCORE_ONLY and WINNERS_ONLY).
+   * Participant-authenticated personal score, rank, and question-by-question review.
+   * For Independent Live Quiz: immediately reveals the participant's OWN individual result
+   * upon finishing their attempt while strictly withholding global rank, Top-3 winners,
+   * and global leaderboard until the admin publishes results (`PUBLISH_RESULTS`).
    */
   public async getParticipantResults(rawBody: unknown): Promise<{
     readonly matchId: string;
@@ -3792,13 +5340,20 @@ export class GameRoom extends DurableObject<WorkerEnv> {
     readonly status: MatchStatus;
     readonly resultRevealPolicy: MatchStateRow['result_reveal_policy'];
     readonly resultsPublished: boolean;
+    readonly globalPublished: boolean;
     readonly revealed: boolean;
     readonly answersRevealed: boolean;
     readonly myResult: (PublicParticipantView & {
+      readonly studentId: string;
+      readonly attemptedCount: number;
+      readonly finishedAtMs: number | null;
+      readonly finishReason: FinishReason | null;
       readonly rank: number | null;
       readonly totalParticipants: number;
     }) | null;
     readonly winners: LeaderboardEntryView[];
+    readonly topThree: LeaderboardEntryView[];
+    readonly leaderboard: LeaderboardEntryView[];
     readonly tugState?: TugLiveStateView;
     readonly review: Array<{
       readonly questionIndex: number;
@@ -3821,6 +5376,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
     }
 
     const state = this.getMatchStateOrThrow();
+    const config = this.getMatchConfig(state);
     const nowMs = Date.now();
     const authRes = await this.authenticateSessionToken({
       sessionToken: parsed.data.sessionToken,
@@ -3857,25 +5413,57 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       }
     }
 
-    const revealed = this.canRevealScoresToPlayer(state);
-    const answersRevealed = this.canRevealAnswersToPlayer(state);
+    const isIndepLive = this.isIndependentLiveQuiz(state, config);
+    const participantAttemptDone = pRow.finished_at_ms !== null || state.status === 'COMPLETED';
+    const globalPublished = this.canRevealScoresToPlayer(state);
+    const individualRevealed =
+      globalPublished || (isIndepLive && participantAttemptDone);
+    const answersRevealed =
+      state.result_reveal_policy === 'SCORE_ONLY'
+        ? false
+        : this.canRevealAnswersToPlayer(state) || (isIndepLive && participantAttemptDone);
+
     const fullLeaderboard = this.buildLeaderboard(true);
     const myRankEntry = fullLeaderboard.find((e) => e.participantId === participantId) ?? null;
+    const questionCount = this.getQuestionCount();
+    const attemptedCount = pRow.correct_count + pRow.wrong_count;
+    const effectiveUnanswered = participantAttemptDone
+      ? Math.max(0, questionCount - attemptedCount)
+      : pRow.unanswered_count;
 
     const myResult = {
-      ...toPublicParticipant(pRow, myRankEntry?.connected ?? false, revealed),
-      rank: revealed ? (myRankEntry?.rank ?? null) : null,
+      ...toPublicParticipant(
+        { ...pRow, unanswered_count: effectiveUnanswered },
+        myRankEntry?.connected ?? false,
+        individualRevealed,
+      ),
+      studentId: pRow.student_id,
+      attemptedCount,
+      finishedAtMs: pRow.finished_at_ms ?? null,
+      finishReason: (pRow.finish_reason ?? null) as FinishReason | null,
+      // Global rank stays strictly null until global results are published
+      rank: globalPublished ? (myRankEntry?.rank ?? null) : null,
       totalParticipants: fullLeaderboard.length,
     };
 
-    const winners = !revealed
+    const winners = !globalPublished
+      ? []
+      : state.result_reveal_policy === 'WINNERS_ONLY'
+        ? fullLeaderboard.filter((e) => e.rank <= 3)
+        : fullLeaderboard.slice(0, MAX_PLAYER_LEADERBOARD_ENTRIES);
+
+    const topThree = !globalPublished
+      ? []
+      : fullLeaderboard.filter((e) => e.rank <= 3).slice(0, 3);
+
+    const leaderboard = !globalPublished
       ? []
       : state.result_reveal_policy === 'WINNERS_ONLY'
         ? fullLeaderboard.filter((e) => e.rank <= 3)
         : fullLeaderboard.slice(0, MAX_PLAYER_LEADERBOARD_ENTRIES);
 
     const tugState =
-      state.game_type === 'TUG_OF_WAR' && revealed ? this.buildTugLiveState(state) : undefined;
+      state.game_type === 'TUG_OF_WAR' && globalPublished ? this.buildTugLiveState(state) : undefined;
 
     const questions = this.sql
       .exec<QuestionRow>('SELECT * FROM match_questions ORDER BY question_index ASC')
@@ -3898,7 +5486,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       ? questions.filter((q) => allocatedOrder.has(q.question_id))
       : questions;
 
-    const review = revealed
+    const review = individualRevealed
       ? reviewQuestions.map((q) => {
           const ans = answerByQId.get(q.question_id);
           const qType: QuestionType = q.question_type ?? 'MULTIPLE_CHOICE';
@@ -3937,10 +5525,13 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       status: state.status,
       resultRevealPolicy: state.result_reveal_policy,
       resultsPublished: state.results_published === 1,
-      revealed,
+      globalPublished,
+      revealed: individualRevealed,
       answersRevealed,
       myResult,
       winners,
+      topThree,
+      leaderboard,
       ...(tugState ? { tugState } : {}),
       review,
     };
@@ -4520,6 +6111,105 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       return;
     }
 
+    if (msg.type === 'player.navigate') {
+      if (attachment.role !== 'PLAYER') {
+        this.sendWs(ws, {
+          protocolVersion: WS_PROTOCOL_VERSION,
+          messageId: generateSafeId('msg', 6),
+          matchId: state.match_id,
+          type: 'error',
+          code: 'FORBIDDEN',
+          message: 'Only PLAYER sessions may navigate questions',
+          retryable: false,
+          correlationMessageId: msg.messageId,
+        });
+        return;
+      }
+      const nav = await this.navigateParticipantQuestion({
+        participantId: attachment.principalId,
+        questionIndex: msg.questionIndex,
+      });
+      if (nav.ok) {
+        this.sendWs(ws, {
+          protocolVersion: WS_PROTOCOL_VERSION,
+          messageId: generateSafeId('msg', 6),
+          matchId: state.match_id,
+          type: 'question.delivered',
+          eventSeq: nav.eventSeq,
+          question: nav.question,
+          startedAtMs: nav.startedAtMs,
+          deadlineAtMs: nav.deadlineAtMs,
+          serverNowMs: nav.serverNowMs,
+        });
+      } else {
+        this.sendWs(ws, {
+          protocolVersion: WS_PROTOCOL_VERSION,
+          messageId: generateSafeId('msg', 6),
+          matchId: state.match_id,
+          type: 'error',
+          code: nav.code,
+          message: nav.message,
+          retryable: false,
+          correlationMessageId: msg.messageId,
+        });
+      }
+      return;
+    }
+
+    if (msg.type === 'player.finish') {
+      if (attachment.role !== 'PLAYER') {
+        this.sendWs(ws, {
+          protocolVersion: WS_PROTOCOL_VERSION,
+          messageId: generateSafeId('msg', 6),
+          matchId: state.match_id,
+          type: 'error',
+          code: 'FORBIDDEN',
+          message: 'Only PLAYER sessions may finish an attempt',
+          retryable: false,
+          correlationMessageId: msg.messageId,
+        });
+        return;
+      }
+      try {
+        const finished = await this.finishParticipantAttempt({
+          participantId: attachment.principalId,
+        });
+        if (finished.alreadyFinished) {
+          this.sendWs(ws, {
+            protocolVersion: WS_PROTOCOL_VERSION,
+            messageId: generateSafeId('msg', 6),
+            matchId: state.match_id,
+            type: 'player.finished',
+            eventSeq: finished.eventSeq,
+            participantId: finished.participantId,
+            finishedAtMs: finished.finishedAtMs,
+            finishReason: finished.finishReason,
+            attemptedCount: finished.attemptedCount,
+            correctCount: finished.correctCount,
+            wrongCount: finished.wrongCount,
+            unansweredCount: finished.unansweredCount,
+            scoreMilli: finished.scoreMilli,
+            totalAnswerTimeMs: finished.totalAnswerTimeMs,
+            matchStatus: finished.matchStatus,
+            serverNowMs: finished.serverNowMs,
+          });
+        }
+      } catch (err) {
+        const roomErr = err as GameRoomError;
+        this.sendWs(ws, {
+          protocolVersion: WS_PROTOCOL_VERSION,
+          messageId: generateSafeId('msg', 6),
+          matchId: state.match_id,
+          type: 'error',
+          code: roomErr.code ?? 'INTERNAL_ERROR',
+          message: roomErr.message ?? 'Could not finish attempt',
+          retryable: false,
+          correlationMessageId: msg.messageId,
+        });
+      }
+      return;
+    }
+
     if (msg.type === 'player.answer') {
       if (attachment.role !== 'PLAYER') {
         this.sendWs(ws, {
@@ -4559,10 +6249,47 @@ export class GameRoom extends DurableObject<WorkerEnv> {
           ...(res.isCorrect !== undefined ? { isCorrect: res.isCorrect } : {}),
           ...(res.scoreDeltaMilli !== undefined ? { scoreDeltaMilli: res.scoreDeltaMilli } : {}),
           ...(res.nextQuestion !== undefined ? { nextQuestion: res.nextQuestion } : {}),
+          ...(res.nextQuestionStartedAtMs !== undefined
+            ? { nextQuestionStartedAtMs: res.nextQuestionStartedAtMs }
+            : {}),
+          ...(res.nextQuestionDeadlineAtMs !== undefined
+            ? { nextQuestionDeadlineAtMs: res.nextQuestionDeadlineAtMs }
+            : {}),
           ...(res.participantCompleted !== undefined
             ? { participantCompleted: res.participantCompleted }
             : {}),
+          ...(res.finishReason !== undefined ? { finishReason: res.finishReason } : {}),
         });
+        if (res.participantCompleted && !res.duplicate && state.game_type === 'LIVE_QUIZ') {
+          const pRow = this.sql
+            .exec<ParticipantRow>(
+              'SELECT * FROM participants WHERE participant_id = ?',
+              attachment.principalId,
+            )
+            .toArray()[0];
+          if (pRow) {
+            const totalQ = this.getQuestionCount();
+            const attempted = pRow.correct_count + pRow.wrong_count;
+            this.sendWs(ws, {
+              protocolVersion: WS_PROTOCOL_VERSION,
+              messageId: generateSafeId('msg', 6),
+              matchId: state.match_id,
+              type: 'player.finished',
+              eventSeq: res.eventSeq,
+              participantId: pRow.participant_id,
+              finishedAtMs: pRow.finished_at_ms ?? nowMs,
+              finishReason: (pRow.finish_reason ?? 'COMPLETED_ALL') as FinishReason,
+              attemptedCount: attempted,
+              correctCount: pRow.correct_count,
+              wrongCount: pRow.wrong_count,
+              unansweredCount: Math.max(0, totalQ - attempted),
+              scoreMilli: pRow.score_milli,
+              totalAnswerTimeMs: pRow.total_answer_time_ms,
+              matchStatus: state.status,
+              serverNowMs: nowMs,
+            });
+          }
+        }
       } else {
         this.sendWs(ws, {
           protocolVersion: WS_PROTOCOL_VERSION,
@@ -4714,7 +6441,13 @@ export class GameRoom extends DurableObject<WorkerEnv> {
     const round = this.getActiveRound();
     let syncNeeded: { status: MatchStatus; endedAtMs?: number | null } | null = null;
     const broadcasts: ServerWsMessage[] = [];
+    const directMessages: Array<{
+      readonly role: SessionRole;
+      readonly principalId: string;
+      readonly message: ServerWsMessage;
+    }> = [];
     let shouldForcePostQuestionLeaderboard = false;
+    let shouldFlushHostLeaderboardOnly = false;
 
     // 1. Close unauthenticated sockets past handshake timeout
     for (const ws of this.ctx.getWebSockets()) {
@@ -4748,7 +6481,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       nowMs >= state.match_deadline_at_ms
     ) {
       this.ctx.storage.transactionSync(() => {
-        this.completeMatchInTx(nowMs);
+        this.completeMatchInTx(nowMs, 'TIMER_EXPIRED');
         const refreshed = this.getMatchStateOrThrow();
         const seq = this.appendEventInTx(
           'match.completed',
@@ -4771,6 +6504,46 @@ export class GameRoom extends DurableObject<WorkerEnv> {
           serverNowMs: nowMs,
         });
       });
+    } else if (
+      state.status === 'IN_PROGRESS' &&
+      this.isIndependentLiveQuiz(state, config) &&
+      !this.isWholeQuizTimerMode(state, config)
+    ) {
+      // 3b. Enforce Independent Per-Question Live Quiz deadlines per participant without affecting others
+      const overdueParticipants = this.sql
+        .exec<ParticipantRow>(
+          `SELECT * FROM participants
+           WHERE removed_at_ms IS NULL
+             AND finished_at_ms IS NULL
+             AND current_question_deadline_at_ms IS NOT NULL
+             AND current_question_deadline_at_ms <= ?
+           ORDER BY current_question_deadline_at_ms ASC`,
+          nowMs,
+        )
+        .toArray();
+      if (overdueParticipants.length > 0) {
+        const allQIds = this.sql
+          .exec<{ question_id: string }>(
+            'SELECT question_id FROM match_questions ORDER BY question_index ASC',
+          )
+          .toArray()
+          .map((q) => q.question_id);
+        this.ctx.storage.transactionSync(() => {
+          for (const p of overdueParticipants) {
+            const order = p.question_order_json
+              ? (JSON.parse(p.question_order_json) as string[])
+              : allQIds;
+            this.advanceExpiredParticipantInTx({
+              state,
+              participant: p,
+              order,
+              nowMs,
+              directMessages,
+            });
+          }
+        });
+        shouldFlushHostLeaderboardOnly = true;
+      }
     } else if (
       state.status === 'IN_PROGRESS' &&
       round &&
@@ -4853,15 +6626,26 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       });
     }
 
+    for (const dm of directMessages) {
+      this.sendToPrincipal(dm.role, dm.principalId, dm.message);
+    }
+
     const latestAfterAlarm = this.getMatchStateOrThrow();
     for (const msg of broadcasts) {
       this.broadcastServerMessageWithPrivacy(msg, latestAfterAlarm);
     }
 
-    this.flushCoalescedLeaderboard(nowMs, {
-      force: shouldForcePostQuestionLeaderboard,
-      includePlayers: shouldForcePostQuestionLeaderboard,
-    });
+    if (shouldForcePostQuestionLeaderboard || shouldFlushHostLeaderboardOnly) {
+      this.flushCoalescedLeaderboard(nowMs, {
+        force: true,
+        includePlayers: shouldForcePostQuestionLeaderboard,
+      });
+    } else {
+      this.flushCoalescedLeaderboard(nowMs, {
+        force: false,
+        includePlayers: false,
+      });
+    }
 
     if (syncNeeded || state.coordinator_sync_pending === 1) {
       const latest = this.getMatchStateOrThrow();

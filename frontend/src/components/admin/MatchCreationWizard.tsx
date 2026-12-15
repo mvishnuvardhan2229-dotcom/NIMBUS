@@ -306,8 +306,18 @@ export function MatchCreationWizard({
         customOptions: {
           scoringProfile,
           negativeMarkingPoints: scoringProfile === 'ACCURACY_NEGATIVE' ? negativeMarkingPoints : 0,
-          allowAnswerChange: gameType === 'LIVE_QUIZ' ? allowAnswerChange : false,
-          allowCustomNavigation: gameType === 'LIVE_QUIZ' ? allowCustomNavigation : false,
+          allowAnswerChange:
+            gameType === 'LIVE_QUIZ'
+              ? timerMode === 'WHOLE_QUIZ'
+                ? true
+                : allowAnswerChange
+              : false,
+          allowCustomNavigation:
+            gameType === 'LIVE_QUIZ'
+              ? timerMode === 'WHOLE_QUIZ'
+                ? true
+                : allowCustomNavigation
+              : false,
           wholeQuizTimerSec,
         },
       });
@@ -336,7 +346,7 @@ export function MatchCreationWizard({
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <Lock className="h-3.5 w-3.5 text-cyan-300" />
-            <span>Results stay private until Admin publishes</span>
+            <span>Global rankings &amp; winners stay hidden until Admin publishes</span>
           </div>
         </div>
 
@@ -1171,10 +1181,10 @@ export function MatchCreationWizard({
             <div className="rounded-2xl border border-slate-800 bg-[#070d1c] p-4">
               <dt className="text-[11px] uppercase tracking-wider text-slate-400">Result Privacy</dt>
               <dd className="mt-1 font-display text-sm font-bold text-emerald-300">
-                Private Until Publish
+                Own Report Instant · Rank Published
               </dd>
               <dd className="mt-0.5 text-[11px] text-slate-400">
-                Participants only see their own results after Admin publishes globally.
+                Students see their own breakdown on finish; global rank, Top 3 winners, and leaderboard unlock only when Admin publishes.
               </dd>
             </div>
           </dl>

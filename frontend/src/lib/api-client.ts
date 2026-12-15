@@ -7,6 +7,7 @@ import type {
   ApiErrorEnvelope,
   CreateMatchRequest,
   DeleteMatchResponse,
+  FinishAttemptResponse,
   JoinMatchRequest,
   JoinMatchResponse,
   LocalQuestionPack,
@@ -17,6 +18,7 @@ import type {
   RosterJoinMatchRequest,
   StudentRegistryRecord,
   StudentSearchResponse,
+  VerifyStudentResponse,
   WorkerHealthResponse,
 } from '../contracts/api';
 import {
@@ -26,6 +28,7 @@ import {
   JoinMatchRequestSchema,
   ReconnectHttpRequestSchema,
   RosterJoinMatchRequestSchema,
+  VerifyStudentRequestSchema,
 } from '../contracts/api';
 
 export class ApiClientError extends Error {
@@ -152,6 +155,28 @@ export class NimbusApiClient {
 
   publicMatchStatus(matchId: string): Promise<PublicMatchStatusResponse> {
     return this.request(`/api/matches/${encodeURIComponent(matchId)}/public-status`);
+  }
+
+  verifyStudent(matchId: string, studentId: string): Promise<VerifyStudentResponse> {
+    const body = VerifyStudentRequestSchema.parse({ studentId });
+    return this.request(`/api/matches/${encodeURIComponent(matchId)}/verify-student`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  finishAttempt(
+    matchId: string,
+    tokens: {
+      readonly reconnectToken?: string;
+      readonly sessionToken?: string;
+      readonly idempotencyKey?: string;
+    },
+  ): Promise<FinishAttemptResponse> {
+    return this.request(`/api/matches/${encodeURIComponent(matchId)}/finish`, {
+      method: 'POST',
+      body: JSON.stringify(tokens),
+    });
   }
 
   joinMatch(

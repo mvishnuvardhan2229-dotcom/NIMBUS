@@ -6,7 +6,7 @@ import type {
   ScoringProfile,
 } from '../archive/types';
 import { computeRemainingMs } from './timing';
-import type { CreateMatchPayload, MatchQuestionInput } from './types';
+import type { CreateMatchPayload, MatchQuestionInput, VerificationMode } from './types';
 
 export const OFFICIAL_LIVE_QUIZ_MAX_PLAYERS = 500;
 export const OFFICIAL_LIVE_QUIZ_BASE_POINTS = 500;
@@ -156,6 +156,9 @@ export function resolveLiveQuizMatchRules(
   const resolvedProfile: ScoringProfile =
     customInput?.scoringProfile ?? (negMilli > 0 ? 'ACCURACY_NEGATIVE' : 'ACCURACY_ONLY');
 
+  const hasWholeQuizTimer =
+    customInput?.wholeQuizTimerSec !== undefined && customInput.wholeQuizTimerSec >= 10;
+
   return {
     gameType: payload.gameType,
     mode: payload.mode,
@@ -164,8 +167,8 @@ export function resolveLiveQuizMatchRules(
     custom: {
       scoringProfile: resolvedProfile,
       negativeMarkingMilli: resolvedProfile === 'ACCURACY_NEGATIVE' ? negMilli : 0,
-      allowAnswerChange: customInput?.allowAnswerChange ?? false,
-      allowCustomNavigation: customInput?.allowCustomNavigation ?? false,
+      allowAnswerChange: customInput?.allowAnswerChange ?? hasWholeQuizTimer,
+      allowCustomNavigation: customInput?.allowCustomNavigation ?? hasWholeQuizTimer,
       wholeQuizTimerSec: customInput?.wholeQuizTimerSec ?? null,
       maxParticipants,
     },
@@ -386,4 +389,105 @@ export function evaluateExactMatchAnswer(params: {
   );
 }
 
-export type { MatchQuestionInput, QuestionType, ScoringProfile };
+/**
+ * Authoritatively resolves the student verification mode from match config while
+ * maintaining backward compatibility with older matches created before explicit
+ * `verificationMode` was persisted.
+ */
+export function resolveVerificationMode(config?: {
+  readonly verificationMode?: VerificationMode;
+  readonly usePermanentStudentRegistry?: boolean;
+  readonly requireRosterVerification?: boolean;
+  readonly authorizedRoster?: readonly unknown[];
+}): VerificationMode {
+  if (
+    config?.verificationMode === 'OPEN' ||
+    config?.verificationMode === 'PERMANENT_REGISTRY' ||
+    config?.verificationMode === 'MATCH_ROSTER'
+  ) {
+    return config.verificationMode;
+  }
+  if (config?.usePermanentStudentRegistry) {
+    return 'PERMANENT_REGISTRY';
+  }
+  if (config?.requireRosterVerification) {
+    return 'MATCH_ROSTER';
+  }
+  return 'OPEN';
+}
+
+export interface RankableParticipant {
+  readonly participantId: string;
+  readonly scoreMilli: number;
+  readonly totalAnswerTimeMs: number;
+  readonly unansweredCount: number;
+  /**
+   * Authoritative full-duration penalty in ms for all unanswered questions so that
+   * skipping/leaving questions unanswered can NEVER artificially improve answer time.
+   */
+  readonly unansweredPenaltyMs?: number;
+}
+
+export interface RankedParticipantOutcome<T extends RankableParticipant> {
+  readonly participant: T;
+  readonly rank: number;
+  readonly effectiveAnswerTimeMs: number;
+}
+
+/**
+ * Deterministic Live Quiz ranking and tie-breaker engine:
+ * 1. Higher `scoreMilli` ranks higher.
+ * 2. Lower `effectiveAnswerTimeMs` (`totalAnswerTimeMs + unansweredPenaltyMs`) breaks score ties,
+ *    guaranteeing unanswered questions never artificially improve a participant's tie-break time.
+ * 3. Participants tied on both `scoreMilli` and `effectiveAnswerTimeMs` receive the same shared
+ *    standard competition rank (1, 2, 2, 4) and are ordered deterministically by `participantId ASC`.
+ */
+export function rankLiveQuizParticipants<T extends RankableParticipant>(
+  participants: readonly T[],
+): readonly RankedParticipantOutcome<T>[] {
+  const prepared = participants.map((participant) => {
+    const penalty = Math.max(0, Math.round(participant.unansweredPenaltyMs ?? 0));
+    const effectiveAnswerTimeMs = Math.max(0, Math.round(participant.totalAnswerTimeMs)) + penalty;
+    return { participant, effectiveAnswerTimeMs };
+  });
+
+  prepared.sort((a, b) => {
+    if (b.participant.scoreMilli !== a.participant.scoreMilli) {
+      return b.participant.scoreMilli - a.participant.scoreMilli;
+    }
+    if (a.effectiveAnswerTimeMs !== b.effectiveAnswerTimeMs) {
+      return a.effectiveAnswerTimeMs - b.effectiveAnswerTimeMs;
+    }
+    if (a.participant.participantId < b.participant.participantId) return -1;
+    if (a.participant.participantId > b.participant.participantId) return 1;
+    return 0;
+  });
+
+  const ranked: RankedParticipantOutcome<T>[] = [];
+  let prevScore: number | null = null;
+  let prevEffectiveTime: number | null = null;
+  let currentRank = 0;
+
+  for (let idx = 0; idx < prepared.length; idx++) {
+    const item = prepared[idx];
+    const tied =
+      prevScore !== null &&
+      prevEffectiveTime !== null &&
+      item.participant.scoreMilli === prevScore &&
+      item.effectiveAnswerTimeMs === prevEffectiveTime;
+    if (!tied) {
+      currentRank = idx + 1;
+      prevScore = item.participant.scoreMilli;
+      prevEffectiveTime = item.effectiveAnswerTimeMs;
+    }
+    ranked.push({
+      participant: item.participant,
+      rank: currentRank,
+      effectiveAnswerTimeMs: item.effectiveAnswerTimeMs,
+    });
+  }
+
+  return ranked;
+}
+
+export type { MatchQuestionInput, QuestionType, ScoringProfile, VerificationMode };

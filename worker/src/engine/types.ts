@@ -55,6 +55,11 @@ export interface RosterEntryInput {
   readonly section?: string;
 }
 
+export type VerificationMode = 'OPEN' | 'PERMANENT_REGISTRY' | 'MATCH_ROSTER';
+export type IdentitySource = 'PERMANENT_REGISTRY' | 'MATCH_ROSTER' | 'MANUAL';
+export type LiveQuizProgressionMode = 'INDEPENDENT' | 'HOST_PACED';
+export type FinishReason = 'COMPLETED_ALL' | 'MANUAL_FINISH' | 'TIMER_EXPIRED' | 'MATCH_ENDED';
+
 export interface CreateMatchPayload {
   readonly requestId: string;
   readonly title: string;
@@ -75,7 +80,9 @@ export interface CreateMatchPayload {
     readonly officialTimeLimitSec?: 60 | 120;
     readonly maxParticipants?: number;
     readonly questionDistributionMode?: 'SHARED_SET' | 'UNIQUE_PER_PLAYER';
+    readonly progressionMode?: LiveQuizProgressionMode;
     readonly jumbleQuestions?: boolean;
+    readonly verificationMode?: VerificationMode;
     readonly requireRosterVerification?: boolean;
     readonly usePermanentStudentRegistry?: boolean;
     readonly authorizedRoster?: readonly RosterEntryInput[];
@@ -117,9 +124,14 @@ export interface AdminParticipantView extends PublicParticipantView {
   readonly rollNumber: string | null;
   readonly branch: string | null;
   readonly section: string | null;
+  readonly identityVerified: boolean;
+  readonly identitySource: IdentitySource | null;
   readonly ready: boolean;
   readonly visibilityChangeCount: number;
   readonly joinedAtMs: number;
+  readonly finishedAtMs: number | null;
+  readonly finishReason: FinishReason | null;
+  readonly currentStepIndex: number;
   readonly disconnectedAtMs: number | null;
   readonly revoked: boolean;
   readonly removed: boolean;
@@ -170,6 +182,7 @@ export interface EngineSnapshotView {
   readonly currentQuestionIndex: number;
   readonly questionCount: number;
   readonly questionDistributionMode?: 'SHARED_SET' | 'UNIQUE_PER_PLAYER';
+  readonly progressionMode?: LiveQuizProgressionMode;
   readonly jumbleQuestions?: boolean;
   readonly timerMode?: 'PER_QUESTION' | 'WHOLE_QUIZ';
   readonly scoringProfile?: ScoringProfile;
@@ -181,8 +194,11 @@ export interface EngineSnapshotView {
     readonly balanced: boolean;
     readonly exactDivisible: boolean;
   };
+  readonly verificationMode?: VerificationMode;
   readonly rosterVerificationRequired?: boolean;
   readonly usePermanentStudentRegistry?: boolean;
+  readonly finishedParticipantCount?: number;
+  readonly totalParticipantCount?: number;
   readonly interruptedReason: string | null;
   readonly matchDeadlineAtMs?: number | null;
   readonly matchRemainingMsOnPause?: number | null;

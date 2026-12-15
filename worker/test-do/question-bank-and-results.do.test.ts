@@ -198,6 +198,7 @@ describe('QuestionBank DO, Exact-Match Questions, Scoring Profiles, Winners-Only
           },
         ],
         config: {
+          progressionMode: 'HOST_PACED',
           customConfig: {
             scoringProfile: 'ACCURACY_PLUS_SPEED',
           },

@@ -788,6 +788,7 @@ export function AdminAccessPage() {
       selectedMatch.engine.gameType,
       selectedMatch.engine.status,
       selectedMatch.engine.resultsPublished,
+      selectedMatch.engine.progressionMode ?? 'INDEPENDENT',
     );
   }, [selectedMatch]);
 
@@ -1498,25 +1499,51 @@ export function AdminAccessPage() {
                     </div>
                   )}
 
-                  {/* Active Question Preview for Host */}
-                  {selectedMatch.engine.status === 'IN_PROGRESS' && liveQuestion && (
-                    <div className="mt-4 rounded-2xl border border-cyan-400/25 bg-cyan-500/6 p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-cyan-200">
-                        <span className="font-semibold">
-                          Active Q#{liveQuestion.questionIndex + 1} (
-                          {liveQuestion.questionType === 'EXACT_MATCH'
-                            ? 'Exact-Match Blank'
-                            : 'Multiple Choice'}
+                  {/* Independent Live Quiz Completion Banner OR Host-Paced Active Question Preview */}
+                  {selectedMatch.engine.status === 'IN_PROGRESS' &&
+                  selectedMatch.engine.gameType === 'LIVE_QUIZ' &&
+                  (selectedMatch.engine.progressionMode ?? 'INDEPENDENT') === 'INDEPENDENT' ? (
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan-400/25 bg-cyan-500/8 p-4 text-xs text-cyan-100">
+                      <div>
+                        <p className="font-semibold text-white">
+                          Independent Live Quiz In Progress (
+                          {selectedMatch.engine.timerMode === 'WHOLE_QUIZ'
+                            ? 'Whole-Quiz Timer'
+                            : 'Per-Question Timer'}
                           )
-                        </span>
-                        <span className="font-mono tabular-nums">
-                          {liveDeadlineMs
-                            ? `Deadline ${new Date(liveDeadlineMs).toLocaleTimeString()}`
-                            : `${liveQuestion.timeLimitSec}s limit`}
-                        </span>
+                        </p>
+                        <p className="mt-0.5 text-cyan-100/80">
+                          Participants progress automatically without host Next Question clicks. End
+                          the match when ready, then click Publish Results to reveal global ranks
+                          and Top 3 winners.
+                        </p>
                       </div>
-                      <p className="mt-1.5 text-sm font-medium text-white">{liveQuestion.prompt}</p>
+                      <div className="font-mono text-sm font-bold text-cyan-200 tabular-nums">
+                        Finished: {selectedMatch.engine.finishedParticipantCount ?? 0} /{' '}
+                        {selectedMatch.engine.participantCount ?? participants.length}
+                      </div>
                     </div>
+                  ) : (
+                    selectedMatch.engine.status === 'IN_PROGRESS' &&
+                    liveQuestion && (
+                      <div className="mt-4 rounded-2xl border border-cyan-400/25 bg-cyan-500/6 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-cyan-200">
+                          <span className="font-semibold">
+                            Active Q#{liveQuestion.questionIndex + 1} (
+                            {liveQuestion.questionType === 'EXACT_MATCH'
+                              ? 'Exact-Match Blank'
+                              : 'Multiple Choice'}
+                            )
+                          </span>
+                          <span className="font-mono tabular-nums">
+                            {liveDeadlineMs
+                              ? `Deadline ${new Date(liveDeadlineMs).toLocaleTimeString()}`
+                              : `${liveQuestion.timeLimitSec}s limit`}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-sm font-medium text-white">{liveQuestion.prompt}</p>
+                      </div>
+                    )
                   )}
 
                   {/* Lobby Reminder (Non-Auto-Start) */}
@@ -1641,9 +1668,10 @@ export function AdminAccessPage() {
                     </div>
                   )}
 
-                  {/* Custom Mode Navigation Jump */}
+                  {/* Custom Mode Navigation Jump (Host-Paced legacy matches only) */}
                   {selectedMatch.engine.mode === 'CUSTOM' &&
                     selectedMatch.engine.gameType === 'LIVE_QUIZ' &&
+                    selectedMatch.engine.progressionMode === 'HOST_PACED' &&
                     selectedMatch.engine.status === 'IN_PROGRESS' && (
                       <div className="mt-5 flex flex-wrap items-end gap-3 rounded-2xl border border-amber-400/25 bg-amber-500/8 p-4">
                         <div className="w-48">

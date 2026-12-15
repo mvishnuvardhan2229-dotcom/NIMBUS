@@ -50,7 +50,7 @@ async function createQuizMatch(params: {
         params.basePoints ?? 500,
         params.questionCount ?? 2,
       ),
-      ...(params.config ? { config: params.config } : {}),
+      config: { progressionMode: 'HOST_PACED', ...(params.config ?? {}) },
     }),
   });
   return { res, headers };
@@ -380,15 +380,15 @@ describe('Phase 4 Live Quiz Engine (Miniflare Durable Objects)', () => {
     // Because reveal policy is IMMEDIATE and Q1 closed, players receive post-question leaderboard!
     const lbAfterQ1 = await playerSockets[0].nextMessage((m) => m.type === 'leaderboard.updated');
     expect(lbAfterQ1.entries.length).toBe(5);
-    // Player 5 (rank 4? Let's check: P1=600k, P2=550k, P4=500k, P3=0 wrong=1, P5=0 unanswered=1!)
-    // Tie-break: P5 has totalAnswerTimeMs=0 < P3 totalAnswerTimeMs > 0 -> P5 ranks ABOVE P3!
+    // Player 3 (0 score, 1 wrong, attempted) vs Player 5 (0 score, 1 unanswered, full duration penalty)
+    // Phase 8 tie-break: skipping adds full duration penalty so P3 ranks ABOVE P5!
     const p3Entry = lbAfterQ1.entries.find((e: any) => e.participantId === joinData[2].participantId);
     const p5Entry = lbAfterQ1.entries.find((e: any) => e.participantId === joinData[4].participantId);
     expect(p5Entry.scoreMilli).toBe(0);
     expect(p5Entry.unansweredCount).toBe(1);
     expect(p3Entry.scoreMilli).toBe(0);
     expect(p3Entry.wrongCount).toBe(1);
-    expect(p5Entry.rank).toBeLessThan(p3Entry.rank);
+    expect(p3Entry.rank).toBeLessThan(p5Entry.rank);
 
     // Verify exact shared rank when two participants tie on BOTH scoreMilli AND totalAnswerTimeMs
     await runInDurableObject(roomStub, (_inst, state) => {

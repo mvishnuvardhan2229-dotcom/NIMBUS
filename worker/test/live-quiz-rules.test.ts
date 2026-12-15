@@ -6,7 +6,9 @@ import {
   normalizeExactMatchAnswer,
   OFFICIAL_LIVE_QUIZ_BASE_POINTS,
   OFFICIAL_LIVE_QUIZ_MAX_PLAYERS,
+  rankLiveQuizParticipants,
   resolveLiveQuizMatchRules,
+  resolveVerificationMode,
   RuleValidationError,
   scoreCustomLiveQuizAnswer,
   scoreOfficialLiveQuizAnswer,
@@ -451,4 +453,71 @@ describe('Phase 4 Live Quiz Rules (Competition Mode vs Custom Mode)', () => {
       }),
     ).toBe(false);
   });
+
+  test('resolves verification modes authoritatively with backward compatibility', () => {
+    expect(resolveVerificationMode(undefined)).toBe('OPEN');
+    expect(resolveVerificationMode({})).toBe('OPEN');
+    expect(resolveVerificationMode({ verificationMode: 'OPEN' })).toBe('OPEN');
+    expect(resolveVerificationMode({ verificationMode: 'PERMANENT_REGISTRY' })).toBe(
+      'PERMANENT_REGISTRY',
+    );
+    expect(resolveVerificationMode({ verificationMode: 'MATCH_ROSTER' })).toBe('MATCH_ROSTER');
+    // Legacy config flags
+    expect(resolveVerificationMode({ usePermanentStudentRegistry: true })).toBe(
+      'PERMANENT_REGISTRY',
+    );
+    expect(resolveVerificationMode({ requireRosterVerification: true })).toBe('MATCH_ROSTER');
+    // Explicit verificationMode takes precedence over legacy flags
+    expect(
+      resolveVerificationMode({
+        verificationMode: 'MATCH_ROSTER',
+        usePermanentStudentRegistry: true,
+      }),
+    ).toBe('MATCH_ROSTER');
+  });
+
+  test('ranks Live Quiz participants by higher score, lower effective time with unanswered anti-gaming penalty, and shared competition ranks', () => {
+    // Player A answered 2 questions (1 correct, 1 wrong) in 18s total -> score 500, unanswered=0, penalty=0 -> effective 18s
+    // Player B answered 1 question (1 correct) in 5s and skipped Q2 (60s penalty) -> score 500, unanswered=1, penalty=60s -> effective 65s
+    // Skipping MUST NEVER allow Player B to beat Player A on answer time!
+    // Player C and Player D tie on both score (1000) and effective time (20s) -> shared rank 1, next rank is 3!
+    const ranked = rankLiveQuizParticipants([
+      {
+        participantId: 'p_skipper',
+        scoreMilli: 500_000,
+        totalAnswerTimeMs: 5_000,
+        unansweredCount: 1,
+        unansweredPenaltyMs: 60_000,
+      },
+      {
+        participantId: 'p_complete',
+        scoreMilli: 500_000,
+        totalAnswerTimeMs: 18_000,
+        unansweredCount: 0,
+        unansweredPenaltyMs: 0,
+      },
+      {
+        participantId: 'p_top_z',
+        scoreMilli: 1_000_000,
+        totalAnswerTimeMs: 20_000,
+        unansweredCount: 0,
+        unansweredPenaltyMs: 0,
+      },
+      {
+        participantId: 'p_top_a',
+        scoreMilli: 1_000_000,
+        totalAnswerTimeMs: 20_000,
+        unansweredCount: 0,
+        unansweredPenaltyMs: 0,
+      },
+    ]);
+
+    expect(ranked.map((r) => [r.participant.participantId, r.rank, r.effectiveAnswerTimeMs])).toEqual([
+      ['p_top_a', 1, 20_000],
+      ['p_top_z', 1, 20_000],
+      ['p_complete', 3, 18_000],
+      ['p_skipper', 4, 65_000],
+    ]);
+  });
 });
+

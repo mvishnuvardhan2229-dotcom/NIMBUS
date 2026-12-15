@@ -1,18 +1,21 @@
 import type { FormEvent } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Clock3,
+  Lock,
   RefreshCw,
   ShieldCheck,
   Swords,
   Trophy,
+  UserCheck,
   Users,
   Wifi,
   Zap,
 } from 'lucide-react';
-import type { PublicMatchStatusResponse } from '../../contracts/api';
+import type { PublicMatchStatusResponse, VerifyStudentResponse } from '../../contracts/api';
 import { formatMatchStatus } from '../../lib/match-rules';
 import {
   shouldShowTeamSelector,
@@ -32,11 +35,21 @@ export interface ParticipantEntryViewProps {
   readonly onDisplayNameChange: (value: string) => void;
   readonly studentId: string;
   readonly onStudentIdChange: (value: string) => void;
+  readonly manualRollNumber: string;
+  readonly onManualRollNumberChange: (value: string) => void;
+  readonly manualBranch: string;
+  readonly onManualBranchChange: (value: string) => void;
+  readonly manualSection: string;
+  readonly onManualSectionChange: (value: string) => void;
   readonly teamId: 'A' | 'B';
   readonly onTeamIdChange: (team: 'A' | 'B') => void;
   readonly previewMatch: PublicMatchStatusResponse | null;
   readonly checkingMatch: boolean;
   readonly onCheckMatch: () => void;
+  readonly verifyingStudent: boolean;
+  readonly studentVerification: VerifyStudentResponse | null;
+  readonly onVerifyStudent: () => void;
+  readonly onResetVerification: () => void;
   readonly savedSession: StoredStudentSession | null;
   readonly onResumeSavedSession: () => void;
   readonly onDismissSavedSession: () => void;
@@ -44,6 +57,244 @@ export interface ParticipantEntryViewProps {
   readonly error: string;
   readonly teamPromptNotice: string;
   readonly onSubmit: (e: FormEvent<HTMLFormElement>) => void;
+}
+
+const STUDENT_ID_REGEX = /^(?:\d{7}|[ONSR]\d{6})$/;
+
+function StudentVerificationBlock(props: {
+  readonly matchId: string;
+  readonly studentId: string;
+  readonly onStudentIdChange: (value: string) => void;
+  readonly displayName: string;
+  readonly onDisplayNameChange: (value: string) => void;
+  readonly manualRollNumber: string;
+  readonly onManualRollNumberChange: (value: string) => void;
+  readonly manualBranch: string;
+  readonly onManualBranchChange: (value: string) => void;
+  readonly manualSection: string;
+  readonly onManualSectionChange: (value: string) => void;
+  readonly previewMatch: PublicMatchStatusResponse | null;
+  readonly verifyingStudent: boolean;
+  readonly studentVerification: VerifyStudentResponse | null;
+  readonly onVerifyStudent: () => void;
+  readonly onResetVerification: () => void;
+}) {
+  const {
+    matchId,
+    studentId,
+    onStudentIdChange,
+    displayName,
+    onDisplayNameChange,
+    manualRollNumber,
+    onManualRollNumberChange,
+    manualBranch,
+    onManualBranchChange,
+    manualSection,
+    onManualSectionChange,
+    previewMatch,
+    verifyingStudent,
+    studentVerification,
+    onVerifyStudent,
+    onResetVerification,
+  } = props;
+
+  const isStrictMode =
+    previewMatch?.verificationMode === 'PERMANENT_REGISTRY' ||
+    previewMatch?.verificationMode === 'MATCH_ROSTER' ||
+    Boolean(previewMatch?.rosterVerificationRequired) ||
+    Boolean(previewMatch?.usePermanentStudentRegistry);
+
+  const validStudentIdFormat = STUDENT_ID_REGEX.test(studentId.trim().toUpperCase());
+  const canClickCheck = matchId.trim().length >= 4 && validStudentIdFormat && !verifyingStudent;
+  const isVerified = Boolean(studentVerification?.verified && studentVerification.student);
+  const isRejected = Boolean(studentVerification && !studentVerification.canJoin);
+  const isManualUnverified = Boolean(
+    studentVerification && !studentVerification.verified && studentVerification.allowManualEntry,
+  );
+  const showManualFields = isManualUnverified || (!studentVerification && !isStrictMode);
+
+  return (
+    <div className="space-y-4">
+      {/* Student ID Input + Adjacent Check Button */}
+      <div>
+        <div className="flex items-end gap-2">
+          <div className="flex-1">
+            <Input
+              label={isStrictMode ? 'Verified Student ID' : 'Student ID'}
+              placeholder="O220321 or 2100001"
+              value={studentId}
+              disabled={isVerified}
+              onChange={(e) =>
+                onStudentIdChange(
+                  e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 7),
+                )
+              }
+              required
+              inputMode="text"
+              pattern="(\d{7}|[ONSRonsr]\d{6})"
+              maxLength={7}
+            />
+          </div>
+          {isVerified ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="md"
+              onClick={onResetVerification}
+            >
+              Change ID
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              loading={verifyingStudent}
+              disabled={!canClickCheck}
+              onClick={onVerifyStudent}
+            >
+              Check
+            </Button>
+          )}
+        </div>
+        <p className="mt-1.5 text-xs text-slate-400">
+          Enter your 7-character Campus Student ID, then click Check to verify.
+        </p>
+      </div>
+
+      {/* Verified Official Student Info Card (read-only anti-tamper display) */}
+      {isVerified && studentVerification?.student && (
+        <div
+          role="status"
+          className="rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 text-xs font-bold text-emerald-200">
+              <UserCheck className="h-4 w-4 text-emerald-300" />
+              {studentVerification.identitySource === 'MATCH_ROSTER'
+                ? 'Verified via Match Roster'
+                : 'Verified via Campus Student Registry'}
+            </span>
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-200/80">
+              <Lock className="h-3 w-3" />
+              Official record locked
+            </span>
+          </div>
+
+          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-emerald-400/20 pt-3 text-xs sm:grid-cols-3">
+            <div className="col-span-2 sm:col-span-2">
+              <dt className="text-[11px] text-emerald-200/70">Full Name</dt>
+              <dd className="mt-0.5 font-display text-sm font-bold text-white">
+                {studentVerification.student.fullName}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[11px] text-emerald-200/70">Student ID</dt>
+              <dd className="mt-0.5 font-mono text-sm font-bold text-emerald-100">
+                {studentVerification.student.studentId}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[11px] text-emerald-200/70">Branch</dt>
+              <dd className="mt-0.5 font-medium text-slate-100">
+                {studentVerification.student.branch || '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[11px] text-emerald-200/70">Section</dt>
+              <dd className="mt-0.5 font-medium text-slate-100">
+                {studentVerification.student.section || '—'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[11px] text-emerald-200/70">Roll Number</dt>
+              <dd className="mt-0.5 font-mono text-slate-100">
+                {studentVerification.student.rollNumber || '—'}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      )}
+
+      {/* Rejected in Strict Mode — NO manual entry bypass */}
+      {isRejected && studentVerification && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-2xl border border-rose-500/40 bg-rose-500/12 p-4 text-xs text-rose-100"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+          <div>
+            <p className="font-semibold text-rose-100">Student ID Not Authorized</p>
+            <p className="mt-1 leading-relaxed text-rose-200/90">{studentVerification.message}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Open Mode Manual / Unverified Entry Notice */}
+      {isManualUnverified && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-2xl border border-amber-400/35 bg-amber-500/10 p-3.5 text-xs text-amber-100"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+          <div>
+            <p className="font-semibold text-amber-100">Manual / Unverified Entry</p>
+            <p className="mt-0.5 text-amber-100/85">
+              This Student ID was not found in the campus registry. This open competition allows
+              manual entry — your entry will be marked as unverified for the host.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Prompt to click Check in Strict Mode before joining */}
+      {isStrictMode && !studentVerification && (
+        <div className="rounded-xl border border-cyan-400/25 bg-cyan-500/8 px-3.5 py-2.5 text-xs text-cyan-100">
+          This competition requires Student ID verification. Enter your Student ID above and click{' '}
+          <strong>Check</strong> to load your official details.
+        </div>
+      )}
+
+      {/* Manual Entry Fields (Open Mode only — never shown when verified or strict-rejected) */}
+      {showManualFields && !isVerified && !isRejected && (
+        <div className="space-y-4">
+          <Input
+            label={isManualUnverified ? 'Full Name (Manual Entry)' : 'Display Name'}
+            placeholder="Your name on the leaderboard"
+            value={displayName}
+            onChange={(e) => onDisplayNameChange(e.target.value)}
+            required
+            maxLength={48}
+          />
+          {isManualUnverified && (
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Input
+                label="Branch (optional)"
+                placeholder="e.g. CSE"
+                value={manualBranch}
+                onChange={(e) => onManualBranchChange(e.target.value)}
+                maxLength={32}
+              />
+              <Input
+                label="Section (optional)"
+                placeholder="e.g. A"
+                value={manualSection}
+                onChange={(e) => onManualSectionChange(e.target.value)}
+                maxLength={32}
+              />
+              <Input
+                label="Roll No. (optional)"
+                placeholder="e.g. 42"
+                value={manualRollNumber}
+                onChange={(e) => onManualRollNumberChange(e.target.value)}
+                maxLength={24}
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function ParticipantEntryView({
@@ -55,11 +306,21 @@ export function ParticipantEntryView({
   onDisplayNameChange,
   studentId,
   onStudentIdChange,
+  manualRollNumber,
+  onManualRollNumberChange,
+  manualBranch,
+  onManualBranchChange,
+  manualSection,
+  onManualSectionChange,
   teamId,
   onTeamIdChange,
   previewMatch,
   checkingMatch,
   onCheckMatch,
+  verifyingStudent,
+  studentVerification,
+  onVerifyStudent,
+  onResetVerification,
   savedSession,
   onResumeSavedSession,
   onDismissSavedSession,
@@ -69,6 +330,11 @@ export function ParticipantEntryView({
   onSubmit,
 }: ParticipantEntryViewProps) {
   const showTeamSelection = shouldShowTeamSelector(effectiveMode);
+  const matchUnavailable = Boolean(
+    previewMatch && previewMatch.status !== 'LOBBY' && previewMatch.status !== 'CREATED',
+  );
+  const joinBlockedByVerification = Boolean(studentVerification && !studentVerification.canJoin);
+  const submitDisabled = busy || matchUnavailable || joinBlockedByVerification;
 
   return (
     <div className="space-y-6">
@@ -152,7 +418,7 @@ export function ParticipantEntryView({
            ============================================================== */
         <section
           aria-label="Live Quiz participant login"
-          className="surface-panel grid overflow-hidden rounded-3xl border-cyan-400/20 lg:grid-cols-[1.12fr_0.88fr]"
+          className="surface-panel grid overflow-hidden rounded-3xl border-cyan-400/20 lg:grid-cols-[1.14fr_0.86fr]"
         >
           {/* Left Primary Check-In Form */}
           <div className="p-6 sm:p-10">
@@ -164,8 +430,8 @@ export function ParticipantEntryView({
               Enter the Live Quiz Arena
             </h1>
             <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-slate-300">
-              Check in with the match code from the projector. Every participant competes
-              individually on synchronized server timers—no team selection needed.
+              Scan the stage QR or enter the match code below, then verify your Student ID to check
+              in.
             </p>
 
             <form onSubmit={onSubmit} className="mt-7 space-y-5">
@@ -182,66 +448,63 @@ export function ParticipantEntryView({
                   />
                 </div>
                 <Button
+                  type="button"
                   variant="secondary"
                   size="md"
                   loading={checkingMatch}
                   disabled={matchId.trim().length < 4}
                   onClick={onCheckMatch}
                 >
-                  Check
+                  Find
                 </Button>
               </div>
 
               {previewMatch ? (
-                <div className="rounded-2xl border border-cyan-400/30 bg-cyan-500/8 px-4 py-3.5">
+                <div
+                  className={[
+                    'rounded-2xl border px-4 py-3.5',
+                    matchUnavailable
+                      ? 'border-amber-400/40 bg-amber-500/10'
+                      : 'border-cyan-400/30 bg-cyan-500/8',
+                  ].join(' ')}
+                >
                   <MatchTypeBadge gameType={previewMatch.gameType} mode={previewMatch.mode} />
                   <p className="mt-1.5 font-display text-base font-bold text-white">
                     {previewMatch.title}
                   </p>
                   <p className="mt-1 text-xs text-slate-300">
                     {formatMatchStatus(previewMatch.status)} · {previewMatch.questionCount} questions
+                    {previewMatch.timerMode === 'WHOLE_QUIZ'
+                      ? ' · Whole-Quiz Timer'
+                      : ' · Per-Question Timer'}
                   </p>
+                  {matchUnavailable && (
+                    <p className="mt-2 text-xs font-medium text-amber-200">
+                      This competition is {formatMatchStatus(previewMatch.status).toLowerCase()} and
+                      is no longer accepting new registrations.
+                    </p>
+                  )}
                 </div>
               ) : null}
 
-              <div className="grid gap-5 sm:grid-cols-2">
-                <Input
-                  label={
-                    previewMatch?.rosterVerificationRequired
-                      ? 'Display name (optional)'
-                      : 'Display name'
-                  }
-                  placeholder={
-                    previewMatch?.rosterVerificationRequired
-                      ? 'Auto-filled from verified registry'
-                      : 'Name on leaderboard'
-                  }
-                  value={displayName}
-                  onChange={(e) => onDisplayNameChange(e.target.value)}
-                  required={!previewMatch?.rosterVerificationRequired}
-                  maxLength={48}
-                />
-
-                <Input
-                  label={
-                    previewMatch?.rosterVerificationRequired
-                      ? 'Verified Student ID'
-                      : '7-character Student ID'
-                  }
-                  placeholder="O220321 or 2100001"
-                  value={studentId}
-                  onChange={(e) =>
-                    onStudentIdChange(
-                      e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 7),
-                    )
-                  }
-                  required
-                  inputMode="text"
-                  pattern="(\d{7}|[ONSRonsr]\d{6})"
-                  maxLength={7}
-                  hint="Campus Student ID (not your class Roll Number) · Private to host"
-                />
-              </div>
+              <StudentVerificationBlock
+                matchId={matchId}
+                studentId={studentId}
+                onStudentIdChange={onStudentIdChange}
+                displayName={displayName}
+                onDisplayNameChange={onDisplayNameChange}
+                manualRollNumber={manualRollNumber}
+                onManualRollNumberChange={onManualRollNumberChange}
+                manualBranch={manualBranch}
+                onManualBranchChange={onManualBranchChange}
+                manualSection={manualSection}
+                onManualSectionChange={onManualSectionChange}
+                previewMatch={previewMatch}
+                verifyingStudent={verifyingStudent}
+                studentVerification={studentVerification}
+                onVerifyStudent={onVerifyStudent}
+                onResetVerification={onResetVerification}
+              />
 
               {error ? (
                 <div
@@ -258,6 +521,7 @@ export function ParticipantEntryView({
                 size="lg"
                 fullWidth
                 loading={busy}
+                disabled={submitDisabled}
                 rightIcon={<ArrowRight className="h-4 w-4" />}
               >
                 Enter Arena
@@ -268,12 +532,11 @@ export function ParticipantEntryView({
           {/* Right Live Quiz Precision Broadcast Stage */}
           <aside className="relative flex flex-col justify-between overflow-hidden border-t border-slate-800/80 bg-[radial-gradient(ellipse_85%_65%_at_75%_15%,rgba(34,211,238,0.16),transparent_62%),linear-gradient(160deg,#08142b_0%,#060b19_65%,#0a1228_100%)] p-6 sm:p-9 lg:border-t-0 lg:border-l">
             <div>
-              <p className="text-xs font-semibold text-cyan-300">Individual Scoring Telemetry</p>
+              <p className="text-xs font-semibold text-cyan-300">Server-Authoritative Quiz</p>
 
-              {/* Server-Authoritative Live Quiz Rules Summary */}
               <div className="mt-6 rounded-2xl border border-cyan-400/20 bg-[#050a17]/85 p-5">
                 <div className="flex items-center justify-between text-xs text-slate-400">
-                  <span>Server-Authoritative Engine</span>
+                  <span>Timer Mode</span>
                   <span className="font-mono font-semibold text-cyan-300">
                     {previewMatch?.timerMode === 'WHOLE_QUIZ'
                       ? 'Whole-Quiz Timer'
@@ -283,11 +546,12 @@ export function ParticipantEntryView({
 
                 <div className="mt-4">
                   <p className="font-display text-xl font-black text-white">
-                    Synchronized Live Scoring
+                    Independent Progression
                   </p>
                   <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-                    Scores, deadlines, and rankings are calculated exclusively on the competition
-                    server using the host&apos;s configured scoring profile.
+                    Once the host starts the match, move smoothly from question to question at your
+                    own pace with authoritative server deadlines and instant individual review upon
+                    completion.
                   </p>
                 </div>
 
@@ -296,17 +560,17 @@ export function ParticipantEntryView({
                     <div className="h-full w-4/5 rounded-full bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400" />
                   </div>
                   <div className="flex justify-between font-mono text-[11px] text-slate-400 tabular-nums">
-                    <span>Accuracy &amp; Speed</span>
-                    <span>Verified on Server</span>
+                    <span>Own Report Instant</span>
+                    <span>Rank On Host Publish</span>
                   </div>
                 </div>
               </div>
 
               <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-slate-800/80 pt-5 text-xs">
                 <div>
-                  <dt className="text-slate-400">Result Privacy</dt>
+                  <dt className="text-slate-400">Global Standings</dt>
                   <dd className="mt-1 font-display text-base font-bold text-white">
-                    Private Until Publish
+                    Host Published
                   </dd>
                 </div>
                 <div>
@@ -321,15 +585,15 @@ export function ParticipantEntryView({
             <div className="mt-8 space-y-3 border-t border-slate-800/80 pt-5 text-xs text-slate-300">
               <p className="flex items-center gap-2.5">
                 <Zap className="h-4 w-4 shrink-0 text-cyan-300" />
-                One shared question live for every player at once
+                Submit an answer to advance immediately on your own timer
               </p>
               <p className="flex items-center gap-2.5">
                 <Clock3 className="h-4 w-4 shrink-0 text-sky-300" />
-                Server-authoritative clock and instant rank updates
+                See your full personal breakdown as soon as you finish
               </p>
               <p className="flex items-center gap-2.5">
                 <Wifi className="h-4 w-4 shrink-0 text-emerald-300" />
-                Automatic reconnect restores your live round state
+                Refresh or reconnect anytime without losing saved answers
               </p>
             </div>
           </aside>
@@ -502,7 +766,7 @@ export function ParticipantEntryView({
             {/* Right Column: Squad Registration Fields */}
             <div className="p-6 sm:p-8">
               <p className="text-xs font-semibold text-slate-300">
-                Step 2 · Enter match &amp; student details
+                Step 2 · Verify match &amp; student details
               </p>
 
               <div className="mt-4 space-y-5">
@@ -519,18 +783,26 @@ export function ParticipantEntryView({
                     />
                   </div>
                   <Button
+                    type="button"
                     variant="secondary"
                     size="md"
                     loading={checkingMatch}
                     disabled={matchId.trim().length < 4}
                     onClick={onCheckMatch}
                   >
-                    Check
+                    Find
                   </Button>
                 </div>
 
                 {previewMatch ? (
-                  <div className="rounded-2xl border border-amber-400/30 bg-amber-500/8 px-4 py-3.5">
+                  <div
+                    className={[
+                      'rounded-2xl border px-4 py-3.5',
+                      matchUnavailable
+                        ? 'border-rose-400/40 bg-rose-500/10'
+                        : 'border-amber-400/30 bg-amber-500/8',
+                    ].join(' ')}
+                  >
                     <MatchTypeBadge gameType={previewMatch.gameType} mode={previewMatch.mode} />
                     <p className="mt-1.5 font-display text-base font-bold text-white">
                       {previewMatch.title}
@@ -539,44 +811,32 @@ export function ParticipantEntryView({
                       {formatMatchStatus(previewMatch.status)} · {previewMatch.questionCount}{' '}
                       questions
                     </p>
+                    {matchUnavailable && (
+                      <p className="mt-2 text-xs font-medium text-rose-200">
+                        This competition is {formatMatchStatus(previewMatch.status).toLowerCase()} and
+                        is no longer accepting new team joins.
+                      </p>
+                    )}
                   </div>
                 ) : null}
 
-                <Input
-                  label={
-                    previewMatch?.rosterVerificationRequired
-                      ? 'Display name (optional)'
-                      : 'Display name'
-                  }
-                  placeholder={
-                    previewMatch?.rosterVerificationRequired
-                      ? 'Auto-filled from verified registry'
-                      : 'Teammate name shown in squad roster'
-                  }
-                  value={displayName}
-                  onChange={(e) => onDisplayNameChange(e.target.value)}
-                  required={!previewMatch?.rosterVerificationRequired}
-                  maxLength={48}
-                />
-
-                <Input
-                  label={
-                    previewMatch?.rosterVerificationRequired
-                      ? 'Verified Student ID'
-                      : '7-character Student ID'
-                  }
-                  placeholder="O220321 or 2100001"
-                  value={studentId}
-                  onChange={(e) =>
-                    onStudentIdChange(
-                      e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 7),
-                    )
-                  }
-                  required
-                  inputMode="text"
-                  pattern="(\d{7}|[ONSRonsr]\d{6})"
-                  maxLength={7}
-                  hint="Campus Student ID (not your class Roll Number). Never shown to other students."
+                <StudentVerificationBlock
+                  matchId={matchId}
+                  studentId={studentId}
+                  onStudentIdChange={onStudentIdChange}
+                  displayName={displayName}
+                  onDisplayNameChange={onDisplayNameChange}
+                  manualRollNumber={manualRollNumber}
+                  onManualRollNumberChange={onManualRollNumberChange}
+                  manualBranch={manualBranch}
+                  onManualBranchChange={onManualBranchChange}
+                  manualSection={manualSection}
+                  onManualSectionChange={onManualSectionChange}
+                  previewMatch={previewMatch}
+                  verifyingStudent={verifyingStudent}
+                  studentVerification={studentVerification}
+                  onVerifyStudent={onVerifyStudent}
+                  onResetVerification={onResetVerification}
                 />
 
                 {error ? (
@@ -596,6 +856,7 @@ export function ParticipantEntryView({
                     variant={teamId === 'A' ? 'primary' : 'amber'}
                     fullWidth
                     loading={busy}
+                    disabled={submitDisabled}
                     rightIcon={<ArrowRight className="h-4 w-4" />}
                   >
                     {`Join Team ${teamId}`}

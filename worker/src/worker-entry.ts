@@ -764,10 +764,28 @@ async function handleHttpOrWsRoute(request: Request, env: WorkerEnv): Promise<Re
               ? { uniqueAllocationSummary: snapshot.uniqueAllocationSummary }
               : {}),
             rosterVerificationRequired: Boolean(snapshot.rosterVerificationRequired),
+            usePermanentStudentRegistry: Boolean(snapshot.usePermanentStudentRegistry),
+            verificationMode: snapshot.verificationMode ?? 'OPEN',
+            timerMode: snapshot.timerMode ?? 'PER_QUESTION',
+            progressionMode: snapshot.progressionMode ?? 'INDEPENDENT',
             resultsPublished: snapshot.resultsPublished,
             resultRevealPolicy: snapshot.resultRevealPolicy,
             allowAnswerChange: snapshot.allowAnswerChange ?? false,
           });
+        }
+
+        // Student ID verification check: POST /api/matches/:matchId/verify-student
+        if (request.method === 'POST' && subPath === 'verify-student') {
+          const registered = await coordinator.getMatchStatus(matchId);
+          if (!registered) {
+            return errorResponse('NOT_FOUND', 'Match not found', 404);
+          }
+          const body = await parseBoundedJsonBody(request, MAX_PUBLIC_HTTP_BODY_BYTES);
+          const verified = await getRoomStub(env, matchId).verifyStudentForJoin(
+            body,
+            getClientIpKey(request),
+          );
+          return jsonResponse(verified);
         }
 
         // Join match: POST /api/matches/:matchId/join
@@ -782,6 +800,32 @@ async function handleHttpOrWsRoute(request: Request, env: WorkerEnv): Promise<Re
             getClientIpKey(request),
           );
           return jsonResponse(joined, 201);
+        }
+
+        // Student individual attempt finish: POST /api/matches/:matchId/finish
+        if (request.method === 'POST' && subPath === 'finish') {
+          const registered = await coordinator.getMatchStatus(matchId);
+          if (!registered) {
+            return errorResponse('NOT_FOUND', 'Match not found', 404);
+          }
+          const bearer = extractBearerToken(request);
+          let body: Record<string, unknown> = {};
+          try {
+            const parsed = await parseBoundedJsonBody(request, MAX_PUBLIC_HTTP_BODY_BYTES);
+            if (parsed && typeof parsed === 'object') {
+              body = parsed as Record<string, unknown>;
+            }
+          } catch (err) {
+            if (!bearer) {
+              throw err;
+            }
+          }
+          const finishPayload =
+            bearer && !body.sessionToken && !body.reconnectToken
+              ? { ...body, sessionToken: bearer }
+              : body;
+          const finished = await getRoomStub(env, matchId).finishParticipantHttp(finishPayload);
+          return jsonResponse(finished);
         }
 
         // Reconnect: POST /api/matches/:matchId/reconnect
@@ -846,8 +890,13 @@ async function handleHttpOrWsRoute(request: Request, env: WorkerEnv): Promise<Re
               rollNumber: participant.rollNumber,
               branch: participant.branch,
               section: participant.section,
+              identityVerified: participant.identityVerified,
+              identitySource: participant.identitySource,
               teamId: participant.teamId,
               joinedAtMs: participant.joinedAtMs,
+              finishedAtMs: participant.finishedAtMs,
+              finishReason: participant.finishReason,
+              currentStepIndex: participant.currentStepIndex,
               scoreMilli: participant.scoreMilli ?? 0,
               totalAnswerTimeMs: participant.totalAnswerTimeMs ?? 0,
               correctCount: participant.correctCount ?? 0,

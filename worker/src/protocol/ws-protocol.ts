@@ -55,6 +55,18 @@ export const ClientPlayerVisibilitySchema = z.object({
   state: z.enum(['HIDDEN', 'VISIBLE']),
 });
 
+export const ClientPlayerNavigateSchema = z.object({
+  ...BaseEnvelopeFields,
+  type: z.literal('player.navigate'),
+  questionIndex: z.number().int().min(0).max(10_000),
+});
+
+export const ClientPlayerFinishSchema = z.object({
+  ...BaseEnvelopeFields,
+  type: z.literal('player.finish'),
+  idempotencyKey: SafeIdSchema.optional(),
+});
+
 export const ClientHostCommandSchema = z.object({
   ...BaseEnvelopeFields,
   type: z.literal('host.command'),
@@ -81,6 +93,8 @@ export const ClientWsMessageSchema = z.discriminatedUnion('type', [
   ClientPlayerReadySchema,
   ClientPlayerAnswerSchema,
   ClientPlayerVisibilitySchema,
+  ClientPlayerNavigateSchema,
+  ClientPlayerFinishSchema,
   ClientHostCommandSchema,
   ClientPingSchema,
 ]);
@@ -226,7 +240,27 @@ export const ServerAnswerAcceptedSchema = z.object({
   isCorrect: z.boolean().optional(),
   scoreDeltaMilli: z.number().int().optional(),
   nextQuestion: PublicQuestionSchema.nullable().optional(),
+  nextQuestionStartedAtMs: z.number().int().nonnegative().nullable().optional(),
+  nextQuestionDeadlineAtMs: z.number().int().nonnegative().nullable().optional(),
   participantCompleted: z.boolean().optional(),
+  finishReason: z.string().nullable().optional(),
+});
+
+export const ServerPlayerFinishedSchema = z.object({
+  ...BaseEnvelopeFields,
+  type: z.literal('player.finished'),
+  eventSeq: z.number().int().nonnegative(),
+  participantId: SafeIdSchema,
+  finishedAtMs: z.number().int().nonnegative(),
+  finishReason: z.string(),
+  attemptedCount: z.number().int().nonnegative(),
+  correctCount: z.number().int().nonnegative().optional(),
+  wrongCount: z.number().int().nonnegative().optional(),
+  unansweredCount: z.number().int().nonnegative(),
+  scoreMilli: z.number().int().optional(),
+  totalAnswerTimeMs: z.number().int().nonnegative().optional(),
+  matchStatus: z.enum(['CREATED', 'LOBBY', 'IN_PROGRESS', 'PAUSED', 'INTERRUPTED', 'COMPLETED', 'CANCELLED']),
+  serverNowMs: z.number().int().nonnegative(),
 });
 
 export const ServerAnswerRejectedSchema = z.object({
@@ -294,6 +328,27 @@ export const ServerReconnectSnapshotSchema = z.object({
       scoreDeltaMilli: z.number().int().optional(),
     })
     .nullable(),
+  timerMode: z.enum(['PER_QUESTION', 'WHOLE_QUIZ']).optional(),
+  progressionMode: z.enum(['INDEPENDENT', 'HOST_PACED']).optional(),
+  matchDeadlineAtMs: z.number().int().nullable().optional(),
+  participantFinished: z.boolean().optional(),
+  participantFinishedAtMs: z.number().int().nullable().optional(),
+  questionCount: z.number().int().nonnegative().optional(),
+  currentStepIndex: z.number().int().nonnegative().optional(),
+  quizQuestions: z.array(PublicQuestionSchema).optional(),
+  savedAnswers: z
+    .record(
+      z.string(),
+      z.object({
+        questionId: SafeIdSchema,
+        selectedOptionId: z.string(),
+        acceptedAtMs: z.number().int().nonnegative(),
+        answerDurationMs: z.number().int().nonnegative(),
+        isCorrect: z.boolean().optional(),
+        scoreDeltaMilli: z.number().int().optional(),
+      }),
+    )
+    .optional(),
   leaderboard: z.array(
     PublicParticipantSchema.extend({
       rank: z.number().int().positive(),
@@ -330,6 +385,7 @@ export const ServerWsMessageSchema = z.discriminatedUnion('type', [
   ServerQuestionDeliveredSchema,
   ServerAnswerAcceptedSchema,
   ServerAnswerRejectedSchema,
+  ServerPlayerFinishedSchema,
   ServerTimerSyncSchema,
   ServerLeaderboardUpdatedSchema,
   ServerReconnectSnapshotSchema,
