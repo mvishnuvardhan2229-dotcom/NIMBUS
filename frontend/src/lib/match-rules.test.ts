@@ -479,10 +479,10 @@ test('buildCreateMatchPayload enforces Official PDF Tug +1 scoring, Tug Unique a
       },
     ],
     customOptions: {
-      scoringProfile: 'ACCURACY_PLUS_SPEED',
+      scoringProfile: 'OFFICIAL_PDF',
     },
   });
-  assert.equal(speedQuiz.config?.customConfig?.scoringProfile, 'ACCURACY_PLUS_SPEED');
+  assert.equal(speedQuiz.config?.customConfig?.scoringProfile, 'OFFICIAL_PDF');
   assert.equal(speedQuiz.config?.customConfig?.negativeMarkingMilli, 0);
 });
 

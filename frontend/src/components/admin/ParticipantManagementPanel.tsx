@@ -18,7 +18,12 @@ import type {
   AdminParticipantsResponse,
 } from '../../contracts/api';
 import { NimbusApiClient } from '../../lib/api-client';
-import { formatDurationMs, formatScoreMilli } from '../../lib/match-rules';
+import {
+  type CustomTeamOverrides,
+  formatDurationMs,
+  formatScoreMilli,
+  getTeamIdentity,
+} from '../../lib/match-rules';
 import { Button } from '../ui/Button';
 
 export interface ParticipantManagementPanelProps {
@@ -26,6 +31,9 @@ export interface ParticipantManagementPanelProps {
   readonly matchId: string;
   /** Incrementing counter from parent WS events to trigger lightweight refresh */
   readonly liveRefreshTick?: number;
+  readonly totalQuestions?: number;
+  readonly customTeams?: CustomTeamOverrides | null;
+  readonly onMoveTeam?: (participantId: string, teamId: 'A' | 'B') => Promise<void>;
   readonly onRevokeParticipant: (participantId: string, displayName: string) => Promise<void>;
 }
 
@@ -33,6 +41,9 @@ export function ParticipantManagementPanel({
   api,
   matchId,
   liveRefreshTick = 0,
+  totalQuestions,
+  customTeams,
+  onMoveTeam,
   onRevokeParticipant,
 }: ParticipantManagementPanelProps) {
   const [data, setData] = useState<AdminParticipantsResponse | null>(null);
@@ -50,7 +61,11 @@ export function ParticipantManagementPanel({
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [movingId, setMovingId] = useState<string | null>(null);
   const [showRejected, setShowRejected] = useState(false);
+
+  const teamA = getTeamIdentity('A', customTeams);
+  const teamB = getTeamIdentity('B', customTeams);
 
   const loadParticipants = useCallback(async () => {
     if (!matchId) return;
@@ -130,6 +145,21 @@ export function ParticipantManagementPanel({
       setError(err instanceof Error ? err.message : 'Unable to update participant access.');
     } finally {
       setRemovingId(null);
+    }
+  }
+
+  async function handleMoveTeamClick(p: AdminParticipantView): Promise<void> {
+    if (!onMoveTeam || !p.teamId) return;
+    const nextTeam: 'A' | 'B' = p.teamId === 'A' ? 'B' : 'A';
+    setMovingId(p.participantId);
+    setError('');
+    try {
+      await onMoveTeam(p.participantId, nextTeam);
+      await loadParticipants();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to move participant team.');
+    } finally {
+      setMovingId(null);
     }
   }
 
@@ -292,8 +322,8 @@ export function ParticipantManagementPanel({
             className="min-h-10 w-full max-w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3 py-2 text-xs font-medium text-[#1D1628] outline-none focus:border-[#6C3CE9]"
           >
             <option value="ALL">All Teams</option>
-            <option value="A">Team A</option>
-            <option value="B">Team B</option>
+            <option value="A">{teamA.name}</option>
+            <option value="B">{teamB.name}</option>
           </select>
         )}
       </div>
@@ -351,9 +381,9 @@ export function ParticipantManagementPanel({
                 {data?.gameType === 'TUG_OF_WAR' && (
                   <td className="px-3.5 py-2.5 font-mono font-bold">
                     {p.teamId === 'A' ? (
-                      <span className="text-[#E64946]">Team A</span>
+                      <span style={{ color: teamA.color }}>{teamA.shortName}</span>
                     ) : p.teamId === 'B' ? (
-                      <span className="text-[#2575FC]">Team B</span>
+                      <span style={{ color: teamB.color }}>{teamB.shortName}</span>
                     ) : (
                       '—'
                     )}
@@ -362,7 +392,11 @@ export function ParticipantManagementPanel({
                 <td className="px-3.5 py-2.5 font-mono tabular-nums">
                   <div className="font-bold text-[#1D1628]">{formatScoreMilli(p.scoreMilli)}</div>
                   <div className="text-[10px] text-[#544C63]">
-                    {p.correctCount}✓ {p.wrongCount}✕ · {formatDurationMs(p.totalAnswerTimeMs)}
+                    {p.correctCount}✓ {p.wrongCount}✕
+                    {typeof totalQuestions === 'number' && totalQuestions > 0
+                      ? ` · ${Math.min(totalQuestions, p.correctCount + p.wrongCount + p.unansweredCount)}/${totalQuestions}`
+                      : ''}{' '}
+                    · {formatDurationMs(p.totalAnswerTimeMs)}
                   </div>
                 </td>
                 <td className="px-3.5 py-2.5">
@@ -380,24 +414,42 @@ export function ParticipantManagementPanel({
                         <WifiOff className="h-3.5 w-3.5" /> Offline
                       </span>
                     )}
-                    {p.finishedAtMs && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#6C3CE9]">
+                    {p.finishedAtMs ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#0F4C5C]">
                         <CheckCircle2 className="h-3 w-3" /> Finished
                       </span>
-                    )}
+                    ) : data?.status === 'IN_PROGRESS' && !p.removed && p.connectionStatus !== 'REVOKED' ? (
+                      <span className="text-[10px] font-bold text-[#544C63]">
+                        {p.connectionStatus === 'CONNECTED' ? 'Answering' : 'Disconnected'}
+                      </span>
+                    ) : null}
                   </div>
                 </td>
                 <td className="px-3.5 py-2.5 text-right">
                   {p.removed ? (
                     <Button type="button" size="sm" variant="secondary" loading={removingId === p.participantId}
-                      disabled={data?.status !== 'LOBBY' || removingId !== null}
+                      disabled={(data?.status !== 'LOBBY' && data?.status !== 'CREATED') || removingId !== null}
                       onClick={() => void changeRemoval(p, true)}>Restore</Button>
                   ) : p.connectionStatus === 'REVOKED' ? (
                     <span className="text-[11px] text-[#544C63]">Session revoked</span>
-                  ) : data?.status === 'LOBBY' ? (
-                    <Button type="button" size="sm" variant="danger" loading={removingId === p.participantId}
-                      disabled={removingId !== null}
-                      onClick={() => setConfirmRemoveId(p.participantId)}>Remove</Button>
+                  ) : data?.status === 'LOBBY' || data?.status === 'CREATED' ? (
+                    <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                      {data.gameType === 'TUG_OF_WAR' && onMoveTeam && p.teamId && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          loading={movingId === p.participantId}
+                          disabled={movingId !== null}
+                          onClick={() => void handleMoveTeamClick(p)}
+                        >
+                          Move → {p.teamId === 'A' ? teamB.shortName : teamA.shortName}
+                        </Button>
+                      )}
+                      <Button type="button" size="sm" variant="danger" loading={removingId === p.participantId}
+                        disabled={removingId !== null}
+                        onClick={() => setConfirmRemoveId(p.participantId)}>Remove</Button>
+                    </div>
                   ) : confirmRevokeId === p.participantId ? (
                     <div className="inline-flex items-center gap-1.5">
                       <Button

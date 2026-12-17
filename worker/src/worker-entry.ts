@@ -17,6 +17,7 @@ import {
   createStudent,
   deactivateAllStudents,
   deleteAllStudents,
+  getStudentById,
   importStudents,
   searchStudentsWithMeta,
   setStudentActiveStatus,
@@ -28,6 +29,7 @@ import {
   AdminLoginRequestSchema,
   SafeIdSchema,
   AuthorizedRosterEntrySchema,
+  VerifyStudentRequestSchema,
 } from './protocol/http-schemas';
 
 export { GameCoordinator, GameRoom, QuestionBank };
@@ -522,6 +524,71 @@ async function handleHttpOrWsRoute(request: Request, env: WorkerEnv): Promise<Re
         return jsonResponse(result);
       }
 
+      // Public standalone Student ID directory lookup (allows verifying ID in D1 before knowing a Match Code)
+      if (request.method === 'POST' && path === '/api/students/lookup') {
+        if (!env.STUDENT_REGISTRY) {
+          return errorResponse(
+            'STUDENT_REGISTRY_NOT_CONFIGURED',
+            'The campus Student Registry is not provisioned in this environment yet.',
+            503,
+          );
+        }
+        const body = await parseBoundedJsonBody(request, MAX_PUBLIC_HTTP_BODY_BYTES);
+        const parsed = VerifyStudentRequestSchema.safeParse(body);
+        if (!parsed.success) {
+          return errorResponse(
+            'INVALID_STUDENT_ID_FORMAT',
+            parsed.error.issues.map((i) => i.message).join('; '),
+            400,
+          );
+        }
+        const record = await getStudentById(env, parsed.data.studentId);
+        if (!record) {
+          return jsonResponse({
+            matchId: 'directory',
+            verificationMode: 'PERMANENT_REGISTRY',
+            verified: false,
+            canJoin: false,
+            allowManualEntry: true,
+            identitySource: null,
+            reasonCode: 'NOT_FOUND',
+            message:
+              'Student ID is not available in the campus directory yet. Contact your Admin to add your details.',
+            student: null,
+          });
+        }
+        if (!record.isActive) {
+          return jsonResponse({
+            matchId: 'directory',
+            verificationMode: 'PERMANENT_REGISTRY',
+            verified: false,
+            canJoin: false,
+            allowManualEntry: false,
+            identitySource: null,
+            reasonCode: 'STUDENT_INACTIVE',
+            message:
+              'This Student ID is currently marked inactive in the campus directory. Ask your Admin to reactivate it.',
+            student: null,
+          });
+        }
+        return jsonResponse({
+          matchId: 'directory',
+          verificationMode: 'PERMANENT_REGISTRY',
+          verified: true,
+          canJoin: true,
+          allowManualEntry: false,
+          identitySource: 'PERMANENT_REGISTRY',
+          message: 'Student ID found in the campus directory.',
+          student: {
+            studentId: record.studentId,
+            fullName: record.fullName,
+            rollNumber: record.rollNumber ?? null,
+            branch: record.branch ?? null,
+            section: record.section ?? null,
+          },
+        });
+      }
+
       // Permanent campus student registry (D1; never stored in realtime Durable Objects).
       if (path === '/api/admin/students') {
         const adminId = await requireAdmin(request, env);
@@ -785,6 +852,13 @@ async function handleHttpOrWsRoute(request: Request, env: WorkerEnv): Promise<Re
             rosterVerificationRequired: Boolean(snapshot.rosterVerificationRequired),
             usePermanentStudentRegistry: Boolean(snapshot.usePermanentStudentRegistry),
             verificationMode: snapshot.verificationMode ?? 'OPEN',
+            lobbyLocked: Boolean(snapshot.lobbyLocked),
+            allowTeamSwitch: Boolean(snapshot.allowTeamSwitch),
+            ...(snapshot.teamAName ? { teamAName: snapshot.teamAName } : {}),
+            ...(snapshot.teamBName ? { teamBName: snapshot.teamBName } : {}),
+            ...(snapshot.teamAColor ? { teamAColor: snapshot.teamAColor } : {}),
+            ...(snapshot.teamBColor ? { teamBColor: snapshot.teamBColor } : {}),
+            ...(snapshot.announcement ? { announcement: snapshot.announcement } : {}),
             timerMode: snapshot.timerMode ?? 'PER_QUESTION',
             ...(snapshot.wholeQuizTimerSec != null
               ? { wholeQuizTimerSec: snapshot.wholeQuizTimerSec }
@@ -937,6 +1011,49 @@ async function handleHttpOrWsRoute(request: Request, env: WorkerEnv): Promise<Re
             rejectedAttempts: data.rejectedAttempts,
             rejectedJoinAttempts: data.rejectedAttempts,
           });
+        }
+
+        // Player self team switch in Waiting Room: POST /api/matches/:matchId/switch-team
+        if (request.method === 'POST' && subPath === 'switch-team') {
+          const registered = await coordinator.getMatchStatus(matchId);
+          if (!registered) return errorResponse('NOT_FOUND', 'Match not found', 404);
+          const body = await parseBoundedJsonBody(request, MAX_PUBLIC_HTTP_BODY_BYTES);
+          const res = await getRoomStub(env, matchId).switchOwnTeamHttp(body);
+          return jsonResponse(res);
+        }
+
+        // Editable Waiting Room config across ALL modes: PATCH /api/matches/:matchId/lobby-config
+        if (request.method === 'PATCH' && subPath === 'lobby-config') {
+          const adminId = await requireAdmin(request, env);
+          const registered = await coordinator.getMatchStatus(matchId);
+          if (!registered) return errorResponse('NOT_FOUND', 'Match not found', 404);
+          const body = await parseBoundedJsonBody(request, MAX_PUBLIC_HTTP_BODY_BYTES);
+          const res = await getRoomStub(env, matchId).updateLobbyConfig({ adminId, rawBody: body });
+          if (res.snapshot.title && res.snapshot.title !== registered.title) {
+            await coordinator.syncMatchTitle(matchId, res.snapshot.title);
+          }
+          return jsonResponse(res);
+        }
+
+        // Admin move participant between teams: POST /api/matches/:matchId/participants/:participantId/move-team
+        const participantMoveRoute = /^participants\/([^/]+)\/move-team$/.exec(subPath);
+        if (participantMoveRoute && request.method === 'POST') {
+          const adminId = await requireAdmin(request, env);
+          const registered = await coordinator.getMatchStatus(matchId);
+          if (!registered) return errorResponse('NOT_FOUND', 'Match not found', 404);
+          const body = await parseBoundedJsonBody(request, MAX_PUBLIC_HTTP_BODY_BYTES);
+          const teamId =
+            body && typeof body === 'object' && ((body as { teamId?: unknown }).teamId === 'A' || (body as { teamId?: unknown }).teamId === 'B')
+              ? ((body as { teamId: 'A' | 'B' }).teamId)
+              : null;
+          if (!teamId) return errorResponse('VALIDATION_ERROR', 'teamId must be A or B', 400);
+          const participantId = decodeURIComponent(participantMoveRoute[1]);
+          const res = await getRoomStub(env, matchId).moveWaitingRoomParticipant({
+            adminId,
+            participantId,
+            teamId,
+          });
+          return jsonResponse(res);
         }
 
         const participantRemovalRoute = /^participants\/([^/]+)\/(remove|restore)$/.exec(subPath);

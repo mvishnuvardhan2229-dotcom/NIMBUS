@@ -163,6 +163,14 @@ export function resolveLiveQuizMatchRules(
   const resolvedProfile: ScoringProfile =
     customInput?.scoringProfile ?? (negMilli > 0 ? 'ACCURACY_NEGATIVE' : 'ACCURACY_ONLY');
 
+  if (payload.gameType === 'LIVE_QUIZ' && resolvedProfile === 'ACCURACY_PLUS_SPEED') {
+    throw new RuleValidationError(
+      'VALIDATION_ERROR',
+      'Live Quiz supports only Accuracy Only, Official Standard, and Accuracy + Negative Marking profiles',
+      400,
+    );
+  }
+
   const hasWholeQuizTimer =
     customInput?.wholeQuizTimerSec !== undefined && customInput.wholeQuizTimerSec >= 10;
 

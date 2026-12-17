@@ -96,6 +96,7 @@ export interface TeamIdentityMeta {
   readonly shortName: string;
   readonly badgeLabel: string;
   readonly fullLabel: string;
+  readonly color: string;
 }
 
 export const TEAM_IDENTITIES: Readonly<Record<'A' | 'B', TeamIdentityMeta>> = {
@@ -105,6 +106,7 @@ export const TEAM_IDENTITIES: Readonly<Record<'A' | 'B', TeamIdentityMeta>> = {
     shortName: 'Solaris',
     badgeLabel: 'Squad A',
     fullLabel: 'Team Solaris (A)',
+    color: '#E86A33',
   },
   B: {
     teamId: 'B',
@@ -112,11 +114,32 @@ export const TEAM_IDENTITIES: Readonly<Record<'A' | 'B', TeamIdentityMeta>> = {
     shortName: 'Cobalt',
     badgeLabel: 'Squad B',
     fullLabel: 'Team Cobalt (B)',
+    color: '#1D6FD1',
   },
 };
 
-export function getTeamIdentity(teamId: 'A' | 'B'): TeamIdentityMeta {
-  return TEAM_IDENTITIES[teamId];
+export interface CustomTeamOverrides {
+  readonly teamAName?: string | null;
+  readonly teamBName?: string | null;
+  readonly teamAColor?: string | null;
+  readonly teamBColor?: string | null;
+}
+
+export function getTeamIdentity(teamId: 'A' | 'B', custom?: CustomTeamOverrides | null): TeamIdentityMeta {
+  const base = TEAM_IDENTITIES[teamId];
+  if (!custom) return base;
+  const customName = (teamId === 'A' ? custom.teamAName : custom.teamBName)?.trim();
+  const customColor = (teamId === 'A' ? custom.teamAColor : custom.teamBColor)?.trim();
+  const name = customName || base.name;
+  const shortName = customName ? customName.split(/\s+/)[0] || customName : base.shortName;
+  return {
+    teamId,
+    name,
+    shortName,
+    badgeLabel: customName ? `Squad ${teamId}` : base.badgeLabel,
+    fullLabel: `${name} (${teamId})`,
+    color: customColor && /^#[0-9A-Fa-f]{6}$/.test(customColor) ? customColor : base.color,
+  };
 }
 
 export type TimerMode = 'PER_QUESTION' | 'WHOLE_QUIZ';
@@ -149,8 +172,8 @@ export const SCORING_PROFILES: readonly ScoringProfileOption[] = [
   },
   {
     id: 'OFFICIAL_PDF',
-    label: 'Official PDF Scoring',
-    shortLabel: 'Official PDF',
+    label: 'Official Standard Scoring',
+    shortLabel: 'Official Standard',
     liveQuizSummary: '500 base points plus remaining whole seconds for correct answers; 0 for wrong or unanswered.',
     tugOfWarSummary: 'Official Tug rule: configured question base points for each correct answer; wrong answers earn 0.',
     supportsNegativeMarking: false,
@@ -175,7 +198,7 @@ export const LIVE_QUIZ_SCORING_PROFILES: readonly ScoringProfileOption[] =
 export function formatScoringProfile(profile: ScoringProfile): string {
   switch (profile) {
     case 'OFFICIAL_PDF':
-      return 'Official PDF Scoring (500 + speed bonus)';
+      return 'Official Standard Scoring (500 + speed bonus)';
     case 'ACCURACY_ONLY':
       return 'Accuracy Only (base points)';
     case 'ACCURACY_PLUS_SPEED':

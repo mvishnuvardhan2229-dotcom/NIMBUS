@@ -32,14 +32,12 @@ import {
   SCORING_PROFILES,
   TEAM_IDENTITIES,
   buildCreateMatchPayload,
-  formatRevealPolicy,
   formatScoringProfile,
   formatTimerMode,
   selectQuestionsForMatch,
   type TimerMode,
   type TugQuestionDistributionMode,
 } from '../../lib/match-rules';
-import type { ResultRevealPolicy } from '../../contracts/api';
 import { stageStudentRosterImport, type StagedRosterImportResult } from '../../lib/roster';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -82,19 +80,15 @@ export function MatchCreationWizard({
   // Step 1: Configuration
   const [title, setTitle] = useState('NIMBUS Live Competition');
   const [gameType, setGameType] = useState<GameType>('LIVE_QUIZ');
-  const [maxParticipants, setMaxParticipants] = useState<number>(100);
+  const [maxParticipantsInput, setMaxParticipantsInput] = useState<string>('100');
   const [timerMode, setTimerMode] = useState<TimerMode>('PER_QUESTION');
-  const [uniformPerQuestionSec, setUniformPerQuestionSec] = useState<string>('');
-  const [wholeQuizHours, setWholeQuizHours] = useState<number>(0);
-  const [wholeQuizMinutes, setWholeQuizMinutes] = useState<number>(15);
-  const [wholeQuizSeconds, setWholeQuizSeconds] = useState<number>(0);
+  const [wholeQuizHoursInput, setWholeQuizHoursInput] = useState<string>('0');
+  const [wholeQuizMinutesInput, setWholeQuizMinutesInput] = useState<string>('15');
+  const [wholeQuizSecondsInput, setWholeQuizSecondsInput] = useState<string>('0');
   const [scoringProfile, setScoringProfile] = useState<ScoringProfile>('OFFICIAL_PDF');
-  const [resultRevealPolicy, setResultRevealPolicy] = useState<ResultRevealPolicy>('AFTER_ADMIN_PUBLISH');
-  const [negativeMarkingPoints, setNegativeMarkingPoints] = useState<number>(100);
+  const [negativeMarkingInput, setNegativeMarkingInput] = useState<string>('100');
   const [jumbleQuestions, setJumbleQuestions] = useState<boolean>(true);
   const [tugDistributionMode, setTugDistributionMode] = useState<TugQuestionDistributionMode>('SHARED_SET');
-  const [allowAnswerChange, setAllowAnswerChange] = useState<boolean>(false);
-  const [allowCustomNavigation, setAllowCustomNavigation] = useState<boolean>(false);
   const [verificationMode, setVerificationMode] = useState<VerificationMode>('OPEN');
   const [stagedRoster, setStagedRoster] = useState<StagedRosterImportResult | null>(null);
   const [rosterError, setRosterError] = useState('');
@@ -105,11 +99,24 @@ export function MatchCreationWizard({
   const [selectedPackId, setSelectedPackId] = useState<string>(
     () => initialPackId || questionPacks[0]?.packId || '',
   );
-  const [requestedCount, setRequestedCount] = useState<number>(() => {
+  const [requestedCountInput, setRequestedCountInput] = useState<string>(() => {
     const initial = questionPacks.find((p) => p.packId === (initialPackId || questionPacks[0]?.packId));
-    return initial ? initial.questions.length : 10;
+    return String(initial ? initial.questions.length : 10);
   });
   const [rawJson, setRawJson] = useState<string>('');
+
+  const parsedMaxParticipants =
+    maxParticipantsInput.trim() === '' ? NaN : Math.round(Number(maxParticipantsInput));
+  const maxParticipants = Number.isFinite(parsedMaxParticipants) ? parsedMaxParticipants : 0;
+  const parsedRequestedCount =
+    requestedCountInput.trim() === '' ? 0 : Math.round(Number(requestedCountInput));
+  const requestedCount = Number.isFinite(parsedRequestedCount) ? parsedRequestedCount : 0;
+  const parsedNegPoints =
+    negativeMarkingInput.trim() === '' ? NaN : Number(negativeMarkingInput);
+  const negativeMarkingPoints = Number.isFinite(parsedNegPoints) ? parsedNegPoints : 0;
+  const wholeQuizHours = Math.max(0, Math.min(4, Math.round(Number(wholeQuizHoursInput) || 0)));
+  const wholeQuizMinutes = Math.max(0, Math.min(59, Math.round(Number(wholeQuizMinutesInput) || 0)));
+  const wholeQuizSeconds = Math.max(0, Math.min(59, Math.round(Number(wholeQuizSecondsInput) || 0)));
 
   // Stable requestId per creation attempt (regenerated only after successful launch or edits)
   const [requestId, setRequestId] = useState<string>(() => makeRequestId());
@@ -170,7 +177,7 @@ export function MatchCreationWizard({
 
   function handleGameTypeChange(nextType: GameType): void {
     setGameType(nextType);
-    setMaxParticipants(nextType === 'TUG_OF_WAR' ? 10 : 100);
+    setMaxParticipantsInput(nextType === 'TUG_OF_WAR' ? '10' : '100');
     if (nextType === 'LIVE_QUIZ' && scoringProfile === 'ACCURACY_PLUS_SPEED') {
       setScoringProfile('OFFICIAL_PDF');
     }
@@ -182,7 +189,7 @@ export function MatchCreationWizard({
     setSelectedPackId(packId);
     const pack = questionPacks.find((p) => p.packId === packId);
     if (pack) {
-      setRequestedCount(pack.questions.length);
+      setRequestedCountInput(String(pack.questions.length));
     }
     setStepError('');
     setRequestId(makeRequestId());
@@ -210,13 +217,16 @@ export function MatchCreationWizard({
   }
 
   const wholeQuizTotalSec =
-    Math.max(0, Math.round(wholeQuizHours)) * 3600 +
-    Math.max(0, Math.round(wholeQuizMinutes)) * 60 +
-    Math.max(0, Math.round(wholeQuizSeconds));
+    wholeQuizHours * 3600 +
+    wholeQuizMinutes * 60 +
+    wholeQuizSeconds;
 
   function validateStep1(): string | null {
     if (!title.trim()) return 'Enter a competition title.';
-    if (gameType === 'TUG_OF_WAR' && (maxParticipants < 2 || maxParticipants > 10)) {
+    if (
+      !Number.isFinite(parsedMaxParticipants) ||
+      (gameType === 'TUG_OF_WAR' && (maxParticipants < 2 || maxParticipants > 10))
+    ) {
       return 'Tug of War supports between 2 and 10 total players (maximum 5 per team).';
     }
     if (gameType === 'LIVE_QUIZ' && (maxParticipants < 1 || maxParticipants > 500)) {
@@ -225,13 +235,10 @@ export function MatchCreationWizard({
     if (timerMode === 'WHOLE_QUIZ' && (wholeQuizTotalSec < 10 || wholeQuizTotalSec > 14_400)) {
       return 'Whole-quiz timer must be between 10 seconds and 4 hours (04:00:00). Rejecting zero or out-of-range duration.';
     }
-    if (timerMode === 'PER_QUESTION' && uniformPerQuestionSec.trim() !== '') {
-      const parsed = Number(uniformPerQuestionSec);
-      if (!Number.isFinite(parsed) || parsed < 5 || parsed > 3600) {
-        return 'Per-question override must be between 5 and 3,600 seconds (or leave blank to use pack timings).';
-      }
-    }
-    if (scoringProfile === 'ACCURACY_NEGATIVE' && (negativeMarkingPoints < 0 || negativeMarkingPoints > 1000)) {
+    if (
+      scoringProfile === 'ACCURACY_NEGATIVE' &&
+      (!Number.isFinite(parsedNegPoints) || negativeMarkingPoints < 0 || negativeMarkingPoints > 1000)
+    ) {
       return 'Negative marking penalty must be between 0 and 1,000 points.';
     }
     if (verificationMode === 'MATCH_ROSTER' && (!stagedRoster || stagedRoster.validEntries.length === 0)) {
@@ -291,10 +298,6 @@ export function MatchCreationWizard({
 
     const wholeQuizTimerSec =
       timerMode === 'WHOLE_QUIZ' ? wholeQuizTotalSec : null;
-    const perQuestionOverride =
-      timerMode === 'PER_QUESTION' && uniformPerQuestionSec.trim() !== ''
-        ? Math.round(Number(uniformPerQuestionSec))
-        : null;
 
     const authorizedRoster: readonly AuthorizedRosterEntry[] | undefined =
       verificationMode === 'MATCH_ROSTER' && stagedRoster
@@ -302,12 +305,14 @@ export function MatchCreationWizard({
         : undefined;
 
     try {
+      const isWholeQuiz = timerMode === 'WHOLE_QUIZ';
       const payload = buildCreateMatchPayload({
         requestId,
         title: title.trim(),
         gameType,
         mode: 'CUSTOM',
-        resultRevealPolicy,
+        // Finalized policy: players automatically see own score + full review on finish; public ranks publish only when Admin approves.
+        resultRevealPolicy: 'AFTER_ADMIN_PUBLISH',
         officialTimeLimitSec: 60,
         maxParticipants,
         questionDistributionMode: gameType === 'TUG_OF_WAR' ? tugDistributionMode : undefined,
@@ -315,23 +320,12 @@ export function MatchCreationWizard({
         requireRosterVerification: verificationMode === 'MATCH_ROSTER',
         authorizedRoster,
         jumbleQuestions,
-        perQuestionTimeLimitOverrideSec: perQuestionOverride,
         questions: subsetSelection.selected,
         customOptions: {
           scoringProfile,
           negativeMarkingPoints: scoringProfile === 'ACCURACY_NEGATIVE' ? negativeMarkingPoints : 0,
-          allowAnswerChange:
-            gameType === 'LIVE_QUIZ'
-              ? timerMode === 'WHOLE_QUIZ'
-                ? true
-                : allowAnswerChange
-              : false,
-          allowCustomNavigation:
-            gameType === 'LIVE_QUIZ'
-              ? timerMode === 'WHOLE_QUIZ'
-                ? true
-                : allowCustomNavigation
-              : false,
+          allowAnswerChange: gameType === 'LIVE_QUIZ' ? isWholeQuiz : false,
+          allowCustomNavigation: gameType === 'LIVE_QUIZ' ? isWholeQuiz : false,
           wholeQuizTimerSec,
         },
       });
@@ -451,12 +445,13 @@ export function MatchCreationWizard({
               </label>
               <div className="flex flex-wrap items-center gap-3">
                 <input
-                  type="number"
-                  min={gameType === 'TUG_OF_WAR' ? 2 : 1}
-                  max={gameType === 'TUG_OF_WAR' ? 10 : 500}
-                  value={maxParticipants}
-                  onChange={(e) => setMaxParticipants(Number(e.target.value) || 0)}
-                  className="min-h-11 w-36 max-w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3.5 py-2.5 font-mono text-sm font-bold text-[#1D1628] tabular-nums outline-none focus:border-[#6C3CE9]"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={maxParticipantsInput}
+                  onChange={(e) => setMaxParticipantsInput(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
+                  placeholder={gameType === 'TUG_OF_WAR' ? '10' : '100'}
+                  className="min-h-11 w-36 max-w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3.5 py-2.5 font-mono text-sm font-bold text-[#1D1628] tabular-nums outline-none focus:border-[#0F4C5C]"
                 />
                 <p className="text-xs text-[#544C63]">
                   {gameType === 'TUG_OF_WAR'
@@ -544,8 +539,7 @@ export function MatchCreationWizard({
               >
                 <p className="font-display text-sm font-bold text-[#1D1628]">Per-Question Timer</p>
                 <p className="mt-1 text-xs text-[#544C63]">
-                  Each question runs on its own countdown timer from the question pack (or an
-                  optional uniform override below).
+                  Each question automatically uses its own individual duration saved in the Question Bank. No separate override needed.
                 </p>
               </button>
 
@@ -555,7 +549,7 @@ export function MatchCreationWizard({
                 className={[
                   'min-w-0 rounded-xl border p-4 text-left transition-all cursor-pointer',
                   timerMode === 'WHOLE_QUIZ'
-                    ? 'border-[#6C3CE9] bg-[#EDE6FF]/70 text-[#1D1628]'
+                    ? 'border-[#0F4C5C] bg-[#E0F2FE]/55 text-[#1D1628]'
                     : 'border-[#DFD8C8] bg-[#FAF8F2] text-[#544C63] hover:border-[#1D1628]/40',
                 ].join(' ')}
               >
@@ -568,30 +562,17 @@ export function MatchCreationWizard({
             </div>
 
             {timerMode === 'PER_QUESTION' ? (
-              <div className="calm-subpanel mt-3 flex flex-wrap items-center gap-3 rounded-xl p-4">
-                <label className="text-xs font-semibold text-[#1D1628]">
-                  Optional uniform time per question (sec):
-                </label>
-                <input
-                  type="number"
-                  min={5}
-                  max={3600}
-                  placeholder="Use pack timings"
-                  value={uniformPerQuestionSec}
-                  onChange={(e) => setUniformPerQuestionSec(e.target.value)}
-                  className="min-h-10 w-40 max-w-full box-border rounded-xl border border-[#DFD8C8] bg-white px-3 py-1.5 font-mono text-xs text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]"
-                />
-                <span className="text-[11px] text-[#544C63]">
-                  Leave blank to keep each question&apos;s own time limit.
-                </span>
+              <div className="calm-subpanel mt-3 rounded-xl p-4 text-xs text-[#544C63]">
+                <span className="font-bold text-[#1D1628]">Automatic per-question countdowns:</span>{' '}
+                Every selected question keeps its configured duration from the Question Bank. Participants move forward immediately upon selecting an answer or when that question&apos;s timer expires.
               </div>
             ) : (
-              <div className="mt-3 space-y-3 rounded-xl border border-[#6C3CE9]/35 bg-[#EDE6FF]/50 p-4">
+              <div className="mt-3 space-y-3 rounded-xl border border-[#0F4C5C]/30 bg-[#E0F2FE]/40 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-[#1D1628]">
                     Whole-Quiz Duration (Hours : Minutes : Seconds)
                   </span>
-                  <span className="rounded-lg border border-[#6C3CE9]/30 bg-white px-2.5 py-1 font-mono text-xs font-extrabold text-[#4E23C4] tabular-nums">
+                  <span className="rounded-lg border border-[#0F4C5C]/30 bg-white px-2.5 py-1 font-mono text-xs font-extrabold text-[#0F4C5C] tabular-nums">
                     Configured:{' '}
                     {`${String(Math.floor(wholeQuizTotalSec / 3600)).padStart(2, '0')}:${String(
                       Math.floor((wholeQuizTotalSec % 3600) / 60),
@@ -605,24 +586,24 @@ export function MatchCreationWizard({
                     [
                       {
                         label: 'Hours',
-                        value: wholeQuizHours,
-                        min: 0,
+                        raw: wholeQuizHoursInput,
+                        num: wholeQuizHours,
                         max: 4,
-                        onChange: (v: number) => setWholeQuizHours(Math.max(0, Math.min(4, v))),
+                        setRaw: setWholeQuizHoursInput,
                       },
                       {
                         label: 'Minutes',
-                        value: wholeQuizMinutes,
-                        min: 0,
+                        raw: wholeQuizMinutesInput,
+                        num: wholeQuizMinutes,
                         max: 59,
-                        onChange: (v: number) => setWholeQuizMinutes(Math.max(0, Math.min(59, v))),
+                        setRaw: setWholeQuizMinutesInput,
                       },
                       {
                         label: 'Seconds',
-                        value: wholeQuizSeconds,
-                        min: 0,
+                        raw: wholeQuizSecondsInput,
+                        num: wholeQuizSeconds,
                         max: 59,
-                        onChange: (v: number) => setWholeQuizSeconds(Math.max(0, Math.min(59, v))),
+                        setRaw: setWholeQuizSecondsInput,
                       },
                     ] as const
                   ).map((unit) => (
@@ -637,25 +618,28 @@ export function MatchCreationWizard({
                         <button
                           type="button"
                           aria-label={`Decrease ${unit.label}`}
-                          onClick={() => unit.onChange(unit.value - 1)}
-                          className="grid h-8 w-8 place-items-center rounded-lg border border-[#DFD8C8] bg-[#FAF8F2] text-sm font-black text-[#1D1628] hover:border-[#6C3CE9] cursor-pointer"
+                          onClick={() => unit.setRaw(String(Math.max(0, unit.num - 1)))}
+                          className="grid h-8 w-8 place-items-center rounded-lg border border-[#DFD8C8] bg-[#FAF8F2] text-sm font-black text-[#1D1628] hover:border-[#0F4C5C] cursor-pointer"
                         >
                           −
                         </button>
                         <input
-                          type="number"
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
                           aria-label={`Whole quiz ${unit.label.toLowerCase()}`}
-                          min={unit.min}
-                          max={unit.max}
-                          value={unit.value}
-                          onChange={(e) => unit.onChange(Math.round(Number(e.target.value) || 0))}
-                          className="h-8 w-14 rounded-lg border border-[#DFD8C8] bg-[#FAF8F2] text-center font-mono text-sm font-bold text-[#1D1628] tabular-nums outline-none focus:border-[#6C3CE9]"
+                          value={unit.raw}
+                          onChange={(e) => unit.setRaw(e.target.value.replace(/[^0-9]/g, '').slice(0, 2))}
+                          onBlur={() =>
+                            unit.setRaw(String(Math.max(0, Math.min(unit.max, Number(unit.raw) || 0))))
+                          }
+                          className="h-8 w-14 rounded-lg border border-[#DFD8C8] bg-[#FAF8F2] text-center font-mono text-sm font-bold text-[#1D1628] tabular-nums outline-none focus:border-[#0F4C5C]"
                         />
                         <button
                           type="button"
                           aria-label={`Increase ${unit.label}`}
-                          onClick={() => unit.onChange(unit.value + 1)}
-                          className="grid h-8 w-8 place-items-center rounded-lg border border-[#DFD8C8] bg-[#FAF8F2] text-sm font-black text-[#1D1628] hover:border-[#6C3CE9] cursor-pointer"
+                          onClick={() => unit.setRaw(String(Math.min(unit.max, unit.num + 1)))}
+                          className="grid h-8 w-8 place-items-center rounded-lg border border-[#DFD8C8] bg-[#FAF8F2] text-sm font-black text-[#1D1628] hover:border-[#0F4C5C] cursor-pointer"
                         >
                           +
                         </button>
@@ -664,7 +648,7 @@ export function MatchCreationWizard({
                   ))}
                 </div>
                 <p className="text-[11px] text-[#544C63]">
-                  Participants can move Previous / Next, Save &amp; Next, and Finish Quiz before the server deadline expires (10s min, 4h max).
+                  Participants can move Previous, Save &amp; Previous, Save &amp; Next, Next, and submit once all questions are answered (10s min, 4h max).
                 </p>
               </div>
             )}
@@ -729,8 +713,8 @@ export function MatchCreationWizard({
               <p className="font-bold text-[#1D1628]">How to choose</p>
               <p className="mt-1">
                 {gameType === 'LIVE_QUIZ'
-                  ? 'Official PDF follows the competition rule (500 base points plus whole seconds remaining). Accuracy Only awards question base points regardless of speed; Accuracy + Negative Marking deducts your configured decimal penalty for wrong answers (0 for unanswered).'
-                  : 'For Tug of War, Official PDF follows the document: each correct answer adds that question’s configured points to the team; wrong answers add zero. Accuracy + Speed and Negative Marking are optional custom variations. The rope moves from the server-calculated team score difference.'}
+                  ? 'Official Standard follows the competition rule (500 base points plus whole seconds remaining). Accuracy Only awards question base points regardless of speed; Accuracy + Negative Marking deducts your configured decimal penalty for wrong answers (0 for unanswered).'
+                  : 'For Tug of War, Official Standard follows the competition rule: each correct answer adds that question’s configured points to the team; wrong answers add zero. Accuracy + Speed and Negative Marking are optional custom variations. The rope moves from the server-calculated team score difference.'}
               </p>
               <p className="mt-2 font-medium text-[#1D1628]">
                 Tie-breaker: if total scores are equal, the player / team with the lower total answer time ranks higher.
@@ -743,13 +727,14 @@ export function MatchCreationWizard({
                   Negative Marking Penalty (points deducted per wrong answer):
                 </label>
                 <input
-                  type="number"
-                  min={0}
-                  max={1000}
-                  step={0.5}
-                  value={negativeMarkingPoints}
-                  onChange={(e) => setNegativeMarkingPoints(Math.max(0, Number(e.target.value) || 0))}
-                  className="min-h-10 w-28 max-w-full box-border rounded-xl border border-[#DFD8C8] bg-white px-3 py-1.5 font-mono text-xs font-bold text-[#1D1628] tabular-nums outline-none focus:border-[#6C3CE9]"
+                  type="text"
+                  inputMode="decimal"
+                  value={negativeMarkingInput}
+                  onChange={(e) =>
+                    setNegativeMarkingInput(e.target.value.replace(/[^0-9.]/g, '').slice(0, 7))
+                  }
+                  placeholder="100"
+                  className="min-h-10 w-28 max-w-full box-border rounded-xl border border-[#DFD8C8] bg-white px-3 py-1.5 font-mono text-xs font-bold text-[#1D1628] tabular-nums outline-none focus:border-[#0F4C5C]"
                 />
                 <span className="text-[11px] font-semibold text-[#8F6500]">
                   Unanswered questions score 0; wrong answers deduct {negativeMarkingPoints} pts.
@@ -803,82 +788,19 @@ export function MatchCreationWizard({
                 </div>
               </div>
             ) : (
-              <div className="calm-subpanel min-w-0 space-y-2.5 rounded-xl p-4">
+              <div className="calm-subpanel min-w-0 space-y-2 rounded-xl p-4">
                 <p className="font-display text-sm font-bold text-[#1D1628]">
-                  Participant Interaction Options
+                  {timerMode === 'WHOLE_QUIZ'
+                    ? 'Whole-Quiz Navigation & Answer Updates (Auto-Enabled)'
+                    : 'Sequential Answer Locking (Auto-Enabled)'}
                 </p>
-                <label className="flex cursor-pointer items-center gap-2.5 text-xs text-[#544C63]">
-                  <input
-                    type="checkbox"
-                    checked={allowAnswerChange}
-                    onChange={(e) => setAllowAnswerChange(e.target.checked)}
-                    className="h-4 w-4 accent-[#6C3CE9]"
-                  />
-                  Allow participants to change their answer before the round closes
-                </label>
-                <label className="flex cursor-pointer items-center gap-2.5 text-xs text-[#544C63]">
-                  <input
-                    type="checkbox"
-                    checked={allowCustomNavigation}
-                    onChange={(e) => setAllowCustomNavigation(e.target.checked)}
-                    className="h-4 w-4 accent-[#6C3CE9]"
-                  />
-                  Enable custom question navigation by host
-                </label>
+                <p className="text-xs leading-relaxed text-[#544C63]">
+                  {timerMode === 'WHOLE_QUIZ'
+                    ? 'Participants will receive questions one at a time in a randomized order. They can move between questions using Previous and Next controls, save answers, revisit unanswered questions, modify saved answers until the quiz ends, and submit once all questions are answered.'
+                    : 'Questions display one by one using each question’s Question Bank duration. Selecting an answer saves & locks it and immediately advances to the next question.'}
+                </p>
               </div>
             )}
-          </div>
-
-          {/* Answer Visibility & Result Publication */}
-          <div className="border-t border-[#DFD8C8] pt-5">
-            <div className="flex items-center gap-2">
-              <Lock className="h-4 w-4 text-[#6C3CE9]" />
-              <h3 className="font-display text-sm font-bold text-[#1D1628]">
-                Answer Visibility &amp; Result Release
-              </h3>
-            </div>
-            <p className="mt-1 text-xs text-[#544C63]">
-              Enforced on the backend GameRoom Durable Object. The public leaderboard stays hidden until you click Publish Results.
-            </p>
-            <div className="mt-3 grid gap-3 md:grid-cols-3">
-              {(
-                [
-                  {
-                    policy: 'IMMEDIATE' as ResultRevealPolicy,
-                    title: 'Show Answers Immediately',
-                    desc: 'Students see right/wrong feedback right after each submitted answer.',
-                  },
-                  {
-                    policy: 'AFTER_ADMIN_PUBLISH' as ResultRevealPolicy,
-                    title: 'Show Answers After Quiz',
-                    desc: 'Hidden mid-quiz; unlocks in personal review once completed or published.',
-                  },
-                  {
-                    policy: 'SCORE_ONLY' as ResultRevealPolicy,
-                    title: 'Never Reveal Answers',
-                    desc: 'Final scores publish after Admin approval, but answer keys stay hidden forever.',
-                  },
-                ] as const
-              ).map((opt) => {
-                const active = resultRevealPolicy === opt.policy;
-                return (
-                  <button
-                    key={opt.policy}
-                    type="button"
-                    onClick={() => setResultRevealPolicy(opt.policy)}
-                    className={[
-                      'min-w-0 rounded-xl border p-3.5 text-left transition-all cursor-pointer',
-                      active
-                        ? 'border-[#6C3CE9] bg-[#EDE6FF]/70 text-[#1D1628]'
-                        : 'border-[#DFD8C8] bg-[#FAF8F2] text-[#544C63] hover:border-[#1D1628]/40',
-                    ].join(' ')}
-                  >
-                    <p className="font-display text-xs font-bold text-[#1D1628]">{opt.title}</p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-[#544C63]">{opt.desc}</p>
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
           {/* Student Verification */}
@@ -1125,21 +1047,22 @@ export function MatchCreationWizard({
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <input
-                  type="number"
-                  min={1}
-                  max={500}
-                  value={requestedCount}
-                  onChange={(e) => setRequestedCount(Number(e.target.value) || 0)}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={requestedCountInput}
+                  onChange={(e) => setRequestedCountInput(e.target.value.replace(/[^0-9]/g, '').slice(0, 3))}
+                  placeholder="10"
                   aria-label="Number of questions to include"
-                  className="min-h-10 w-24 box-border rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 font-mono text-sm font-bold text-[#1D1628] tabular-nums outline-none focus:border-[#6C3CE9]"
+                  className="min-h-10 w-24 box-border rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 font-mono text-sm font-bold text-[#1D1628] tabular-nums outline-none focus:border-[#0F4C5C]"
                 />
                 {[5, 10, 20].map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     disabled={parsedPool.questions.length < preset}
-                    onClick={() => setRequestedCount(preset)}
-                    className="min-h-10 rounded-xl border border-[#DFD8C8] bg-white px-2.5 py-2 font-mono text-xs font-bold text-[#544C63] transition-colors hover:border-[#6C3CE9] hover:text-[#1D1628] disabled:cursor-not-allowed disabled:opacity-35"
+                    onClick={() => setRequestedCountInput(String(preset))}
+                    className="min-h-10 rounded-xl border border-[#DFD8C8] bg-white px-2.5 py-2 font-mono text-xs font-bold text-[#544C63] transition-colors hover:border-[#0F4C5C] hover:text-[#1D1628] disabled:cursor-not-allowed disabled:opacity-35"
                   >
                     {preset}Q
                   </button>
@@ -1147,7 +1070,7 @@ export function MatchCreationWizard({
                 {parsedPool.questions.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setRequestedCount(parsedPool.questions.length)}
+                    onClick={() => setRequestedCountInput(String(parsedPool.questions.length))}
                     className="min-h-10 rounded-xl border border-[#6C3CE9]/35 bg-[#EDE6FF] px-3 py-2 font-mono text-xs font-bold text-[#4E23C4] hover:bg-[#E1D4FF]"
                   >
                     All ({parsedPool.questions.length})
@@ -1195,8 +1118,8 @@ export function MatchCreationWizard({
                     </div>
                     <div className="shrink-0 text-right font-mono text-[11px] text-[#544C63] tabular-nums">
                       <div>
-                        {timerMode === 'PER_QUESTION' && uniformPerQuestionSec.trim()
-                          ? `${uniformPerQuestionSec}s`
+                        {gameType === 'LIVE_QUIZ' && timerMode === 'WHOLE_QUIZ'
+                          ? 'Whole-Quiz'
                           : `${q.timeLimitSec}s`}
                       </div>
                       <div className="font-bold text-[#6C3CE9]">{q.basePoints} pts</div>
@@ -1266,9 +1189,7 @@ export function MatchCreationWizard({
               </dd>
               {timerMode === 'PER_QUESTION' && (
                 <dd className="mt-0.5 text-[11px] text-[#544C63]">
-                  {uniformPerQuestionSec.trim()
-                    ? `Uniform ${uniformPerQuestionSec}s per question`
-                    : 'Uses each question’s configured time limit'}
+                  Uses each question’s Question Bank duration
                 </dd>
               )}
             </div>
@@ -1313,12 +1234,12 @@ export function MatchCreationWizard({
             </div>
 
             <div className="calm-subpanel rounded-xl p-4">
-              <dt className="text-[11px] font-bold uppercase tracking-wider text-[#544C63]">Answer &amp; Result Visibility</dt>
+              <dt className="text-[11px] font-bold uppercase tracking-wider text-[#544C63]">Result &amp; Answer Privacy</dt>
               <dd className="mt-1 font-display text-sm font-bold text-[#116944]">
-                {formatRevealPolicy(resultRevealPolicy)}
+                Own Review on Completion · Global Rank After Publish
               </dd>
               <dd className="mt-0.5 text-[11px] text-[#544C63]">
-                Public leaderboard, Top 3 winners, and global rank stay private until Admin publishes.
+                Fixed policy: participants see their own score &amp; Q&amp;A review immediately after finishing; other scores and ranks stay hidden until Admin publishes.
               </dd>
             </div>
           </dl>

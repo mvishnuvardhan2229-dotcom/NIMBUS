@@ -200,6 +200,13 @@ export interface EngineSnapshotView {
   readonly verificationMode?: VerificationMode;
   readonly rosterVerificationRequired?: boolean;
   readonly usePermanentStudentRegistry?: boolean;
+  readonly lobbyLocked?: boolean;
+  readonly allowTeamSwitch?: boolean;
+  readonly teamAName?: string;
+  readonly teamBName?: string;
+  readonly teamAColor?: string;
+  readonly teamBColor?: string;
+  readonly announcement?: string | null;
   readonly finishedParticipantCount?: number;
   readonly totalParticipantCount?: number;
   readonly interruptedReason: string | null;

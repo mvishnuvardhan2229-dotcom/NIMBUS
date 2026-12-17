@@ -16,7 +16,7 @@ function makeCustomQuizBody(
       maxParticipants: 50,
       jumbleQuestions: true,
       customConfig: {
-        scoringProfile: 'ACCURACY_PLUS_SPEED',
+        scoringProfile: 'OFFICIAL_PDF',
         negativeMarkingMilli: 0,
       },
     },

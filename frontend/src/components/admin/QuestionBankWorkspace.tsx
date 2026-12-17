@@ -36,6 +36,7 @@ import {
   serializeQuestionsToXlsx,
   stageQuestionFileImport,
   type StagedImportResult,
+  type StagedRowDiagnostic,
 } from '../../lib/spreadsheet';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -177,109 +178,123 @@ export function QuestionBankWorkspace({
   const [importBusy, setImportBusy] = useState(false);
   const [includeDuplicates, setIncludeDuplicates] = useState(false);
   const [dragActive, setDragActive] = useState(false);
+  const [editingStageRow, setEditingStageRow] = useState<number | null>(null);
+  const [stageEditPrompt, setStageEditPrompt] = useState('');
+  const [stageEditOptA, setStageEditOptA] = useState('Option A');
+  const [stageEditOptB, setStageEditOptB] = useState('Option B');
+  const [stageEditOptC, setStageEditOptC] = useState('Option C');
+  const [stageEditOptD, setStageEditOptD] = useState('Option D');
+  const [stageEditCorrect, setStageEditCorrect] = useState('a');
+  const [stageEditTimeSec, setStageEditTimeSec] = useState('60');
+  const [stageEditPoints, setStageEditPoints] = useState('500');
+
+  const [selectedQuestionIds, setSelectedQuestionIds] = useState<string[]>([]);
+  const [questionPage, setQuestionPage] = useState(1);
+  const QUESTIONS_PER_PAGE = 15;
 
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [notice, setNotice] = useState('');
 
-  // AI Question Generator Prompt Studio & Paste JSON state
-  const [aiSubject, setAiSubject] = useState('Computer Science');
-  const [aiTopic, setAiTopic] = useState('Distributed Systems');
-  const [aiChapter, setAiChapter] = useState('Chapter 1');
-  const [aiCount, setAiCount] = useState(10);
-  const [aiTimeSec, setAiTimeSec] = useState(60);
-  const [aiBasePoints, setAiBasePoints] = useState(500);
-  const [aiQuestionType, setAiQuestionType] = useState<'MULTIPLE_CHOICE' | 'EXACT_MATCH'>('MULTIPLE_CHOICE');
-  const [pastedJsonText, setPastedJsonText] = useState('');
+  // Universal Copy-Ready AI Prompt state
   const [aiCopied, setAiCopied] = useState(false);
 
-  const aiPromptTemplate = useMemo(() => {
-    const safeCount = Math.max(1, Math.min(100, Math.round(aiCount) || 10));
-    const safeTime = Math.max(5, Math.min(3600, Math.round(aiTimeSec) || 60));
-    const safePoints = Math.max(1, Math.min(100_000, Math.round(aiBasePoints) || 500));
-    const safeSubject = aiSubject.trim() || 'General';
-    const safeTopic = aiTopic.trim() || 'General';
-    const safeChapter = aiChapter.trim() || 'Unit 1';
-    const exampleQuestion =
-      aiQuestionType === 'EXACT_MATCH'
-        ? `    {
-      "questionId": "q_001",
-      "orderIndex": 0,
-      "questionType": "EXACT_MATCH",
-      "subject": "${safeSubject}",
-      "topic": "${safeTopic}",
-      "chapter": "${safeChapter}",
-      "prompt": "Question text ending with a blank or concise short-answer prompt",
-      "options": [],
-      "correctOptionId": "primary exact answer",
-      "acceptedAnswers": ["primary exact answer", "accepted alias"],
-      "explanation": "Short rationale shown after answer reveal",
-      "timeLimitSec": ${safeTime},
-      "basePoints": ${safePoints}
-    }`
-        : `    {
-      "questionId": "q_001",
-      "orderIndex": 0,
-      "questionType": "MULTIPLE_CHOICE",
-      "subject": "${safeSubject}",
-      "topic": "${safeTopic}",
-      "chapter": "${safeChapter}",
-      "prompt": "Clear multiple-choice question text",
-      "options": [
-        { "optionId": "a", "label": "Option A" },
-        { "optionId": "b", "label": "Option B" },
-        { "optionId": "c", "label": "Option C" },
-        { "optionId": "d", "label": "Option D" }
+  const universalAiPrompt = [
+    'Generate original competition-grade questions for RGUKT Ongole NIMBUS in strict JSON.',
+    'Fill in these details before sending to your AI tool:',
+    '- Subject: <e.g. Computer Science>',
+    '- Topic: <e.g. Operating Systems>',
+    '- Chapter: <e.g. Process Scheduling>',
+    '- Number of questions: <e.g. 20>',
+    '- Question type: MULTIPLE_CHOICE (4 options a-d) or EXACT_MATCH (short blank)',
+    '- Default timer per question (seconds): <e.g. 60>',
+    '- Base marks per question: <e.g. 500>',
+    '',
+    'Rules:',
+    '1. Return ONLY raw valid JSON matching the exact schema below (no markdown outside JSON).',
+    '2. questionId must match ^[a-zA-Z0-9_-]{4,64}$ (unique per question, e.g. q_001).',
+    '3. For MULTIPLE_CHOICE: provide options a, b, c, d and correctOptionId ("a" | "b" | "c" | "d").',
+    '4. For EXACT_MATCH: set options: [], correctOptionId to primary answer, and acceptedAnswers array.',
+    '',
+    '{',
+    '  "title": "<Subject> - <Topic> Pack",',
+    '  "topic": "<Topic>",',
+    '  "questions": [',
+    '    {',
+    '      "questionId": "q_001",',
+    '      "orderIndex": 0,',
+    '      "questionType": "MULTIPLE_CHOICE",',
+    '      "subject": "<Subject>",',
+    '      "topic": "<Topic>",',
+    '      "chapter": "<Chapter>",',
+    '      "prompt": "Question text here",',
+    '      "options": [',
+    '        { "optionId": "a", "label": "Option A" },',
+    '        { "optionId": "b", "label": "Option B" },',
+    '        { "optionId": "c", "label": "Option C" },',
+    '        { "optionId": "d", "label": "Option D" }',
+    '      ],',
+    '      "correctOptionId": "a",',
+    '      "explanation": "Concise answer rationale",',
+    '      "timeLimitSec": 60,',
+    '      "basePoints": 500',
+    '    }',
+    '  ]',
+    '}',
+  ].join('\n');
+
+  function openStageRowEditor(row: StagedRowDiagnostic): void {
+    setEditingStageRow(row.rowNumber);
+    setStageEditPrompt(row.question?.prompt ?? row.rawPreview ?? '');
+    setStageEditOptA(row.question?.options[0]?.label ?? 'Option A');
+    setStageEditOptB(row.question?.options[1]?.label ?? 'Option B');
+    setStageEditOptC(row.question?.options[2]?.label ?? 'Option C');
+    setStageEditOptD(row.question?.options[3]?.label ?? 'Option D');
+    setStageEditCorrect(row.question?.correctOptionId ?? 'a');
+    setStageEditTimeSec(String(row.question?.timeLimitSec ?? 60));
+    setStageEditPoints(String(row.question?.basePoints ?? 500));
+  }
+
+  function saveStageRowEdit(rowNumber: number): void {
+    if (!stagedImport) return;
+    const candidate = MatchQuestionSchema.safeParse({
+      questionId: `fix_${rowNumber}_${makeId()}`,
+      orderIndex: rowNumber - 1,
+      questionType: 'MULTIPLE_CHOICE',
+      subject: title.trim() || undefined,
+      topic: topic.trim() || undefined,
+      prompt: stageEditPrompt.trim(),
+      options: [
+        { optionId: 'a', label: stageEditOptA.trim() },
+        { optionId: 'b', label: stageEditOptB.trim() },
+        { optionId: 'c', label: stageEditOptC.trim() },
+        { optionId: 'd', label: stageEditOptD.trim() },
       ],
-      "correctOptionId": "a",
-      "explanation": "Short rationale explaining why option a is correct",
-      "timeLimitSec": ${safeTime},
-      "basePoints": ${safePoints}
-    }`;
-
-    return [
-      `Generate ${safeCount} original competition-grade ${aiQuestionType === 'MULTIPLE_CHOICE' ? 'multiple-choice (4 options a-d)' : 'exact-match short-answer'} questions for the RGUKT Ongole NIMBUS arena.`,
-      `Subject: ${safeSubject}`,
-      `Topic: ${safeTopic}`,
-      `Chapter: ${safeChapter}`,
-      `Requirements:`,
-      `- Return ONLY raw valid JSON (no markdown commentary before or after).`,
-      `- Use unique questionId values matching ^[a-zA-Z0-9_-]{4,64}$ (e.g., q_001, q_002, ...).`,
-      `- Include subject, topic, chapter, timeLimitSec (${safeTime}), and basePoints (${safePoints}) on every question.`,
-      `- Correct-answer format: ${aiQuestionType === 'MULTIPLE_CHOICE' ? 'MULTIPLE_CHOICE with optionId "a", "b", "c", "d" and exact matching correctOptionId.' : 'EXACT_MATCH with empty options [] and non-empty acceptedAnswers array for whitespace/case-insensitive matching.'}`,
-      `- Avoid duplicate prompts, ambiguous answers, or difficulty labels.`,
-      ``,
-      `Strict JSON schema:`,
-      `{`,
-      `  "title": "${safeSubject} - ${safeTopic} (${safeCount}Q)",`,
-      `  "topic": "${safeTopic}",`,
-      `  "questions": [`,
-      exampleQuestion,
-      `  ]`,
-      `}`,
-    ].join('\n');
-  }, [aiSubject, aiTopic, aiChapter, aiCount, aiTimeSec, aiBasePoints, aiQuestionType]);
-
-  async function stagePastedJson(): Promise<void> {
-    setImportError('');
-    setStagedImport(null);
-    const trimmed = pastedJsonText.trim();
-    if (!trimmed) {
-      setImportError('Paste JSON generated by an AI assistant or question author first.');
+      correctOptionId: stageEditCorrect,
+      explanation: '',
+      timeLimitSec: Math.max(5, Math.min(3600, Number.parseInt(stageEditTimeSec, 10) || 60)),
+      basePoints: Math.max(1, Math.min(100_000, Number.parseInt(stageEditPoints, 10) || 500)),
+    });
+    if (!candidate.success) {
+      setImportError(candidate.error.issues[0]?.message ?? 'Fix prompt and all 4 options before saving.');
       return;
     }
-    setImportBusy(true);
-    try {
-      const staged = await stageQuestionFileImport({
-        fileName: 'ai-generated-pack.json',
-        textContent: trimmed,
-        existingQuestions: questions,
-      });
-      setStagedImport(staged);
-    } catch (err) {
-      setImportError(err instanceof Error ? err.message : 'Invalid JSON payload.');
-    } finally {
-      setImportBusy(false);
-    }
+    const fixedQ = candidate.data;
+    const nextRows: StagedRowDiagnostic[] = stagedImport.rows.map((r) =>
+      r.rowNumber === rowNumber
+        ? { rowNumber, status: 'valid', question: fixedQ, errors: [], rawPreview: fixedQ.prompt.slice(0, 90) }
+        : r,
+    );
+    setStagedImport({
+      ...stagedImport,
+      rows: nextRows,
+      validQuestions: nextRows
+        .filter((r) => r.status === 'valid' && r.question)
+        .map((r) => r.question as MatchQuestionInput),
+      duplicateRows: nextRows.filter((r) => r.status === 'duplicate'),
+      invalidRows: nextRows.filter((r) => r.status === 'invalid'),
+    });
+    setImportError('');
+    setEditingStageRow(null);
   }
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1395,22 +1410,133 @@ export function QuestionBankWorkspace({
               </div>
             </div>
 
-            {/* Question List */}
-            <div className="space-y-4">
-              {filteredQuestionEntries.map(({ item: q, originalIndex }) => {
-                const isQuestionValid = isQuestionEntryValid(q);
-                const qType: QuestionType = q.questionType ?? 'MULTIPLE_CHOICE';
+            {/* Bulk Multi-Select Toolbar + Pagination */}
+            {filteredQuestionEntries.length > 0 && (() => {
+              const totalPages = Math.max(1, Math.ceil(filteredQuestionEntries.length / QUESTIONS_PER_PAGE));
+              const clampedPage = Math.min(questionPage, totalPages);
+              const paged = filteredQuestionEntries.slice(
+                (clampedPage - 1) * QUESTIONS_PER_PAGE,
+                clampedPage * QUESTIONS_PER_PAGE,
+              );
+              const pagedIds = paged.map((e) => e.item.questionId);
+              const allPageSelected =
+                pagedIds.length > 0 && pagedIds.every((id) => selectedQuestionIds.includes(id));
 
-                return (
-                  <article
-                    key={q.questionId}
-                    className="calm-subpanel min-w-0 rounded-2xl p-4 sm:p-5"
-                  >
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="rounded-lg bg-[#EDE6FF] px-2 py-0.5 font-mono text-xs font-bold text-[#6C3CE9] tabular-nums">
-                          Question #{originalIndex + 1}
+              return (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3.5 py-2.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 font-bold text-[#1D1628]">
+                        <input
+                          type="checkbox"
+                          checked={allPageSelected}
+                          onChange={() => {
+                            if (allPageSelected) {
+                              setSelectedQuestionIds((cur) => cur.filter((id) => !pagedIds.includes(id)));
+                            } else {
+                              setSelectedQuestionIds((cur) => [...new Set([...cur, ...pagedIds])]);
+                            }
+                          }}
+                          className="h-4 w-4 rounded border-[#DFD8C8] accent-[#0F4C5C]"
+                        />
+                        Select Page ({selectedQuestionIds.length} selected)
+                      </label>
+                      {selectedQuestionIds.length > 0 && (
+                        <>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => {
+                              const picked = questions.filter((q) =>
+                                selectedQuestionIds.includes(q.questionId),
+                              );
+                              triggerDownload(
+                                new Blob([serializeQuestionsToCsv(picked)], {
+                                  type: 'text/csv;charset=utf-8',
+                                }),
+                                `${slugify(title)}-selected.csv`,
+                              );
+                            }}
+                          >
+                            Export Selected CSV
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="danger"
+                            disabled={questions.length - selectedQuestionIds.length < 1}
+                            onClick={() => {
+                              setQuestions((cur) =>
+                                cur.filter((q) => !selectedQuestionIds.includes(q.questionId)),
+                              );
+                              setSelectedQuestionIds([]);
+                              setNotice('Removed selected questions from draft. Click Validate & Save Pack to persist.');
+                            }}
+                          >
+                            Delete Selected
+                          </Button>
+                        </>
+                      )}
+                    </div>
+
+                    {totalPages > 1 && (
+                      <div className="flex items-center gap-2 font-mono">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          disabled={clampedPage <= 1}
+                          onClick={() => setQuestionPage((p) => Math.max(1, p - 1))}
+                        >
+                          Prev
+                        </Button>
+                        <span className="font-bold text-[#544C63]">
+                          Page {clampedPage}/{totalPages}
                         </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          disabled={clampedPage >= totalPages}
+                          onClick={() => setQuestionPage((p) => Math.min(totalPages, p + 1))}
+                        >
+                          Next
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Question List */}
+                  <div className="space-y-4">
+                    {paged.map(({ item: q, originalIndex }) => {
+                      const isQuestionValid = isQuestionEntryValid(q);
+                      const qType: QuestionType = q.questionType ?? 'MULTIPLE_CHOICE';
+                      const isChecked = selectedQuestionIds.includes(q.questionId);
+
+                      return (
+                        <article
+                          key={q.questionId}
+                          className="calm-subpanel min-w-0 rounded-2xl p-4 sm:p-5"
+                        >
+                          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                aria-label={`Select question ${originalIndex + 1}`}
+                                onChange={() =>
+                                  setSelectedQuestionIds((cur) =>
+                                    isChecked
+                                      ? cur.filter((id) => id !== q.questionId)
+                                      : [...cur, q.questionId],
+                                  )
+                                }
+                                className="h-4 w-4 rounded border-[#DFD8C8] accent-[#0F4C5C]"
+                              />
+                              <span className="rounded-lg bg-[#EDE6FF] px-2 py-0.5 font-mono text-xs font-bold text-[#6C3CE9] tabular-nums">
+                                Question #{originalIndex + 1}
+                              </span>
                         <span
                           className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
                             isQuestionValid
@@ -1775,13 +1901,16 @@ export function QuestionBankWorkspace({
                   </article>
                 );
               })}
+                  </div>
+                </>
+              );
+            })()}
 
-              {filteredQuestionEntries.length === 0 && (
-                <div className="rounded-2xl border border-dashed border-[#DFD8C8] bg-[#FAF8F2] p-8 text-center text-sm font-medium text-[#544C63]">
-                  No questions match your current search or timer filter.
-                </div>
-              )}
-            </div>
+            {filteredQuestionEntries.length === 0 && (
+              <div className="rounded-2xl border border-dashed border-[#DFD8C8] bg-[#FAF8F2] p-8 text-center text-sm font-medium text-[#544C63]">
+                No questions match your current search or timer filter.
+              </div>
+            )}
 
             {/* Bottom Pack Footer Actions */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DFD8C8] pt-4">
@@ -1950,90 +2079,18 @@ export function QuestionBankWorkspace({
               </div>
             </div>
 
-            {/* External AI Question Generator Prompt Studio & Paste JSON */}
-            <div className="calm-subpanel grid min-w-0 gap-5 rounded-3xl p-4 sm:p-5 lg:grid-cols-2">
-              <div className="min-w-0 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <h4 className="flex items-center gap-2 font-display text-sm font-extrabold text-[#1D1628]">
-                      <Sparkles className="h-4 w-4 shrink-0 text-[#6C3CE9]" />
-                      AI Prompt Template (NIMBUS JSON Schema)
-                    </h4>
-                    <p className="mt-0.5 text-xs font-medium text-[#544C63]">
-                      Copy this strict prompt into ChatGPT, Gemini, or Claude to generate schema-validated NIMBUS questions.
-                    </p>
-                  </div>
+            {/* Universal Copy-Ready AI Prompt Card */}
+            <div className="calm-subpanel min-w-0 space-y-3 rounded-3xl p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h4 className="flex items-center gap-2 font-display text-sm font-extrabold text-[#1D1628]">
+                    <Sparkles className="h-4 w-4 shrink-0 text-[#0F4C5C]" />
+                    Universal Copy-Ready AI Prompt (NIMBUS Schema)
+                  </h4>
+                  <p className="mt-0.5 text-xs font-medium text-[#544C63]">
+                    Copy into ChatGPT, Gemini, or Claude, save the generated file as <code className="font-mono">.json</code>, and upload it above with Choose File.
+                  </p>
                 </div>
-
-                <div className="grid min-w-0 gap-2.5 sm:grid-cols-2">
-                  <Input
-                    label="Subject"
-                    value={aiSubject}
-                    onChange={(e) => setAiSubject(e.target.value)}
-                    placeholder="e.g. Computer Science"
-                  />
-                  <Input
-                    label="Topic / Syllabus"
-                    value={aiTopic}
-                    onChange={(e) => setAiTopic(e.target.value)}
-                    placeholder="e.g. Operating Systems"
-                  />
-                  <Input
-                    label="Chapter"
-                    value={aiChapter}
-                    onChange={(e) => setAiChapter(e.target.value)}
-                    placeholder="e.g. Chapter 3"
-                  />
-                  <div className="min-w-0">
-                    <label className="mb-1.5 block text-xs font-bold text-[#1D1628]">
-                      Format &amp; Answer Style
-                    </label>
-                    <select
-                      value={aiQuestionType}
-                      onChange={(e) =>
-                        setAiQuestionType(e.target.value as 'MULTIPLE_CHOICE' | 'EXACT_MATCH')
-                      }
-                      className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white px-3 py-2.5 text-xs font-semibold text-[#1D1628] outline-none focus:border-[#6C3CE9]"
-                    >
-                      <option value="MULTIPLE_CHOICE">Multiple Choice (4 options a–d)</option>
-                      <option value="EXACT_MATCH">Exact-Match Short Answer</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-3">
-                  <Input
-                    label="Questions"
-                    type="number"
-                    min={1}
-                    max={100}
-                    value={aiCount}
-                    onChange={(e) => setAiCount(Number(e.target.value) || 10)}
-                  />
-                  <Input
-                    label="Timer (sec)"
-                    type="number"
-                    min={5}
-                    max={3600}
-                    value={aiTimeSec}
-                    onChange={(e) => setAiTimeSec(Number(e.target.value) || 60)}
-                  />
-                  <Input
-                    label="Points"
-                    type="number"
-                    min={1}
-                    max={10000}
-                    value={aiBasePoints}
-                    onChange={(e) => setAiBasePoints(Number(e.target.value) || 500)}
-                  />
-                </div>
-
-                <div className="w-full max-w-full overflow-x-auto rounded-2xl border border-[#DFD8C8] bg-white">
-                  <pre className="max-h-44 overflow-y-auto p-3 font-mono text-[11px] leading-relaxed whitespace-pre text-[#1D1628]">
-                    {aiPromptTemplate}
-                  </pre>
-                </div>
-
                 <div className="flex flex-wrap gap-2">
                   <Button
                     type="button"
@@ -2041,7 +2098,7 @@ export function QuestionBankWorkspace({
                     variant="secondary"
                     leftIcon={<Copy className="h-3.5 w-3.5" />}
                     onClick={() => {
-                      void navigator.clipboard?.writeText(aiPromptTemplate);
+                      void navigator.clipboard?.writeText(universalAiPrompt);
                       setAiCopied(true);
                       window.setTimeout(() => setAiCopied(false), 2000);
                     }}
@@ -2055,55 +2112,20 @@ export function QuestionBankWorkspace({
                     leftIcon={<Download className="h-3.5 w-3.5" />}
                     onClick={() =>
                       triggerDownload(
-                        new Blob([aiPromptTemplate], { type: 'text/plain;charset=utf-8' }),
-                        'nimbus-ai-question-prompt.txt',
+                        new Blob([universalAiPrompt], { type: 'text/plain;charset=utf-8' }),
+                        'nimbus-universal-ai-prompt.txt',
                       )
                     }
                   >
-                    Download Prompt (.txt)
+                    Download (.txt)
                   </Button>
                 </div>
               </div>
 
-              <div className="flex min-w-0 flex-col justify-between space-y-3">
-                <div>
-                  <h4 className="font-display text-sm font-extrabold text-[#1D1628]">
-                    Paste Generated JSON for Validation
-                  </h4>
-                  <p className="mt-0.5 text-xs font-medium text-[#544C63]">
-                    Paste JSON output directly from an AI assistant to stage, detect duplicates, and validate every field before saving.
-                  </p>
-                </div>
-
-                <textarea
-                  value={pastedJsonText}
-                  onChange={(e) => setPastedJsonText(e.target.value)}
-                  rows={10}
-                  placeholder='{ "title": "...", "topic": "...", "questions": [ ... ] }'
-                  className="box-border w-full max-w-full flex-1 rounded-2xl border border-[#DFD8C8] bg-white p-3 font-mono text-xs text-[#1D1628] placeholder:text-[#544C63]/55 outline-none focus:border-[#6C3CE9]"
-                />
-
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="primary"
-                    loading={importBusy}
-                    onClick={() => void stagePastedJson()}
-                  >
-                    Validate & Stage Pasted JSON
-                  </Button>
-                  {pastedJsonText && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setPastedJsonText('')}
-                    >
-                      Clear
-                    </Button>
-                  )}
-                </div>
+              <div className="w-full max-w-full overflow-x-auto rounded-2xl border border-[#DFD8C8] bg-white">
+                <pre className="max-h-56 overflow-y-auto p-3.5 font-mono text-[11px] leading-relaxed whitespace-pre text-[#1D1628]">
+                  {universalAiPrompt}
+                </pre>
               </div>
             </div>
 
@@ -2189,7 +2211,52 @@ export function QuestionBankWorkspace({
                           <td className="px-3 py-2.5 text-[#544C63]">
                             {row.status === 'valid' && 'Ready to import'}
                             {row.status === 'duplicate' && (row.duplicateReason ?? 'Duplicate')}
-                            {row.status === 'invalid' && row.errors.join(' · ')}
+                            {row.status === 'invalid' && (
+                              <div className="space-y-2">
+                                <p>{row.errors.join(' · ')}</p>
+                                {editingStageRow === row.rowNumber ? (
+                                  <div className="space-y-2 rounded-xl border border-[#0F4C5C]/25 bg-[#FAF8F2] p-2.5">
+                                    <input
+                                      type="text"
+                                      value={stageEditPrompt}
+                                      onChange={(e) => setStageEditPrompt(e.target.value)}
+                                      placeholder="Question prompt"
+                                      className="w-full rounded-lg border border-[#DFD8C8] bg-white px-2.5 py-1.5 text-xs text-[#1D1628]"
+                                    />
+                                    <div className="grid grid-cols-2 gap-1.5">
+                                      <input value={stageEditOptA} onChange={(e) => setStageEditOptA(e.target.value)} placeholder="Option A" className="rounded-lg border border-[#DFD8C8] bg-white px-2 py-1 text-xs" />
+                                      <input value={stageEditOptB} onChange={(e) => setStageEditOptB(e.target.value)} placeholder="Option B" className="rounded-lg border border-[#DFD8C8] bg-white px-2 py-1 text-xs" />
+                                      <input value={stageEditOptC} onChange={(e) => setStageEditOptC(e.target.value)} placeholder="Option C" className="rounded-lg border border-[#DFD8C8] bg-white px-2 py-1 text-xs" />
+                                      <input value={stageEditOptD} onChange={(e) => setStageEditOptD(e.target.value)} placeholder="Option D" className="rounded-lg border border-[#DFD8C8] bg-white px-2 py-1 text-xs" />
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <select value={stageEditCorrect} onChange={(e) => setStageEditCorrect(e.target.value)} className="rounded-lg border border-[#DFD8C8] bg-white px-2 py-1 text-xs">
+                                        <option value="a">Ans: A</option>
+                                        <option value="b">Ans: B</option>
+                                        <option value="c">Ans: C</option>
+                                        <option value="d">Ans: D</option>
+                                      </select>
+                                      <input value={stageEditTimeSec} onChange={(e) => setStageEditTimeSec(e.target.value.replace(/[^0-9]/g, ''))} placeholder="Sec" className="w-16 rounded-lg border border-[#DFD8C8] bg-white px-2 py-1 text-xs" />
+                                      <input value={stageEditPoints} onChange={(e) => setStageEditPoints(e.target.value.replace(/[^0-9]/g, ''))} placeholder="Pts" className="w-20 rounded-lg border border-[#DFD8C8] bg-white px-2 py-1 text-xs" />
+                                      <Button type="button" size="sm" variant="primary" onClick={() => saveStageRowEdit(row.rowNumber)}>
+                                        Fix Row
+                                      </Button>
+                                      <Button type="button" size="sm" variant="ghost" onClick={() => setEditingStageRow(null)}>
+                                        Cancel
+                                      </Button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => openStageRowEditor(row)}
+                                    className="font-bold text-[#0F4C5C] underline"
+                                  >
+                                    Edit &amp; Fix Row Inline
+                                  </button>
+                                )}
+                              </div>
+                            )}
                           </td>
                         </tr>
                       ))}

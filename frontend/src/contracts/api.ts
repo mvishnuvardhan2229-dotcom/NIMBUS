@@ -370,6 +370,13 @@ export interface PublicMatchStatusResponse {
   readonly matchDeadlineAtMs?: number | null;
   readonly scoringProfile?: ScoringProfile;
   readonly maxParticipants?: number;
+  readonly lobbyLocked?: boolean;
+  readonly allowTeamSwitch?: boolean;
+  readonly teamAName?: string | null;
+  readonly teamBName?: string | null;
+  readonly teamAColor?: string | null;
+  readonly teamBColor?: string | null;
+  readonly announcement?: string | null;
   readonly resultsPublished: boolean;
   readonly resultRevealPolicy: ResultRevealPolicy;
   /** Optional server-advertised Custom Mode flags (populated only when returned by Worker). */
@@ -381,6 +388,21 @@ export interface PublicMatchStatusResponse {
     readonly scoringProfile?: ScoringProfile;
     readonly negativeMarkingMilli?: number;
   };
+}
+
+export interface UpdateLobbyConfigRequest {
+  readonly title?: string;
+  readonly maxParticipants?: number;
+  readonly wholeQuizTimerSec?: number | null;
+  readonly jumbleQuestions?: boolean;
+  readonly lobbyLocked?: boolean;
+  readonly allowTeamSwitch?: boolean;
+  readonly teamAName?: string;
+  readonly teamBName?: string;
+  readonly teamAColor?: string;
+  readonly teamBColor?: string;
+  readonly announcement?: string | null;
+  readonly questionDistributionMode?: 'SHARED_SET' | 'UNIQUE_PER_PLAYER';
 }
 
 export interface CoordinatorMatchSummary {
@@ -471,8 +493,16 @@ export interface EngineSnapshotView {
   readonly progressionMode?: LiveQuizProgressionMode;
   readonly jumbleQuestions?: boolean;
   readonly timerMode?: 'PER_QUESTION' | 'WHOLE_QUIZ';
+  readonly wholeQuizTimerSec?: number | null;
   readonly scoringProfile?: ScoringProfile;
   readonly maxParticipants?: number;
+  readonly lobbyLocked?: boolean;
+  readonly allowTeamSwitch?: boolean;
+  readonly teamAName?: string | null;
+  readonly teamBName?: string | null;
+  readonly teamAColor?: string | null;
+  readonly teamBColor?: string | null;
+  readonly announcement?: string | null;
   readonly participantCount?: number;
   readonly finishedParticipantCount?: number;
   readonly interruptedReason: string | null;
@@ -634,6 +664,7 @@ export interface ParticipantReviewItem {
   readonly questionIndex: number;
   readonly questionId: string;
   readonly questionType: QuestionType;
+  readonly basePoints?: number;
   readonly prompt: string;
   readonly options: readonly { readonly optionId: string; readonly label: string }[];
   readonly selectedOptionId: string | null;
@@ -654,6 +685,8 @@ export interface ParticipantMyResultsResponse {
   readonly resultRevealPolicy: ResultRevealPolicy;
   readonly resultsPublished: boolean;
   readonly globalPublished?: boolean;
+  readonly scoringProfile?: string;
+  readonly maxPossibleScoreMilli?: number;
   readonly revealed: boolean;
   readonly answersRevealed: boolean;
   readonly myResult: (import('./ws').PublicParticipant & {

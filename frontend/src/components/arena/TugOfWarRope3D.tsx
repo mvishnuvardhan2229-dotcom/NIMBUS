@@ -2,6 +2,7 @@ import { Crown, Shield, Users } from 'lucide-react';
 import type { TugLiveStateView } from '../../contracts/api';
 import type { PublicParticipant } from '../../contracts/ws';
 import {
+  type CustomTeamOverrides,
   formatDurationMs,
   formatScoreMilli,
   getTeamIdentity,
@@ -14,6 +15,7 @@ export interface TugOfWarRope3DProps {
   readonly myParticipantId?: string;
   readonly matchStatus?: string;
   readonly projectorScale?: boolean;
+  readonly customTeams?: CustomTeamOverrides | null;
 }
 
 export function TugOfWarRope3D({
@@ -22,6 +24,7 @@ export function TugOfWarRope3D({
   myParticipantId,
   matchStatus,
   projectorScale = false,
+  customTeams,
 }: TugOfWarRope3DProps) {
   const leftPercent = ropePositionToLeftPercent(tugState.ropePosition);
   const clampedPercent = Math.max(8, Math.min(92, leftPercent));
@@ -31,8 +34,8 @@ export function TugOfWarRope3D({
   const teamAMembers = participants.filter((p) => p.teamId === 'A');
   const teamBMembers = participants.filter((p) => p.teamId === 'B');
 
-  const teamAMeta = getTeamIdentity('A');
-  const teamBMeta = getTeamIdentity('B');
+  const teamAMeta = getTeamIdentity('A', customTeams);
+  const teamBMeta = getTeamIdentity('B', customTeams);
 
   const isCompleted = matchStatus === 'COMPLETED';
   const winnerLabel =
@@ -41,8 +44,8 @@ export function TugOfWarRope3D({
         ? 'Dead Heat Tie!'
         : 'Tied in the Middle!'
       : isCompleted
-        ? `${getTeamIdentity(tugState.leadingTeamId).name} Wins!`
-        : `${getTeamIdentity(tugState.leadingTeamId).name} is Pulling Ahead!`;
+        ? `${getTeamIdentity(tugState.leadingTeamId, customTeams).name} Wins!`
+        : `${getTeamIdentity(tugState.leadingTeamId, customTeams).name} is Pulling Ahead!`;
 
   return (
     <section
@@ -51,9 +54,12 @@ export function TugOfWarRope3D({
     >
       {/* Top Team Scoreboard Bar */}
       <div className="grid grid-cols-1 gap-4 border-b-2 border-[#1D1628] bg-white px-5 py-5 sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:px-7">
-        {/* Team A (Left — Team Solaris #E64946) */}
+        {/* Team A */}
         <div className="flex min-w-0 items-center justify-between gap-3 sm:justify-start">
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-2 border-[#1D1628] bg-[#E64946] font-display text-xl font-black text-white shadow-[2px_2px_0px_#1D1628]">
+          <div
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-2 border-[#1D1628] font-display text-xl font-black text-white shadow-[2px_2px_0px_#1D1628]"
+            style={{ backgroundColor: teamAMeta.color }}
+          >
             A
           </div>
           <div className="min-w-0">
@@ -79,7 +85,8 @@ export function TugOfWarRope3D({
           </div>
           <div className="ml-auto text-right">
             <p
-              className={`font-mono font-black text-[#E64946] tabular-nums ${projectorScale ? 'text-4xl' : 'text-2xl sm:text-3xl'}`}
+              className={`font-mono font-black tabular-nums ${projectorScale ? 'text-4xl' : 'text-2xl sm:text-3xl'}`}
+              style={{ color: teamAMeta.color }}
             >
               {formatScoreMilli(teamA.totalScoreMilli)}
             </p>
@@ -107,9 +114,12 @@ export function TugOfWarRope3D({
           </p>
         </div>
 
-        {/* Team B (Right — Team Cobalt #2575FC) */}
+        {/* Team B */}
         <div className="flex min-w-0 items-center justify-between gap-3 sm:flex-row-reverse sm:justify-start">
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-2 border-[#1D1628] bg-[#2575FC] font-display text-xl font-black text-white shadow-[2px_2px_0px_#1D1628]">
+          <div
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-2 border-[#1D1628] font-display text-xl font-black text-white shadow-[2px_2px_0px_#1D1628]"
+            style={{ backgroundColor: teamBMeta.color }}
+          >
             B
           </div>
           <div className="min-w-0 sm:text-right">
@@ -135,7 +145,8 @@ export function TugOfWarRope3D({
           </div>
           <div className="ml-auto text-right sm:mr-auto sm:ml-0 sm:text-left">
             <p
-              className={`font-mono font-black text-[#2575FC] tabular-nums ${projectorScale ? 'text-4xl' : 'text-2xl sm:text-3xl'}`}
+              className={`font-mono font-black tabular-nums ${projectorScale ? 'text-4xl' : 'text-2xl sm:text-3xl'}`}
+              style={{ color: teamBMeta.color }}
             >
               {formatScoreMilli(teamB.totalScoreMilli)}
             </p>
@@ -149,21 +160,23 @@ export function TugOfWarRope3D({
         className={`tug-pit-floor relative px-5 ${projectorScale ? 'py-14 sm:px-10' : 'py-9 sm:px-8'}`}
       >
         <div className="mb-3 flex items-center justify-between text-xs font-extrabold">
-          <span className="text-[#E64946]">← {teamAMeta.name} Pull Zone</span>
+          <span style={{ color: teamAMeta.color }}>← {teamAMeta.name} Pull Zone</span>
           <span className="text-[#544C63]">Center Chalk Line</span>
-          <span className="text-[#2575FC]">{teamBMeta.name} Pull Zone →</span>
+          <span style={{ color: teamBMeta.color }}>{teamBMeta.name} Pull Zone →</span>
         </div>
 
         <div className="relative h-20 w-full select-none">
-          {/* Team Solaris Zone Highlight */}
+          {/* Team A Zone Highlight */}
           <div
             aria-hidden="true"
-            className="absolute inset-y-3 left-0 w-1/2 rounded-l-2xl border-y-2 border-l-2 border-[#1D1628] bg-[#FFE0DC]/75"
+            className="absolute inset-y-3 left-0 w-1/2 rounded-l-2xl border-y-2 border-l-2 border-[#1D1628]"
+            style={{ backgroundColor: `${teamAMeta.color}24` }}
           />
-          {/* Team Cobalt Zone Highlight */}
+          {/* Team B Zone Highlight */}
           <div
             aria-hidden="true"
-            className="absolute inset-y-3 right-0 w-1/2 rounded-r-2xl border-y-2 border-r-2 border-[#1D1628] bg-[#DCEBFF]/75"
+            className="absolute inset-y-3 right-0 w-1/2 rounded-r-2xl border-y-2 border-r-2 border-[#1D1628]"
+            style={{ backgroundColor: `${teamBMeta.color}24` }}
           />
 
           {/* Center Chalk Line */}
@@ -236,24 +249,26 @@ export function TugOfWarRope3D({
           >
             <div className="relative flex flex-col items-center">
               <div
-                className={[
-                  'h-10 w-5 rounded-lg border-2 border-[#1D1628] shadow-[2px_2px_0px_#1D1628]',
-                  tugState.leadingTeamId === 'A'
-                    ? 'bg-[#E64946]'
-                    : tugState.leadingTeamId === 'B'
-                      ? 'bg-[#2575FC]'
-                      : 'bg-[#6C3CE9]',
-                ].join(' ')}
+                className="h-10 w-5 rounded-lg border-2 border-[#1D1628] shadow-[2px_2px_0px_#1D1628]"
+                style={{
+                  backgroundColor:
+                    tugState.leadingTeamId === 'A'
+                      ? teamAMeta.color
+                      : tugState.leadingTeamId === 'B'
+                        ? teamBMeta.color
+                        : '#0F4C5C',
+                }}
               />
               <div
-                className={[
-                  'mt-0.5 h-3.5 w-3.5 rotate-45 rounded-xs border-2 border-[#1D1628]',
-                  tugState.leadingTeamId === 'A'
-                    ? 'bg-[#E64946]'
-                    : tugState.leadingTeamId === 'B'
-                      ? 'bg-[#2575FC]'
-                      : 'bg-[#F5B700]',
-                ].join(' ')}
+                className="mt-0.5 h-3.5 w-3.5 rotate-45 rounded-xs border-2 border-[#1D1628]"
+                style={{
+                  backgroundColor:
+                    tugState.leadingTeamId === 'A'
+                      ? teamAMeta.color
+                      : tugState.leadingTeamId === 'B'
+                        ? teamBMeta.color
+                        : '#F59E0B',
+                }}
               />
             </div>
           </div>
@@ -264,7 +279,7 @@ export function TugOfWarRope3D({
       {(teamAMembers.length > 0 || teamBMembers.length > 0) && (
         <div className="grid gap-4 border-t-2 border-[#1D1628] bg-[#FAF8F2] px-5 py-4 sm:grid-cols-2 sm:px-7">
           <div className="min-w-0">
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-[#E64946]">
+            <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold" style={{ color: teamAMeta.color }}>
               <Users className="h-3.5 w-3.5" /> {teamAMeta.name} Squad ({teamAMembers.length}/5)
             </p>
             <div className="space-y-1.5">
@@ -274,9 +289,14 @@ export function TugOfWarRope3D({
                   className={[
                     'flex items-center justify-between gap-2 rounded-xl border-2 border-[#1D1628] px-3 py-2 text-xs',
                     p.participantId === myParticipantId
-                      ? 'bg-[#FFE0DC] font-bold text-[#1D1628]'
+                      ? 'font-bold text-[#1D1628]'
                       : 'bg-white text-[#1D1628]',
                   ].join(' ')}
+                  style={
+                    p.participantId === myParticipantId
+                      ? { backgroundColor: `${teamAMeta.color}22` }
+                      : undefined
+                  }
                 >
                   <span className="truncate font-bold">
                     {p.displayName}
@@ -284,7 +304,7 @@ export function TugOfWarRope3D({
                   </span>
                   <span className="flex shrink-0 items-center gap-2 font-mono font-bold tabular-nums">
                     {p.scoreMilli !== null ? (
-                      <span className="text-[#E64946]">{formatScoreMilli(p.scoreMilli)} pts</span>
+                      <span style={{ color: teamAMeta.color }}>{formatScoreMilli(p.scoreMilli)} pts</span>
                     ) : null}
                     <span className={p.connected ? 'text-[#1FA971]' : 'text-[#544C63]'}>
                       {p.connected ? 'Online' : 'Offline'}
@@ -296,7 +316,7 @@ export function TugOfWarRope3D({
           </div>
 
           <div className="min-w-0">
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-[#2575FC]">
+            <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold" style={{ color: teamBMeta.color }}>
               <Users className="h-3.5 w-3.5" /> {teamBMeta.name} Squad ({teamBMembers.length}/5)
             </p>
             <div className="space-y-1.5">
@@ -306,9 +326,14 @@ export function TugOfWarRope3D({
                   className={[
                     'flex items-center justify-between gap-2 rounded-xl border-2 border-[#1D1628] px-3 py-2 text-xs',
                     p.participantId === myParticipantId
-                      ? 'bg-[#DCEBFF] font-bold text-[#1D1628]'
+                      ? 'font-bold text-[#1D1628]'
                       : 'bg-white text-[#1D1628]',
                   ].join(' ')}
+                  style={
+                    p.participantId === myParticipantId
+                      ? { backgroundColor: `${teamBMeta.color}22` }
+                      : undefined
+                  }
                 >
                   <span className="truncate font-bold">
                     {p.displayName}
@@ -316,7 +341,7 @@ export function TugOfWarRope3D({
                   </span>
                   <span className="flex shrink-0 items-center gap-2 font-mono font-bold tabular-nums">
                     {p.scoreMilli !== null ? (
-                      <span className="text-[#2575FC]">{formatScoreMilli(p.scoreMilli)} pts</span>
+                      <span style={{ color: teamBMeta.color }}>{formatScoreMilli(p.scoreMilli)} pts</span>
                     ) : null}
                     <span className={p.connected ? 'text-[#1FA971]' : 'text-[#544C63]'}>
                       {p.connected ? 'Online' : 'Offline'}

@@ -668,6 +668,7 @@ export function ProjectorPage() {
                     tugState={selectedMatch.engine.tugState}
                     participants={participants}
                     matchStatus={selectedMatch.engine.status}
+                    customTeams={selectedMatch.engine}
                     projectorScale
                   />
                 ) : (
@@ -803,6 +804,7 @@ export function ProjectorPage() {
                     tugState={selectedMatch.engine.tugState}
                     participants={participants}
                     matchStatus={selectedMatch.engine.status}
+                    customTeams={selectedMatch.engine}
                     projectorScale
                   />
                 )}

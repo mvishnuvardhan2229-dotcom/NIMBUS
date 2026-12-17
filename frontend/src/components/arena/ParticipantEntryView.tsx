@@ -105,7 +105,7 @@ function StudentVerificationBlock(props: {
     Boolean(previewMatch?.usePermanentStudentRegistry);
 
   const validStudentIdFormat = STUDENT_ID_REGEX.test(studentId.trim().toUpperCase());
-  const canClickCheck = matchId.trim().length >= 4 && validStudentIdFormat && !verifyingStudent;
+  const canClickCheck = validStudentIdFormat && !verifyingStudent;
   const isVerified = Boolean(studentVerification?.verified && studentVerification.student);
   const isRejected = Boolean(studentVerification && !studentVerification.canJoin);
   const isManualUnverified = Boolean(
@@ -157,7 +157,7 @@ function StudentVerificationBlock(props: {
           )}
         </div>
         <p className="mt-1.5 text-xs text-[#544C63]">
-          Enter your 7-character Student ID (e.g. O220321), then tap Check ID.
+          Enter your 7-character Student ID (e.g. O220321) and tap Check ID — works even before entering a Match Code.
         </p>
       </div>
 
@@ -229,7 +229,7 @@ function StudentVerificationBlock(props: {
         </div>
       )}
 
-      {/* Open Mode Manual Entry Notice */}
+      {/* Directory Not Found / Open Mode Notice */}
       {isManualUnverified && (
         <div
           role="status"
@@ -237,10 +237,12 @@ function StudentVerificationBlock(props: {
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#8F6500]" />
           <div>
-            <p className="font-extrabold">Open Entry Mode</p>
+            <p className="font-extrabold">
+              {matchId.trim().length < 4 ? 'Not Found in Campus Registry' : 'Not on Registry · Open Entry Available'}
+            </p>
             <p className="mt-0.5 text-[#544C63]">
-              Didn&apos;t spot that ID in the directory, but no worries—this game lets you type
-              your name below and hop right in!
+              {studentVerification?.message ||
+                "Didn't spot that ID in the directory yet — ask your Admin to add your Student ID, or enter your name if joining an Open competition."}
             </p>
           </div>
         </div>

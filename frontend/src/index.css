@@ -32,9 +32,10 @@
     min-width: 320px;
     min-height: 100vh;
     overflow-x: hidden;
-    background-color: #FAF8F2;
-    background-image: radial-gradient(#E6E0D0 1.35px, transparent 1.35px);
-    background-size: 22px 22px;
+    background-color: #F7F8FA;
+    background-image:
+      radial-gradient(ellipse 90% 42% at 50% -6%, rgba(15, 76, 92, 0.08), transparent 70%),
+      radial-gradient(ellipse 65% 32% at 88% 12%, rgba(245, 158, 11, 0.07), transparent 65%);
     color: #1D1628;
   }
 
@@ -82,60 +83,62 @@ html.reduced-motion *::after {
    ======================================================== */
 
 .arena-shell-bg {
-  background-color: #FAF8F2;
-  background-image: radial-gradient(#E6E0D0 1.35px, transparent 1.35px);
-  background-size: 22px 22px;
+  background-color: #F7F8FA;
+  background-image:
+    radial-gradient(ellipse 90% 42% at 50% -6%, rgba(15, 76, 92, 0.08), transparent 70%),
+    radial-gradient(ellipse 65% 32% at 88% 12%, rgba(245, 158, 11, 0.07), transparent 65%);
 }
 
-/* Tactile playful cards (Landing, Student Arena, Projector) */
+/* Crisp Editorial Surfaces (Distinct NIMBUS Elevation — non-brutalist) */
 .tactile-card {
   background-color: #FFFFFF;
-  border: 2px solid #1D1628;
-  box-shadow: 4px 4px 0px #1D1628;
+  border: 1.5px solid #D6D3D1;
+  box-shadow: 0 8px 24px -10px rgba(15, 76, 92, 0.14), 0 2px 5px -1px rgba(15, 23, 42, 0.05);
 }
 
 .tactile-card-lg {
   background-color: #FFFFFF;
-  border: 2px solid #1D1628;
-  box-shadow: 6px 6px 0px #1D1628;
+  border: 1.5px solid #CBC7BE;
+  box-shadow: 0 14px 34px -12px rgba(15, 76, 92, 0.18), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
 }
 
 .tactile-card-sand {
-  background-color: #F3EFE4;
-  border: 2px solid #1D1628;
-  box-shadow: 4px 4px 0px #1D1628;
+  background-color: #F1F5F6;
+  border: 1.5px solid #CBD5E1;
+  box-shadow: 0 8px 22px -10px rgba(15, 76, 92, 0.12);
 }
 
 .tactile-press {
-  border: 2px solid #1D1628;
-  box-shadow: 4px 4px 0px #1D1628;
-  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 120ms ease, background-color 140ms ease;
+  border: 1.5px solid #D6D3D1;
+  box-shadow: 0 8px 22px -10px rgba(15, 76, 92, 0.14), 0 2px 4px rgba(15, 23, 42, 0.05);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease, border-color 140ms ease;
 }
 
 .tactile-press:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0px #1D1628;
+  transform: translateY(-2px);
+  border-color: #0F4C5C;
+  box-shadow: 0 16px 32px -12px rgba(15, 76, 92, 0.22);
 }
 
 .tactile-press:active:not(:disabled) {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0px #1D1628;
+  transform: translateY(0px);
+  box-shadow: 0 4px 12px -4px rgba(15, 76, 92, 0.16);
 }
 
 .tactile-press-sm {
-  border: 2px solid #1D1628;
-  box-shadow: 2px 2px 0px #1D1628;
-  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 110ms ease, background-color 140ms ease;
+  border: 1.5px solid #CBD5E1;
+  box-shadow: 0 3px 10px -4px rgba(15, 76, 92, 0.14);
+  transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
 }
 
 .tactile-press-sm:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0px #1D1628;
+  transform: translateY(-1px);
+  border-color: #0F4C5C;
+  box-shadow: 0 6px 14px -4px rgba(15, 76, 92, 0.2);
 }
 
 .tactile-press-sm:active:not(:disabled) {
-  transform: translate(1.5px, 1.5px);
-  box-shadow: 1px 1px 0px #1D1628;
+  transform: translateY(0px);
 }
 
 /* Calm Productivity Dashboard Surfaces (Admin Console & Question Studio) */
@@ -174,44 +177,43 @@ html.reduced-motion *::after {
 
 .answer-tile {
   position: relative;
-  border-radius: 18px;
-  border: 2px solid #1D1628;
+  border-radius: 16px;
+  border: 1.5px solid #CBD5E1;
   background-color: #FFFFFF;
   color: #1D1628;
-  box-shadow: 4px 4px 0px #1D1628;
-  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 120ms ease, background-color 120ms ease;
+  box-shadow: 0 4px 14px -6px rgba(15, 76, 92, 0.14);
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 120ms ease, border-color 120ms ease, background-color 120ms ease;
 }
 
 .answer-tile:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0px #1D1628;
-  background-color: #FAF8F2;
+  transform: translateY(-1px);
+  border-color: #0F4C5C;
+  box-shadow: 0 8px 20px -6px rgba(15, 76, 92, 0.22);
+  background-color: #F8FAFC;
 }
 
 .answer-tile:active:not(:disabled) {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0px #1D1628;
+  transform: translateY(0px);
 }
 
 .answer-tile-selected {
-  border-color: #1D1628;
-  background-color: #EDE6FF;
-  box-shadow: 2px 2px 0px #1D1628;
-  transform: translate(2px, 2px);
+  border-color: #0F4C5C;
+  background-color: #E0F2FE;
+  box-shadow: 0 6px 16px -6px rgba(15, 76, 92, 0.24);
 }
 
 .answer-tile-correct {
-  border-color: #1D1628;
+  border-color: #1FA971;
   background-color: #DDF7EB;
   color: #1D1628;
-  box-shadow: 4px 4px 0px #1FA971;
+  box-shadow: 0 6px 16px -6px rgba(31, 169, 113, 0.28);
 }
 
 .answer-tile-wrong {
-  border-color: #1D1628;
+  border-color: #E64946;
   background-color: #FDE5E4;
   color: #1D1628;
-  box-shadow: 4px 4px 0px #E64946;
+  box-shadow: 0 6px 16px -6px rgba(230, 73, 70, 0.28);
 }
 
 /* ========================================================
@@ -331,5 +333,19 @@ html.reduced-motion *::after {
   .tactile-press-sm:hover:not(:disabled),
   .answer-tile:hover:not(:disabled) {
     transform: none;
+  }
+}
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    color: #111827 !important;
+  }
+  .tactile-card,
+  .tactile-card-lg,
+  .calm-panel {
+    box-shadow: none !important;
+    border: 1px solid #D1D5DB !important;
   }
 }

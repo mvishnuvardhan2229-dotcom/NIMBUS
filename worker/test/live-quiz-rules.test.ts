@@ -378,24 +378,16 @@ describe('Phase 4 Live Quiz Rules (Competition Mode vs Custom Mode)', () => {
       }).scoreDeltaMilli,
     ).toBe(200_000);
 
-    // 2. Accuracy + Speed
-    const accSpeedRules = resolveLiveQuizMatchRules({
-      gameType: 'LIVE_QUIZ',
-      mode: 'CUSTOM',
-      resultRevealPolicy: 'IMMEDIATE',
-      questions: [{ ...makeOfficialQuestions(60, 1)[0], basePoints: 200, timeLimitSec: 40 }],
-      config: { customConfig: { scoringProfile: 'ACCURACY_PLUS_SPEED' } },
-    });
-    expect(
-      scoreCustomLiveQuizAnswer({
-        isCorrect: true,
-        serverNowMs: 10_000,
-        deadlineAtMs: 40_000,
-        timeLimitSec: 40,
-        basePoints: 200,
-        custom: accSpeedRules.custom,
-      }).scoreDeltaMilli,
-    ).toBe(230_000);
+    // 2. Accuracy + Speed is strictly rejected for Live Quiz (3 profiles only)
+    expect(() =>
+      resolveLiveQuizMatchRules({
+        gameType: 'LIVE_QUIZ',
+        mode: 'CUSTOM',
+        resultRevealPolicy: 'IMMEDIATE',
+        questions: [{ ...makeOfficialQuestions(60, 1)[0], basePoints: 200, timeLimitSec: 40 }],
+        config: { customConfig: { scoringProfile: 'ACCURACY_PLUS_SPEED' } },
+      }),
+    ).toThrow(RuleValidationError);
 
     // 3. Official PDF Scoring (500 + remaining whole sec; example: 60s @ 6s elapsed -> 554, @ 54s -> 506)
     const start = 1_796_900_000_000;

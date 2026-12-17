@@ -7,6 +7,7 @@ import type {
   ApiErrorEnvelope,
   CreateMatchRequest,
   DeleteMatchResponse,
+  EngineSnapshotView,
   FinishAttemptResponse,
   JoinMatchRequest,
   JoinMatchResponse,
@@ -18,6 +19,7 @@ import type {
   RosterJoinMatchRequest,
   StudentRegistryRecord,
   StudentSearchResponse,
+  UpdateLobbyConfigRequest,
   VerifyStudentResponse,
   WorkerHealthResponse,
 } from '../contracts/api';
@@ -165,6 +167,14 @@ export class NimbusApiClient {
     });
   }
 
+  lookupStudent(studentId: string): Promise<VerifyStudentResponse> {
+    const body = VerifyStudentRequestSchema.parse({ studentId });
+    return this.request('/api/students/lookup', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
   finishAttempt(
     matchId: string,
     tokens: {
@@ -244,6 +254,39 @@ export class NimbusApiClient {
 
   restoreWaitingRoomParticipant(matchId: string, participantId: string): Promise<{ readonly restored: boolean }> {
     return this.request(`/api/matches/${encodeURIComponent(matchId)}/participants/${encodeURIComponent(participantId)}/restore`, { method: 'POST' }, true);
+  }
+
+  updateLobbyConfig(
+    matchId: string,
+    payload: UpdateLobbyConfigRequest,
+  ): Promise<{ readonly updated: boolean; readonly snapshot: EngineSnapshotView }> {
+    return this.request(
+      `/api/matches/${encodeURIComponent(matchId)}/lobby-config`,
+      { method: 'PATCH', body: JSON.stringify(payload) },
+      true,
+    );
+  }
+
+  moveParticipantTeam(
+    matchId: string,
+    participantId: string,
+    teamId: 'A' | 'B',
+  ): Promise<{ readonly moved: boolean; readonly teamId: 'A' | 'B' }> {
+    return this.request(
+      `/api/matches/${encodeURIComponent(matchId)}/participants/${encodeURIComponent(participantId)}/move-team`,
+      { method: 'POST', body: JSON.stringify({ teamId }) },
+      true,
+    );
+  }
+
+  switchMyTeam(
+    matchId: string,
+    tokens: { readonly sessionToken?: string; readonly reconnectToken?: string; readonly teamId: 'A' | 'B' },
+  ): Promise<{ readonly moved: boolean; readonly teamId: 'A' | 'B' }> {
+    return this.request(`/api/matches/${encodeURIComponent(matchId)}/switch-team`, {
+      method: 'POST',
+      body: JSON.stringify(tokens),
+    });
   }
 
   createHostSession<T = unknown>(matchId: string): Promise<T> {

@@ -12,23 +12,17 @@ export function NimbusBrandMark({
       className={className}
       {...props}
     >
-      <rect x="8" y="8" width="50" height="50" rx="14" fill="#1D1628" />
-      <rect
-        x="4"
-        y="4"
-        width="50"
-        height="50"
-        rx="14"
-        fill="#6C3CE9"
-        stroke="#1D1628"
-        strokeWidth="3.5"
-      />
-      <circle cx="44" cy="14" r="6.5" fill="#F5B700" stroke="#1D1628" strokeWidth="2.5" />
+      <rect x="4" y="4" width="56" height="56" rx="18" fill="#0F4C5C" />
       <path
-        d="M17.5 41.5V19.5h6.5l11 14.5V19.5h6v22h-6.2l-11.3-14.8v14.8h-6Z"
-        fill="#FAF8F2"
-        stroke="#1D1628"
-        strokeWidth="1.5"
+        d="M17 37.5c0-4.4 3.4-8 7.8-8.3 1.4-4.2 5.3-7.2 9.9-7.2 5.8 0 10.5 4.7 10.5 10.5 0 .4 0 .8-.1 1.2 2.4.9 4 3.2 4 5.9 0 3.5-2.8 6.4-6.4 6.4H23.2c-3.4 0-6.2-2.8-6.2-6.5Z"
+        fill="#FFFFFF"
+        fillOpacity="0.96"
+      />
+      <path
+        d="M35.5 15 24 33h8.8l-3.6 15.5L42 29.5h-8.5L35.5 15Z"
+        fill="#F59E0B"
+        stroke="#082F36"
+        strokeWidth="2"
         strokeLinejoin="round"
       />
     </svg>

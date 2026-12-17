@@ -2,11 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowLeftRight,
   CheckCircle2,
   Crown,
   Flag,
+  Lock,
   LogOut,
+  Megaphone,
   PauseCircle,
+  Save,
   Swords,
   Trophy,
 } from 'lucide-react';
@@ -47,6 +51,7 @@ import { useRealtimeConnection } from '../hooks/useRealtimeConnection';
 import { ApiClientError, NimbusApiClient } from '../lib/api-client';
 import {
   canStudentChangeAnswer,
+  type CustomTeamOverrides,
   formatDurationMs,
   formatMatchStatus,
   formatRevealPolicy,
@@ -142,6 +147,14 @@ export function StudentArenaPage() {
   const [revealPolicy, setRevealPolicy] = useState<ResultRevealPolicy>('AFTER_ADMIN_PUBLISH');
   const [matchStatus, setMatchStatus] = useState<MatchStatus>('LOBBY');
   const [interruptedReason, setInterruptedReason] = useState<string | null>(null);
+  const [lobbyMeta, setLobbyMeta] = useState<
+    CustomTeamOverrides & {
+      readonly lobbyLocked?: boolean;
+      readonly allowTeamSwitch?: boolean;
+      readonly announcement?: string | null;
+    }
+  >({});
+  const [switchingTeam, setSwitchingTeam] = useState(false);
   const [participants, setParticipants] = useState<PublicParticipant[]>([]);
   const [myParticipant, setMyParticipant] = useState<PublicParticipant | null>(null);
   const [isReady, setIsReady] = useState(false);
@@ -292,10 +305,6 @@ export function StudentArenaPage() {
     const cleanMatchId = matchId.trim();
     const cleanStudentId = studentId.trim().toUpperCase();
     setError('');
-    if (cleanMatchId.length < 4) {
-      setError('Enter a valid match code before verifying your Student ID.');
-      return;
-    }
     if (!STUDENT_ID_REGEX.test(cleanStudentId)) {
       setError(
         'Enter your 7-character Student ID (7 digits like 2300101, or O/N/S/R + 6 digits like O210123).',
@@ -305,6 +314,14 @@ export function StudentArenaPage() {
 
     setVerifyingStudent(true);
     try {
+      if (cleanMatchId.length < 4) {
+        const res = await api.lookupStudent(cleanStudentId);
+        setStudentVerification(res);
+        if (res.verified && res.student) {
+          setDisplayName(res.student.fullName);
+        }
+        return;
+      }
       let matchStatusInfo = previewMatch;
       if (!matchStatusInfo || matchStatusInfo.matchId !== cleanMatchId) {
         matchStatusInfo = await api.publicMatchStatus(cleanMatchId);
@@ -336,6 +353,15 @@ export function StudentArenaPage() {
       if (snapshot.questionCount !== undefined) setQuestionCount(snapshot.questionCount);
       if (snapshot.currentStepIndex !== undefined) setCurrentStepIndex(snapshot.currentStepIndex);
       if (snapshot.quizQuestions) setQuizQuestions(snapshot.quizQuestions);
+      setLobbyMeta((prev) => ({
+        lobbyLocked: snapshot.lobbyLocked ?? prev.lobbyLocked,
+        allowTeamSwitch: snapshot.allowTeamSwitch ?? prev.allowTeamSwitch,
+        teamAName: snapshot.teamAName !== undefined ? snapshot.teamAName : prev.teamAName,
+        teamBName: snapshot.teamBName !== undefined ? snapshot.teamBName : prev.teamBName,
+        teamAColor: snapshot.teamAColor !== undefined ? snapshot.teamAColor : prev.teamAColor,
+        teamBColor: snapshot.teamBColor !== undefined ? snapshot.teamBColor : prev.teamBColor,
+        announcement: snapshot.announcement !== undefined ? snapshot.announcement : prev.announcement,
+      }));
 
       const restoredAnswers: Record<string, AcceptedAnswerState> = {};
       if (snapshot.savedAnswers) {
@@ -547,34 +573,30 @@ export function StudentArenaPage() {
           setLastFeedback({ text: 'Answer saved on server.', tone: 'cyan' });
         }
 
-        // Independent Live Quiz (Per-Question) AND Tug of War: server delivers nextQuestion or completion!
+        // Independent Live Quiz (Per-Question) AND Tug of War: advance instantaneously!
         if (msg.participantCompleted) {
-          advanceTimerRef.current = window.setTimeout(() => {
-            setParticipantCompleted(true);
-            setQuestion(null);
-            setAccepted(null);
-            setDeadlineAtMs(null);
-            setIsDeadlineExpired(false);
-            setFinishDialogOpen(false);
-          }, 420);
+          setParticipantCompleted(true);
+          setQuestion(null);
+          setAccepted(null);
+          setDeadlineAtMs(null);
+          setIsDeadlineExpired(false);
+          setFinishDialogOpen(false);
         } else if (msg.nextQuestion) {
           const upcoming = msg.nextQuestion;
           const nextDeadline =
             msg.nextQuestionDeadlineAtMs ?? msg.acceptedAtMs + upcoming.timeLimitSec * 1000;
-          advanceTimerRef.current = window.setTimeout(() => {
-            setQuestion(upcoming);
-            setQuestionIndex(upcoming.questionIndex);
-            setCurrentStepIndex((s) => s + 1);
-            setTugStep((s) => s + 1);
-            setRoundDurationSec(upcoming.timeLimitSec);
-            setDeadlineAtMs(nextDeadline);
-            setIsDeadlineExpired(false);
-            setSelectedOption('');
-            setBlankAnswerText('');
-            setAccepted(null);
-            setAnswerError('');
-            setLastFeedback(null);
-          }, 360);
+          setQuestion(upcoming);
+          setQuestionIndex(upcoming.questionIndex);
+          setCurrentStepIndex((s) => s + 1);
+          setTugStep((s) => s + 1);
+          setRoundDurationSec(upcoming.timeLimitSec);
+          setDeadlineAtMs(nextDeadline);
+          setIsDeadlineExpired(false);
+          setSelectedOption('');
+          setBlankAnswerText('');
+          setAccepted(null);
+          setAnswerError('');
+          setLastFeedback(null);
         }
       }
 
@@ -917,7 +939,11 @@ export function StudentArenaPage() {
       const idx = Number(e.key) - 1;
       if (Number.isInteger(idx) && idx >= 0 && idx < question.options.length) {
         e.preventDefault();
+        if (isWholeQuizLive) {
+        setSelectedOption(question.options[idx].optionId);
+      } else {
         submitAnswer(question.options[idx].optionId);
+      }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -1001,6 +1027,15 @@ export function StudentArenaPage() {
       setRevealPolicy(status.resultRevealPolicy);
       setQuestionCount(status.questionCount);
       setResultsPublished(status.resultsPublished);
+      setLobbyMeta({
+        lobbyLocked: status.lobbyLocked,
+        allowTeamSwitch: status.allowTeamSwitch,
+        teamAName: status.teamAName,
+        teamBName: status.teamBName,
+        teamAColor: status.teamAColor,
+        teamBColor: status.teamBColor,
+        announcement: status.announcement,
+      });
       setFatalSessionBanner(null);
 
       if (shouldPromptForTeamSelectionBeforeJoin(effectiveEntryMode, status.gameType)) {
@@ -1009,7 +1044,7 @@ export function StudentArenaPage() {
         nextParams.set('matchId', cleanMatchId);
         setSearchParams(nextParams, { replace: true });
         setTeamPromptNotice(
-          `This match is Tug of War. Choose ${getTeamIdentity('A').name} or ${getTeamIdentity('B').name} below, then submit to join your squad.`,
+          `This match is Tug of War. Choose ${getTeamIdentity('A', status).name} or ${getTeamIdentity('B', status).name} below, then submit to join your squad.`,
         );
         return;
       }
@@ -1153,6 +1188,40 @@ export function StudentArenaPage() {
     }
   }
 
+  async function handleSwitchMyTeam(nextTeamId: 'A' | 'B') {
+    if (!joined || switchingTeam) return;
+    setSwitchingTeam(true);
+    setAnswerError('');
+    try {
+      const tokenPayload =
+        credential?.type === 'reconnect'
+          ? { reconnectToken: credential.token }
+          : credential?.type === 'session'
+            ? { sessionToken: credential.token }
+            : savedSession?.reconnectToken
+              ? { reconnectToken: savedSession.reconnectToken }
+              : { sessionToken: joined.sessionToken };
+      const res = await api.switchMyTeam(joined.matchId, {
+        ...tokenPayload,
+        teamId: nextTeamId,
+      });
+      setJoined((cur) => (cur ? { ...cur, teamId: res.teamId } : cur));
+      setParticipants((cur) =>
+        cur.map((p) => (p.participantId === joined.participantId ? { ...p, teamId: res.teamId } : p)),
+      );
+      if (savedSession) {
+        saveStudentSession({ ...savedSession, teamId: res.teamId });
+      }
+      soundEffects.accepted(soundEnabled);
+    } catch (err) {
+      setAnswerError(
+        err instanceof ApiClientError ? err.message : 'Could not switch teams right now.',
+      );
+    } finally {
+      setSwitchingTeam(false);
+    }
+  }
+
   function leaveArena() {
     realtime.disconnect();
     if (joined) clearStudentSession(joined.matchId);
@@ -1276,13 +1345,10 @@ export function StudentArenaPage() {
                     <>
                       <span aria-hidden="true">·</span>
                       <span
-                        className={
-                          joined.teamId === 'A'
-                            ? 'font-extrabold text-[#E64946]'
-                            : 'font-extrabold text-[#2575FC]'
-                        }
+                        className="font-extrabold"
+                        style={{ color: getTeamIdentity(joined.teamId, lobbyMeta).color }}
                       >
-                        {getTeamIdentity(joined.teamId).fullLabel}
+                        {getTeamIdentity(joined.teamId, lobbyMeta).fullLabel}
                       </span>
                     </>
                   ) : null}
@@ -1357,6 +1423,20 @@ export function StudentArenaPage() {
                     hall is ready!
                   </p>
 
+                  {lobbyMeta.announcement ? (
+                    <div className="mt-4 flex items-center justify-center gap-2 rounded-2xl border border-[#0F4C5C]/30 bg-[#E6F4F5] px-4 py-3 text-xs font-bold text-[#0B3B3C]">
+                      <Megaphone className="h-4 w-4 shrink-0 text-[#0F4C5C]" />
+                      <span>{lobbyMeta.announcement}</span>
+                    </div>
+                  ) : null}
+
+                  {lobbyMeta.lobbyLocked ? (
+                    <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/40 bg-[#FEF3C7] px-3.5 py-1 text-[11px] font-bold text-[#92400E]">
+                      <Lock className="h-3.5 w-3.5" />
+                      Waiting room locked by host
+                    </div>
+                  ) : null}
+
                   <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs font-bold text-[#1D1628] tabular-nums">
                     <span className="rounded-full border-2 border-[#1D1628] bg-[#FAF8F2] px-3.5 py-1.5">
                       Players here: <strong>{Math.max(participants.length, 1)}</strong>
@@ -1374,7 +1454,7 @@ export function StudentArenaPage() {
                     )}
                   </div>
 
-                  <div className="mt-7 flex justify-center">
+                  <div className="mt-7 flex flex-wrap justify-center gap-3">
                     <Button
                       size="lg"
                       variant={isReady ? 'emerald' : 'primary'}
@@ -1384,7 +1464,26 @@ export function StudentArenaPage() {
                     >
                       {isReady ? "I'm Ready! ✓" : "Tap When You're Ready"}
                     </Button>
+                    {gameType === 'TUG_OF_WAR' &&
+                      joined.teamId &&
+                      lobbyMeta.allowTeamSwitch !== false && (
+                        <Button
+                          size="lg"
+                          variant="secondary"
+                          loading={switchingTeam}
+                          disabled={switchingTeam}
+                          onClick={() => void handleSwitchMyTeam(joined.teamId === 'A' ? 'B' : 'A')}
+                          leftIcon={<ArrowLeftRight className="h-4 w-4" />}
+                        >
+                          Switch to {getTeamIdentity(joined.teamId === 'A' ? 'B' : 'A', lobbyMeta).name}
+                        </Button>
+                      )}
                   </div>
+                  {answerError ? (
+                    <p role="alert" className="mt-3 text-xs font-bold text-[#B32624]">
+                      {answerError}
+                    </p>
+                  ) : null}
                 </div>
 
                 {/* Live Lobby Roster */}
@@ -1411,11 +1510,10 @@ export function StudentArenaPage() {
                           <span className="ml-2 shrink-0 text-[11px] font-extrabold">
                             {p.teamId ? (
                               <span
-                                className={
-                                  p.teamId === 'A' ? 'text-[#E64946]' : 'text-[#2575FC]'
-                                }
+                                className="font-bold"
+                                style={{ color: getTeamIdentity(p.teamId, lobbyMeta).color }}
                               >
-                                {getTeamIdentity(p.teamId).name}
+                                {getTeamIdentity(p.teamId, lobbyMeta).name}
                               </span>
                             ) : p.connected ? (
                               <span className="text-[#1FA971]">Online</span>
@@ -1432,41 +1530,61 @@ export function StudentArenaPage() {
             ) : (
               /* ================= LIVE / PAUSED / COMPLETED ARENA ================= */
               <div className="space-y-6">
-                {/* Compact Telemetry Strip */}
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <StatTile
-                    label={gameType === 'TUG_OF_WAR' ? 'Progress' : 'Question'}
-                    value={
-                      questionCount
-                        ? `${Math.min(activeStepDisplay, questionCount)} / ${questionCount}`
-                        : '—'
-                    }
-                  />
-                  <StatTile
-                    label={isIndependentLiveQuiz && !globalPublished ? 'Answered' : 'Your Rank'}
-                    value={
-                      isIndependentLiveQuiz && !globalPublished
-                        ? `${answeredCount} / ${questionCount || '—'}`
-                        : resolvedRankNumber
-                          ? `#${resolvedRankNumber}`
+                {/* Compact Telemetry Strip — Per-Question Live Quiz hides live stats/counts/scores during play */}
+                {!(
+                  isIndependentLiveQuiz &&
+                  !isWholeQuizLive &&
+                  matchStatus === 'IN_PROGRESS' &&
+                  !participantCompleted
+                ) ? (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <StatTile
+                      label={gameType === 'TUG_OF_WAR' ? 'Progress' : 'Question'}
+                      value={
+                        questionCount
+                          ? `${Math.min(activeStepDisplay, questionCount)} / ${questionCount}`
                           : '—'
-                    }
-                  />
-                  <StatTile
-                    label="Your Score"
-                    value={
-                      myParticipant?.scoreMilli !== null && myParticipant?.scoreMilli !== undefined
-                        ? `${formatScoreMilli(myParticipant.scoreMilli)} pts`
-                        : participantCompleted
-                          ? 'Loading…'
-                          : 'On finish'
-                    }
-                  />
-                  <StatTile
-                    label="Time Used"
-                    value={formatDurationMs(myParticipant?.totalAnswerTimeMs)}
-                  />
-                </div>
+                      }
+                    />
+                    <StatTile
+                      label={isIndependentLiveQuiz && !globalPublished ? 'Answered' : 'Your Rank'}
+                      value={
+                        isIndependentLiveQuiz && !globalPublished
+                          ? `${answeredCount} / ${questionCount || '—'}`
+                          : resolvedRankNumber
+                            ? `#${resolvedRankNumber}`
+                            : '—'
+                      }
+                    />
+                    <StatTile
+                      label="Your Score"
+                      value={
+                        myParticipant?.scoreMilli !== null && myParticipant?.scoreMilli !== undefined
+                          ? `${formatScoreMilli(myParticipant.scoreMilli)} pts`
+                          : participantCompleted
+                            ? 'Loading…'
+                            : 'On finish'
+                      }
+                    />
+                    <StatTile
+                      label="Time Used"
+                      value={formatDurationMs(myParticipant?.totalAnswerTimeMs)}
+                    />
+                  </div>
+                ) : (
+                  <div className="tactile-card flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white px-5 py-3 text-xs font-bold text-[#1D1628]">
+                    <span>
+                      Question{' '}
+                      <span className="font-mono text-[#0F4C5C] tabular-nums">
+                        {Math.min(activeStepDisplay, questionCount || activeStepDisplay)}
+                        {questionCount ? ` of ${questionCount}` : ''}
+                      </span>
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#544C63]">
+                      Sequential Timed Mode · Answers lock on click
+                    </span>
+                  </div>
+                )}
 
                 {/* Live Tug of War Rope Arena */}
                 {gameType === 'TUG_OF_WAR' && tugState ? (
@@ -1475,6 +1593,7 @@ export function StudentArenaPage() {
                     participants={participants}
                     myParticipantId={joined.participantId}
                     matchStatus={matchStatus}
+                    customTeams={lobbyMeta}
                   />
                 ) : gameType === 'TUG_OF_WAR' && matchStatus === 'IN_PROGRESS' ? (
                   <div
@@ -1604,7 +1723,15 @@ export function StudentArenaPage() {
                                       isDeadlineExpired ||
                                       realtime.status !== 'connected'
                                     }
-                                    onClick={() => submitAnswer(opt.optionId)}
+                                    onClick={() => {
+                                      if (isWholeQuizLive) {
+                                        setSelectedOption(opt.optionId);
+                                        setAnswerError('');
+                                        soundEffects.select(soundEnabled);
+                                      } else {
+                                        submitAnswer(opt.optionId);
+                                      }
+                                    }}
                                     className={[
                                       'answer-tile flex min-h-16 items-center gap-4 px-4 py-4 text-left text-sm font-bold sm:text-base cursor-pointer',
                                       'disabled:cursor-not-allowed disabled:opacity-65',
@@ -1676,8 +1803,17 @@ export function StudentArenaPage() {
                           </div>
 
                           <div className="flex flex-wrap items-center gap-2">
-                            {isWholeQuizLive && quizQuestions.length > 1 && (
+                            {isWholeQuizLive && (
                               <>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="secondary"
+                                  disabled={submittingAnswer || isDeadlineExpired || currentStepIndex <= 0}
+                                  onClick={() => navigateToQuestion(currentStepIndex - 1)}
+                                >
+                                  Previous
+                                </Button>
                                 <Button
                                   type="button"
                                   size="sm"
@@ -1687,6 +1823,25 @@ export function StudentArenaPage() {
                                 >
                                   Save &amp; Previous
                                 </Button>
+                                {(question.questionType ?? 'MULTIPLE_CHOICE') !== 'EXACT_MATCH' && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="emerald"
+                                    loading={submittingAnswer}
+                                    disabled={
+                                      !selectedOption ||
+                                      selectedOption === accepted?.selectedOptionId ||
+                                      submittingAnswer ||
+                                      isDeadlineExpired ||
+                                      realtime.status !== 'connected'
+                                    }
+                                    leftIcon={<Save className="h-3.5 w-3.5" />}
+                                    onClick={() => submitAnswer(selectedOption)}
+                                  >
+                                    {accepted ? 'Update Answer' : 'Save Answer'}
+                                  </Button>
+                                )}
                                 <Button
                                   type="button"
                                   size="sm"
@@ -1700,18 +1855,40 @@ export function StudentArenaPage() {
                                 >
                                   Save &amp; Next
                                 </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="secondary"
+                                  disabled={
+                                    submittingAnswer ||
+                                    isDeadlineExpired ||
+                                    currentStepIndex >= quizQuestions.length - 1
+                                  }
+                                  onClick={() => navigateToQuestion(currentStepIndex + 1)}
+                                >
+                                  Next
+                                </Button>
                               </>
                             )}
-                            {isIndependentLiveQuiz && (
+                            {isWholeQuizLive && (
                               <Button
                                 type="button"
                                 size="sm"
                                 variant="amber"
-                                disabled={submittingAnswer || finishingAttempt}
+                                disabled={
+                                  submittingAnswer ||
+                                  finishingAttempt ||
+                                  answeredCount < (questionCount || quizQuestions.length)
+                                }
+                                title={
+                                  answeredCount < (questionCount || quizQuestions.length)
+                                    ? `Save answers for all ${questionCount || quizQuestions.length} questions first`
+                                    : 'Submit your completed quiz'
+                                }
                                 onClick={() => setFinishDialogOpen(true)}
                                 leftIcon={<Flag className="h-3.5 w-3.5" />}
                               >
-                                {isWholeQuizLive ? 'Finish Quiz' : 'Finish Attempt'}
+                                Submit Quiz ({answeredCount}/{questionCount || quizQuestions.length})
                               </Button>
                             )}
                           </div>

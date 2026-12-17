@@ -16,6 +16,7 @@ import {
   MonitorPlay,
   PlayCircle,
   Plus,
+  Printer,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
@@ -27,6 +28,7 @@ import {
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { MatchCreationWizard } from '../components/admin/MatchCreationWizard';
+import { EditableWaitingRoomPanel } from '../components/admin/EditableWaitingRoomPanel';
 import { ParticipantManagementPanel } from '../components/admin/ParticipantManagementPanel';
 import { QuestionBankWorkspace } from '../components/admin/QuestionBankWorkspace';
 import { StudentRegistryWorkspace } from '../components/admin/StudentRegistryWorkspace';
@@ -47,6 +49,7 @@ import type {
   HostCommandName,
   LocalQuestionPack,
   MatchRosterStatusResponse,
+  UpdateLobbyConfigRequest,
 } from '../contracts/api';
 import type {
   LeaderboardEntry,
@@ -75,6 +78,7 @@ import {
   readStoredQuestionPacks,
   writeStoredQuestionPacks,
 } from '../lib/question-packs-store';
+import { serializeMatchResultsToXlsx } from '../lib/spreadsheet';
 import type {
   FatalWsAuthError,
   RealtimeCredential,
@@ -466,7 +470,7 @@ export function AdminAccessPage() {
     }
   }
 
-  function exportResults(format: 'json' | 'csv'): void {
+  function exportResults(format: 'json' | 'csv' | 'xlsx'): void {
     if (!selectedMatch) return;
     const matchId = selectedMatch.engine.matchId;
     let blob: Blob;
@@ -476,6 +480,7 @@ export function AdminAccessPage() {
         [
           JSON.stringify(
             {
+              reportTitle: 'Official Quiz Performance Report',
               match: selectedMatch.engine,
               leaderboard,
               exportedAt: new Date().toISOString(),
@@ -487,6 +492,12 @@ export function AdminAccessPage() {
         { type: 'application/json' },
       );
       ext = 'json';
+    } else if (format === 'xlsx') {
+      const bytes = serializeMatchResultsToXlsx(leaderboard);
+      blob = new Blob([bytes as BlobPart], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      ext = 'xlsx';
     } else {
       const header = 'rank,displayName,teamId,scorePoints,totalAnswerTimeMs,correct,wrong,unanswered';
       const rows = leaderboard.map((e) =>
@@ -507,7 +518,7 @@ export function AdminAccessPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${matchId}-results.${ext}`;
+    a.download = `${matchId}-official-quiz-performance-report.${ext}`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -711,6 +722,46 @@ export function AdminAccessPage() {
     }
   }
 
+  async function handleSaveLobbyConfig(payload: UpdateLobbyConfigRequest): Promise<void> {
+    if (!api || !selectedMatch) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await api.updateLobbyConfig(selectedMatch.engine.matchId, payload);
+      setSelectedMatch((cur) =>
+        cur
+          ? {
+              registry: { ...cur.registry, title: res.snapshot.title },
+              engine: res.snapshot,
+            }
+          : cur,
+      );
+      await refreshMatches(api);
+      setParticipantRefreshTick((n) => n + 1);
+      setNotice('Waiting room configuration updated.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to update waiting room configuration.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleMoveParticipantTeam(
+    participantId: string,
+    teamId: 'A' | 'B',
+  ): Promise<void> {
+    if (!api || !selectedMatch) return;
+    setError('');
+    setNotice('');
+    const res = await api.moveParticipantTeam(selectedMatch.engine.matchId, participantId, teamId);
+    setParticipants((current) =>
+      current.map((p) => (p.participantId === participantId ? { ...p, teamId: res.teamId } : p)),
+    );
+    setParticipantRefreshTick((n) => n + 1);
+    setNotice('Participant reassigned.');
+  }
+
   async function sendHostCommand(
     command: HostCommandName,
     extra: {
@@ -726,29 +777,30 @@ export function AdminAccessPage() {
     setPendingConfirm(null);
     try {
       const targetMatchId = selectedMatch.engine.matchId;
-      const submitWithFreshSeq = async () => {
-        const latest = await api.matchDetails<MatchDetails>(targetMatchId);
-        return api.sendHostCommand(targetMatchId, {
+      const submitWithSeq = async (seq: number) =>
+        api.sendHostCommand(targetMatchId, {
           commandId: makeSafeId(),
           command,
-          expectedEventSeq: latest.engine.eventSeq,
+          expectedEventSeq: seq,
           ...extra,
         });
-      };
 
       try {
-        await submitWithFreshSeq();
+        await submitWithSeq(selectedMatch.engine.eventSeq);
       } catch (err) {
         if (err instanceof ApiClientError && err.code === 'INVALID_COMMAND_VERSION') {
-          await submitWithFreshSeq();
+          const latest = await api.matchDetails<MatchDetails>(targetMatchId);
+          await submitWithSeq(latest.engine.eventSeq);
         } else {
           throw err;
         }
       }
 
-      const updated = await api.matchDetails<MatchDetails>(targetMatchId);
+      const [updated] = await Promise.all([
+        api.matchDetails<MatchDetails>(targetMatchId),
+        refreshMatches(api),
+      ]);
       setSelectedMatch(updated);
-      await refreshMatches(api);
       if (
         ['END_MATCH', 'PUBLISH_RESULTS', 'RECOVER_MATCH'].includes(command) ||
         updated.engine.status === 'COMPLETED'
@@ -1546,7 +1598,7 @@ export function AdminAccessPage() {
                           Question distribution:{' '}
                           {selectedMatch.engine.questionDistributionMode === 'UNIQUE_PER_PLAYER'
                             ? 'Mirrored Unique Allocation · Custom'
-                            : 'Shared set · Official PDF'}
+                            : 'Shared set · Official Standard'}
                         </p>
                         {selectedMatch.engine.questionDistributionMode === 'UNIQUE_PER_PLAYER' && (
                           <p className="mt-1 leading-relaxed text-[#544C63] tabular-nums">
@@ -1798,12 +1850,24 @@ export function AdminAccessPage() {
                     )}
                 </section>
 
+                {/* Editable Waiting Room (ALL Modes while CREATED / LOBBY) */}
+                {['CREATED', 'LOBBY'].includes(selectedMatch.engine.status) && (
+                  <EditableWaitingRoomPanel
+                    engine={selectedMatch.engine}
+                    teamACount={participants.filter((p) => p.teamId === 'A').length}
+                    teamBCount={participants.filter((p) => p.teamId === 'B').length}
+                    saving={busy}
+                    onSave={handleSaveLobbyConfig}
+                  />
+                )}
+
                 {/* Live Tug of War Rope */}
                 {selectedMatch.engine.tugState && (
                   <TugOfWarRope3D
                     tugState={selectedMatch.engine.tugState}
                     participants={participants}
                     matchStatus={selectedMatch.engine.status}
+                    customTeams={selectedMatch.engine}
                   />
                 )}
 
@@ -1830,6 +1894,9 @@ export function AdminAccessPage() {
                     api={api}
                     matchId={selectedMatch.engine.matchId}
                     liveRefreshTick={participantRefreshTick}
+                    totalQuestions={selectedMatch.engine.questionCount}
+                    customTeams={selectedMatch.engine}
+                    onMoveTeam={handleMoveParticipantTeam}
                     onRevokeParticipant={handleRevokeParticipantById}
                   />
                 </div>
@@ -2064,6 +2131,7 @@ export function AdminAccessPage() {
                 tugState={selectedMatch.engine.tugState}
                 participants={participants}
                 matchStatus={selectedMatch.engine.status}
+                customTeams={selectedMatch.engine}
               />
             )}
 
@@ -2083,7 +2151,22 @@ export function AdminAccessPage() {
                       <span className="text-xs font-bold text-[#116944]">
                         Participant Standings ({leaderboard.length})
                       </span>
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2 print:hidden">
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          leftIcon={<Printer className="h-3.5 w-3.5" />}
+                          onClick={() => window.print()}
+                        >
+                          Official Quiz Performance Report (PDF)
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => exportResults('xlsx')}
+                        >
+                          Export XLSX
+                        </Button>
                         <Button
                           size="sm"
                           variant="secondary"
@@ -2101,7 +2184,10 @@ export function AdminAccessPage() {
                         <StatusBadge label="Results Available" tone="emerald" />
                       </div>
                     </div>
-                    <LeaderboardTable entries={leaderboard} title="Final Match Standings" />
+                    <LeaderboardTable
+                      entries={leaderboard}
+                      title="Official Quiz Performance Report — Final Standings"
+                    />
                   </div>
                 );
               }

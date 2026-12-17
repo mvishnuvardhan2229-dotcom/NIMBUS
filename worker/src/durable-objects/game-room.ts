@@ -269,6 +269,13 @@ interface MatchConfigJson {
   readonly verificationMode: VerificationMode;
   readonly requireRosterVerification?: boolean;
   readonly usePermanentStudentRegistry?: boolean;
+  readonly lobbyLocked?: boolean;
+  readonly allowTeamSwitch?: boolean;
+  readonly teamAName?: string;
+  readonly teamBName?: string;
+  readonly teamAColor?: string;
+  readonly teamBColor?: string;
+  readonly announcement?: string | null;
   readonly customConfig: CustomQuizRulesConfig;
 }
 
@@ -413,6 +420,13 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       verificationMode,
       requireRosterVerification: verificationMode !== 'OPEN',
       usePermanentStudentRegistry: verificationMode === 'PERMANENT_REGISTRY',
+      lobbyLocked: parsed.lobbyLocked ?? false,
+      allowTeamSwitch: parsed.allowTeamSwitch ?? false,
+      teamAName: parsed.teamAName,
+      teamBName: parsed.teamBName,
+      teamAColor: parsed.teamAColor,
+      teamBColor: parsed.teamBColor,
+      announcement: parsed.announcement ?? null,
       customConfig: parsed.customConfig
         ? {
             scoringProfile:
@@ -1757,6 +1771,13 @@ export class GameRoom extends DurableObject<WorkerEnv> {
     }
 
     const config = this.getMatchConfig(state);
+    if (config.lobbyLocked) {
+      throw new GameRoomError(
+        'REGISTRATION_LOCKED',
+        'Waiting room joining is currently locked by the host.',
+        409,
+      );
+    }
     const normalizedStudentId = parsed.data.studentId.trim().toUpperCase();
 
     const alreadyJoined = this.sql
@@ -2026,6 +2047,13 @@ export class GameRoom extends DurableObject<WorkerEnv> {
     }
 
     const config = this.getMatchConfig(state);
+    if (config.lobbyLocked) {
+      throw new GameRoomError(
+        'REGISTRATION_LOCKED',
+        'Waiting room joining is currently locked by the host.',
+        409,
+      );
+    }
     // Query D1 ONLY for PERMANENT_REGISTRY or optional lookup in OPEN mode.
     // MATCH_ROSTER strictly NEVER falls back to D1.
     let d1StudentRecord: Awaited<ReturnType<typeof getStudentById>> = null;
@@ -2648,6 +2676,234 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       this.broadcastLobbySnapshots(state, seq, true);
     });
     return { restored: true };
+  }
+
+  /**
+   * Editable Waiting Room settings across both Live Quiz and Tug of War while in CREATED or LOBBY state.
+   */
+  public async updateLobbyConfig(params: {
+    readonly adminId: string;
+    readonly rawBody: unknown;
+  }): Promise<{ readonly updated: true; readonly snapshot: EngineSnapshotView }> {
+    const schema = z.object({
+      title: z.string().trim().min(1).max(160).optional(),
+      maxParticipants: z.number().int().min(1).max(500).optional(),
+      wholeQuizTimerSec: z.number().int().min(10).max(14_400).nullable().optional(),
+      jumbleQuestions: z.boolean().optional(),
+      lobbyLocked: z.boolean().optional(),
+      allowTeamSwitch: z.boolean().optional(),
+      teamAName: z.string().trim().min(1).max(40).optional(),
+      teamBName: z.string().trim().min(1).max(40).optional(),
+      teamAColor: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+      teamBColor: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+      announcement: z.string().trim().max(280).nullable().optional(),
+      questionDistributionMode: z.enum(['SHARED_SET', 'UNIQUE_PER_PLAYER']).optional(),
+    });
+    const parsed = schema.safeParse(params.rawBody);
+    if (!parsed.success) {
+      throw new GameRoomError(
+        'VALIDATION_ERROR',
+        parsed.error.issues.map((i) => `${i.path.join('.') || 'config'}: ${i.message}`).join('; '),
+        400,
+      );
+    }
+
+    const nowMs = Date.now();
+    let updatedTitle: string | null = null;
+    this.ctx.storage.transactionSync(() => {
+      const state = this.getMatchStateOrThrow();
+      if (state.status !== 'CREATED' && state.status !== 'LOBBY') {
+        throw new GameRoomError(
+          'INVALID_STATE_TRANSITION',
+          'Waiting room configuration can only be edited before the competition starts.',
+          409,
+        );
+      }
+      const config = this.getMatchConfig(state);
+      const patch = parsed.data;
+      const joinedCnt = this.sql
+        .exec<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM participants WHERE removed_at_ms IS NULL')
+        .one().cnt;
+
+      const nextMax = patch.maxParticipants ?? config.maxParticipants;
+      if (state.game_type === 'TUG_OF_WAR' && (nextMax < 2 || nextMax > 10)) {
+        throw new GameRoomError(
+          'VALIDATION_ERROR',
+          'Tug of War capacity must be between 2 and 10 total players (max 5 per team).',
+          400,
+        );
+      }
+      if (nextMax < joinedCnt) {
+        throw new GameRoomError(
+          'VALIDATION_ERROR',
+          `Cannot set max participants to ${nextMax} because ${joinedCnt} students have already joined.`,
+          409,
+        );
+      }
+
+      const nextWholeQuizTimerSec =
+        patch.wholeQuizTimerSec !== undefined
+          ? patch.wholeQuizTimerSec
+          : config.customConfig.wholeQuizTimerSec;
+      const isWholeQuiz = nextWholeQuizTimerSec !== null;
+
+      const nextConfig: MatchConfigJson = {
+        ...config,
+        maxParticipants: nextMax,
+        jumbleQuestions: patch.jumbleQuestions ?? config.jumbleQuestions,
+        lobbyLocked: patch.lobbyLocked ?? config.lobbyLocked,
+        allowTeamSwitch: patch.allowTeamSwitch ?? config.allowTeamSwitch,
+        teamAName: patch.teamAName ?? config.teamAName,
+        teamBName: patch.teamBName ?? config.teamBName,
+        teamAColor: patch.teamAColor ?? config.teamAColor,
+        teamBColor: patch.teamBColor ?? config.teamBColor,
+        announcement:
+          patch.announcement !== undefined ? (patch.announcement || null) : config.announcement,
+        questionDistributionMode:
+          state.game_type === 'TUG_OF_WAR'
+            ? patch.questionDistributionMode ?? config.questionDistributionMode
+            : config.questionDistributionMode,
+        customConfig: {
+          ...config.customConfig,
+          wholeQuizTimerSec: nextWholeQuizTimerSec,
+          allowAnswerChange: state.game_type === 'LIVE_QUIZ' ? isWholeQuiz : false,
+          allowCustomNavigation: state.game_type === 'LIVE_QUIZ' ? isWholeQuiz : false,
+          maxParticipants: nextMax,
+        },
+      };
+
+      const nextTitle = patch.title ?? state.title;
+      updatedTitle = nextTitle !== state.title ? nextTitle : null;
+
+      this.sql.exec(
+        'UPDATE match_state SET title = ?, config_json = ? WHERE id = 1',
+        nextTitle,
+        JSON.stringify(nextConfig),
+      );
+      const freshState = this.getMatchStateOrThrow();
+      const seq = this.appendEventInTx(
+        'lobby.config_updated',
+        { adminId: params.adminId, title: nextTitle, lobbyLocked: nextConfig.lobbyLocked },
+        nowMs,
+      );
+      this.broadcastLobbySnapshots(freshState, seq, true);
+      const hostView: ServerWsMessage = {
+        protocolVersion: WS_PROTOCOL_VERSION,
+        messageId: generateSafeId('msg', 6),
+        matchId: freshState.match_id,
+        type: 'match.state',
+        eventSeq: seq,
+        status: freshState.status,
+        currentQuestionIndex: freshState.current_question_index,
+        resultsPublished: freshState.results_published === 1,
+        interruptedReason: freshState.interrupted_reason,
+        serverNowMs: nowMs,
+      };
+      this.broadcastMessage(hostView);
+    });
+
+    const snapshot = await this.getEngineSnapshot();
+    if (updatedTitle) {
+      await this.syncCoordinatorBestEffort({
+        matchId: snapshot.matchId,
+        status: snapshot.status,
+        updatedAtMs: nowMs,
+      });
+    }
+    return { updated: true, snapshot };
+  }
+
+  public async moveWaitingRoomParticipant(params: {
+    readonly adminId?: string;
+    readonly participantId: string;
+    readonly teamId: 'A' | 'B';
+    readonly initiatedByPlayer?: boolean;
+  }): Promise<{ readonly moved: true; readonly teamId: 'A' | 'B' }> {
+    const nowMs = Date.now();
+    this.ctx.storage.transactionSync(() => {
+      const state = this.getMatchStateOrThrow();
+      if (state.status !== 'LOBBY' && state.status !== 'CREATED') {
+        throw new GameRoomError(
+          'INVALID_STATE_TRANSITION',
+          'Team changes are locked once the competition starts.',
+          409,
+        );
+      }
+      if (state.game_type !== 'TUG_OF_WAR') {
+        throw new GameRoomError(
+          'VALIDATION_ERROR',
+          'Team movement applies only to Tug of War.',
+          400,
+        );
+      }
+      const config = this.getMatchConfig(state);
+      if (params.initiatedByPlayer && !config.allowTeamSwitch) {
+        throw new GameRoomError(
+          'TEAM_SWITCH_DISABLED',
+          'Participant team switching is disabled by the host.',
+          403,
+        );
+      }
+      const pRows = this.sql
+        .exec<ParticipantRow>(
+          'SELECT * FROM participants WHERE participant_id = ? AND removed_at_ms IS NULL',
+          params.participantId,
+        )
+        .toArray();
+      if (pRows.length === 0) {
+        throw new GameRoomError('NOT_FOUND', 'Active participant not found.', 404);
+      }
+      if (pRows[0].team_id === params.teamId) {
+        return;
+      }
+      const targetTeamCount = this.sql
+        .exec<{ cnt: number }>(
+          'SELECT COUNT(*) AS cnt FROM participants WHERE team_id = ? AND removed_at_ms IS NULL',
+          params.teamId,
+        )
+        .one().cnt;
+      validateTugTeamJoin({
+        teamId: params.teamId,
+        currentTeamCount: targetTeamCount,
+      });
+      this.sql.exec(
+        'UPDATE participants SET team_id = ? WHERE participant_id = ?',
+        params.teamId,
+        params.participantId,
+      );
+      const seq = this.appendEventInTx(
+        'player.team_moved',
+        { participantId: params.participantId, teamId: params.teamId, by: params.adminId ?? 'PLAYER' },
+        nowMs,
+      );
+      this.broadcastLobbySnapshots(state, seq, true);
+    });
+    return { moved: true, teamId: params.teamId };
+  }
+
+  public async switchOwnTeamHttp(rawBody: unknown): Promise<{ readonly moved: true; readonly teamId: 'A' | 'B' }> {
+    const schema = z.object({
+      sessionToken: z.string().min(16).max(256).optional(),
+      reconnectToken: z.string().min(16).max(256).optional(),
+      teamId: z.enum(['A', 'B']),
+    });
+    const parsed = schema.safeParse(rawBody);
+    if (!parsed.success) {
+      throw new GameRoomError('VALIDATION_ERROR', 'Valid teamId and session token required.', 400);
+    }
+    const authRes = await this.authenticateSessionToken({
+      sessionToken: parsed.data.sessionToken,
+      reconnectToken: parsed.data.reconnectToken,
+      nowMs: Date.now(),
+    });
+    if (!authRes.session || authRes.session.role !== 'PLAYER') {
+      throw new GameRoomError('UNAUTHORIZED', 'Valid participant session required.', 401);
+    }
+    return this.moveWaitingRoomParticipant({
+      participantId: authRes.session.principal_id,
+      teamId: parsed.data.teamId,
+      initiatedByPlayer: true,
+    });
   }
 
   /**
@@ -5212,6 +5468,13 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       verificationMode: config.verificationMode,
       rosterVerificationRequired: Boolean(config.requireRosterVerification),
       usePermanentStudentRegistry: Boolean(config.usePermanentStudentRegistry),
+      lobbyLocked: Boolean(config.lobbyLocked),
+      allowTeamSwitch: Boolean(config.allowTeamSwitch),
+      ...(config.teamAName ? { teamAName: config.teamAName } : {}),
+      ...(config.teamBName ? { teamBName: config.teamBName } : {}),
+      ...(config.teamAColor ? { teamAColor: config.teamAColor } : {}),
+      ...(config.teamBColor ? { teamBColor: config.teamBColor } : {}),
+      ...(config.announcement ? { announcement: config.announcement } : { announcement: null }),
       finishedParticipantCount: Number(counts.finished_cnt ?? 0),
       totalParticipantCount: Number(counts.total_cnt ?? 0),
       interruptedReason: state.interrupted_reason,
@@ -5481,6 +5744,8 @@ export class GameRoom extends DurableObject<WorkerEnv> {
     readonly resultRevealPolicy: MatchStateRow['result_reveal_policy'];
     readonly resultsPublished: boolean;
     readonly globalPublished: boolean;
+    readonly scoringProfile?: string;
+    readonly maxPossibleScoreMilli?: number;
     readonly revealed: boolean;
     readonly answersRevealed: boolean;
     readonly myResult: (PublicParticipantView & {
@@ -5499,6 +5764,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       readonly questionIndex: number;
       readonly questionId: string;
       readonly questionType: QuestionType;
+      readonly basePoints?: number;
       readonly prompt: string;
       readonly options: Array<{ optionId: string; label: string }>;
       readonly selectedOptionId: string | null;
@@ -5586,11 +5852,12 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       totalParticipants: fullLeaderboard.length,
     };
 
+    const playerLeaderboardCap = state.game_type === 'LIVE_QUIZ' ? 10 : MAX_PLAYER_LEADERBOARD_ENTRIES;
     const winners = !globalPublished
       ? []
       : state.result_reveal_policy === 'WINNERS_ONLY'
         ? fullLeaderboard.filter((e) => e.rank <= 3)
-        : fullLeaderboard.slice(0, MAX_PLAYER_LEADERBOARD_ENTRIES);
+        : fullLeaderboard.slice(0, playerLeaderboardCap);
 
     const topThree = !globalPublished
       ? []
@@ -5600,7 +5867,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       ? []
       : state.result_reveal_policy === 'WINNERS_ONLY'
         ? fullLeaderboard.filter((e) => e.rank <= 3)
-        : fullLeaderboard.slice(0, MAX_PLAYER_LEADERBOARD_ENTRIES);
+        : fullLeaderboard.slice(0, playerLeaderboardCap);
 
     const tugState =
       state.game_type === 'TUG_OF_WAR' && globalPublished ? this.buildTugLiveState(state) : undefined;
@@ -5616,15 +5883,25 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       .toArray();
     const answerByQId = new Map(answers.map((a) => [a.question_id, a]));
 
-    // For Tug of War UNIQUE_PER_PLAYER, only include the questions allocated to this participant.
-    const allocatedOrder =
-      state.game_type === 'TUG_OF_WAR' && pRow.question_order_json
-        ? new Set(JSON.parse(pRow.question_order_json) as string[])
-        : null;
+    // Preserve exact presentation sequence from participant's persisted question_order_json
+    const persistedOrder = pRow.question_order_json
+      ? (JSON.parse(pRow.question_order_json) as string[])
+      : null;
 
-    const reviewQuestions = allocatedOrder
-      ? questions.filter((q) => allocatedOrder.has(q.question_id))
+    const questionByIdMap = new Map(questions.map((q) => [q.question_id, q]));
+    const reviewQuestions = persistedOrder && persistedOrder.length > 0
+      ? persistedOrder
+          .map((qId) => questionByIdMap.get(qId))
+          .filter((q): q is QuestionRow => q !== undefined)
       : questions;
+
+    const scoringProfile = config.customConfig.scoringProfile;
+    const maxPossibleScoreMilli = reviewQuestions.reduce((sum, q) => {
+      if (state.game_type === 'LIVE_QUIZ' && scoringProfile === 'OFFICIAL_PDF') {
+        return sum + (q.base_points + q.time_limit_sec) * 1000;
+      }
+      return sum + q.base_points * 1000;
+    }, 0);
 
     const review = individualRevealed
       ? reviewQuestions.map((q) => {
@@ -5640,6 +5917,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
             questionIndex: q.question_index,
             questionId: q.question_id,
             questionType: qType,
+            basePoints: q.base_points,
             prompt: q.prompt,
             options: JSON.parse(q.options_json) as Array<{ optionId: string; label: string }>,
             selectedOptionId: ans ? ans.selected_option_id : null,
@@ -5666,6 +5944,8 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       resultRevealPolicy: state.result_reveal_policy,
       resultsPublished: state.results_published === 1,
       globalPublished,
+      scoringProfile,
+      maxPossibleScoreMilli,
       revealed: individualRevealed,
       answersRevealed,
       myResult,

@@ -554,11 +554,83 @@ function buildStoreZip(files: ReadonlyArray<{ readonly name: string; readonly da
   return output;
 }
 
+function buildXlsxBytesFromRows(sheetName: string, rows: (string | number)[][]): Uint8Array {
+  const encoder = new TextEncoder();
+  const safeSheet = encodeXmlEntities(sheetName.replace(/[\\/*?:\[\]]/g, '').slice(0, 31) || 'Sheet1');
+  const rowsXml = rows
+    .map((cells, rIdx) => {
+      const cellsXml = cells
+        .map((val, cIdx) => {
+          const ref = `${columnIndexToLetters(cIdx)}${rIdx + 1}`;
+          if (typeof val === 'number' && Number.isFinite(val)) {
+            return `<c r="${ref}"><v>${val}</v></c>`;
+          }
+          return `<c r="${ref}" t="inlineStr"><is><t>${encodeXmlEntities(String(val))}</t></is></c>`;
+        })
+        .join('');
+      return `<row r="${rIdx + 1}">${cellsXml}</row>`;
+    })
+    .join('');
+
+  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rowsXml}</sheetData></worksheet>`;
+
+  const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${safeSheet}" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+
+  const wbRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`;
+
+  const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+
+  const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`;
+
+  return buildStoreZip([
+    { name: '[Content_Types].xml', data: encoder.encode(contentTypesXml) },
+    { name: '_rels/.rels', data: encoder.encode(rootRelsXml) },
+    { name: 'xl/workbook.xml', data: encoder.encode(workbookXml) },
+    { name: 'xl/_rels/workbook.xml.rels', data: encoder.encode(wbRelsXml) },
+    { name: 'xl/worksheets/sheet1.xml', data: encoder.encode(sheetXml) },
+  ]);
+}
+
+/**
+ * Generates a valid Excel .xlsx binary workbook for exporting match leaderboard standings.
+ */
+export function serializeMatchResultsToXlsx(
+  entries: ReadonlyArray<{
+    readonly rank: number;
+    readonly displayName: string;
+    readonly teamId: 'A' | 'B' | null;
+    readonly scoreMilli: number | null;
+    readonly totalAnswerTimeMs: number | null;
+    readonly correctCount: number | null;
+    readonly wrongCount: number | null;
+    readonly unansweredCount: number | null;
+  }>,
+): Uint8Array {
+  const rows: (string | number)[][] = [
+    ['Rank', 'Participant Name', 'Team', 'Score (Points)', 'Correct', 'Wrong', 'Unanswered', 'Total Time (ms)'],
+    ...entries.map((e) => [
+      e.rank,
+      e.displayName,
+      e.teamId ?? 'INDIVIDUAL',
+      e.scoreMilli !== null ? Math.round(e.scoreMilli) / 1000 : 0,
+      e.correctCount ?? 0,
+      e.wrongCount ?? 0,
+      e.unansweredCount ?? 0,
+      e.totalAnswerTimeMs ?? 0,
+    ]),
+  ];
+  return buildXlsxBytesFromRows('Official Results', rows);
+}
+
 /**
  * Generates a valid Excel .xlsx binary workbook for exporting question packs.
  */
 export function serializeQuestionsToXlsx(questions: readonly MatchQuestionInput[]): Uint8Array {
-  const encoder = new TextEncoder();
   const rows: (string | number)[][] = [
     [...CSV_HEADERS],
     ...questions.map((q) => {
@@ -591,43 +663,7 @@ export function serializeQuestionsToXlsx(questions: readonly MatchQuestionInput[
     }),
   ];
 
-  const rowsXml = rows
-    .map((cells, rIdx) => {
-      const cellsXml = cells
-        .map((val, cIdx) => {
-          const ref = `${columnIndexToLetters(cIdx)}${rIdx + 1}`;
-          if (typeof val === 'number' && Number.isFinite(val)) {
-            return `<c r="${ref}"><v>${val}</v></c>`;
-          }
-          return `<c r="${ref}" t="inlineStr"><is><t>${encodeXmlEntities(String(val))}</t></is></c>`;
-        })
-        .join('');
-      return `<row r="${rIdx + 1}">${cellsXml}</row>`;
-    })
-    .join('');
-
-  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rowsXml}</sheetData></worksheet>`;
-
-  const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Questions" sheetId="1" r:id="rId1"/></sheets></workbook>`;
-
-  const wbRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`;
-
-  const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
-
-  const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`;
-
-  return buildStoreZip([
-    { name: '[Content_Types].xml', data: encoder.encode(contentTypesXml) },
-    { name: '_rels/.rels', data: encoder.encode(rootRelsXml) },
-    { name: 'xl/workbook.xml', data: encoder.encode(workbookXml) },
-    { name: 'xl/_rels/workbook.xml.rels', data: encoder.encode(wbRelsXml) },
-    { name: 'xl/worksheets/sheet1.xml', data: encoder.encode(sheetXml) },
-  ]);
+  return buildXlsxBytesFromRows('Questions', rows);
 }
 
 function buildQuestionFromTabularRow(

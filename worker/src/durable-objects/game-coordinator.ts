@@ -430,6 +430,19 @@ export class GameCoordinator extends DurableObject<WorkerEnv> {
     });
   }
 
+  public async syncMatchTitle(matchId: string, title: string): Promise<void> {
+    const clean = title.trim().slice(0, 160);
+    if (!clean) return;
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec(
+        'UPDATE matches_registry SET title = ?, updated_at_ms = ? WHERE match_id = ?',
+        clean,
+        Date.now(),
+        matchId,
+      );
+    });
+  }
+
   /**
    * Safely deletes a completed or cancelled match from coordinator registry and cleans its GameRoom.
    * Strictly rejects deleting any active match (CREATED, LOBBY, IN_PROGRESS, PAUSED, INTERRUPTED).

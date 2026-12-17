@@ -350,6 +350,15 @@ export const ServerReconnectSnapshotSchema = z.object({
     .optional(),
   leaderboard: z.array(LeaderboardEntrySchema),
   tugState: TugLiveStateSchema.optional(),
+  lobbyLocked: z.boolean().optional(),
+  allowTeamSwitch: z.boolean().optional(),
+  teamAName: z.string().nullable().optional(),
+  teamBName: z.string().nullable().optional(),
+  teamAColor: z.string().nullable().optional(),
+  teamBColor: z.string().nullable().optional(),
+  announcement: z.string().nullable().optional(),
+  wholeQuizTimerSec: z.number().int().nullable().optional(),
+  maxParticipants: z.number().int().optional(),
   serverNowMs: z.number().int().nonnegative(),
 });
 export type ServerReconnectSnapshot = z.infer<typeof ServerReconnectSnapshotSchema>;

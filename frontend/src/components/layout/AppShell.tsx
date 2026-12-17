@@ -247,8 +247,8 @@ export function AppShell({ children }: AppShellProps) {
         {children}
       </main>
 
-      {/* High-Contrast Intentional Campus Footer */}
-      <footer className="border-t-2 border-[#1D1628] bg-[#1D1628] px-4 pt-10 pb-8 text-[#FAF8F2] sm:px-6">
+      {/* Deep Cerulean-Teal Footer — Intentionally Distinct From Main Paper Interface */}
+      <footer className="border-t-2 border-[#082F36] bg-[#0B3B3C] px-4 pt-10 pb-8 text-[#F8FAFC] print:hidden sm:px-6">
         <div className="mx-auto max-w-6xl">
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {/* Column 1: Brand & Campus Credit */}
@@ -259,23 +259,23 @@ export function AppShell({ children }: AppShellProps) {
                   <span className="block font-display text-lg font-black tracking-tight text-white">
                     NIMBUS
                   </span>
-                  <span className="block text-[11px] font-bold text-[#F5B700]">
+                  <span className="block text-[11px] font-bold text-[#FBBF24]">
                     AWS Student Builder Group · RGUKT Ongole
                   </span>
                 </div>
               </div>
-              <p className="text-xs leading-relaxed text-[#D8D0E5]">
-                Built for campus game days at RGUKT Ongole. Grab a code, hop in from your phone,
-                and battle your hall live!
+              <p className="text-xs leading-relaxed text-[#CDE4E5]">
+                Built for campus competitions at RGUKT Ongole. Join with your Student ID from
+                mobile or laptop and compete in real time.
               </p>
             </div>
 
             {/* Column 2: Play */}
             <div className="space-y-2.5">
-              <p className="font-display text-xs font-black tracking-wider text-[#F5B700] uppercase">
+              <p className="font-display text-xs font-black tracking-wider text-[#FBBF24] uppercase">
                 Jump In &amp; Play
               </p>
-              <ul className="space-y-2 text-xs font-semibold text-[#D8D0E5]">
+              <ul className="space-y-2 text-xs font-semibold text-[#CDE4E5]">
                 <li>
                   <Link to="/play?entry=arena" className="transition-colors hover:text-white">
                     Join Live Quiz
@@ -296,10 +296,10 @@ export function AppShell({ children }: AppShellProps) {
 
             {/* Column 3: Host Tools */}
             <div className="space-y-2.5">
-              <p className="font-display text-xs font-black tracking-wider text-[#F5B700] uppercase">
+              <p className="font-display text-xs font-black tracking-wider text-[#FBBF24] uppercase">
                 For Hosts
               </p>
-              <ul className="space-y-2 text-xs font-semibold text-[#D8D0E5]">
+              <ul className="space-y-2 text-xs font-semibold text-[#CDE4E5]">
                 <li>
                   <Link to="/admin" className="transition-colors hover:text-white">
                     Admin Console
@@ -320,7 +320,7 @@ export function AppShell({ children }: AppShellProps) {
 
             {/* Column 4: Preferences & Install */}
             <div className="space-y-3">
-              <p className="font-display text-xs font-black tracking-wider text-[#F5B700] uppercase">
+              <p className="font-display text-xs font-black tracking-wider text-[#FBBF24] uppercase">
                 Your Device
               </p>
               <div className="flex flex-wrap gap-2">
@@ -328,7 +328,7 @@ export function AppShell({ children }: AppShellProps) {
                   <button
                     type="button"
                     onClick={() => void installPwa()}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border-2 border-[#FAF8F2]/25 bg-[#6C3CE9] px-3 text-xs font-bold text-white shadow-[2px_2px_0px_#000]"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#FBBF24]/50 bg-[#F59E0B] px-3 text-xs font-bold text-[#082F36] shadow-xs hover:bg-[#FBBF24]"
                   >
                     <Download className="h-3.5 w-3.5" />
                     Install App
@@ -338,12 +338,12 @@ export function AppShell({ children }: AppShellProps) {
                   type="button"
                   onClick={toggleSound}
                   aria-pressed={soundEnabled}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border-2 border-[#FAF8F2]/25 bg-[#2A213B] px-3 text-xs font-bold text-[#FAF8F2] hover:bg-[#372B4D]"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#CDE4E5]/25 bg-[#125254] px-3 text-xs font-bold text-[#F8FAFC] hover:bg-[#176466]"
                 >
                   {soundEnabled ? (
-                    <Volume2 className="h-3.5 w-3.5 text-[#F5B700]" />
+                    <Volume2 className="h-3.5 w-3.5 text-[#FBBF24]" />
                   ) : (
-                    <VolumeX className="h-3.5 w-3.5 text-[#D8D0E5]" />
+                    <VolumeX className="h-3.5 w-3.5 text-[#CDE4E5]" />
                   )}
                   <span>{soundEnabled ? 'Sound On' : 'Muted'}</span>
                 </button>
@@ -351,15 +351,15 @@ export function AppShell({ children }: AppShellProps) {
                   type="button"
                   onClick={toggleReducedMotion}
                   aria-pressed={reducedMotion}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border-2 border-[#FAF8F2]/25 bg-[#2A213B] px-3 text-xs font-bold text-[#FAF8F2] hover:bg-[#372B4D]"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#CDE4E5]/25 bg-[#125254] px-3 text-xs font-bold text-[#F8FAFC] hover:bg-[#176466]"
                 >
                   <Sparkles
-                    className={`h-3.5 w-3.5 ${reducedMotion ? 'text-[#D8D0E5]' : 'text-[#F5B700]'}`}
+                    className={`h-3.5 w-3.5 ${reducedMotion ? 'text-[#CDE4E5]' : 'text-[#FBBF24]'}`}
                   />
                   <span>{reducedMotion ? 'Reduced Motion' : 'Full Motion'}</span>
                 </button>
               </div>
-              <p className="text-[11px] font-medium text-[#D8D0E5]">
+              <p className="text-[11px] font-medium text-[#CDE4E5]">
                 {isStandalone
                   ? 'Installed on your home screen.'
                   : 'Works great in your browser — or install as an app.'}
@@ -367,9 +367,9 @@ export function AppShell({ children }: AppShellProps) {
             </div>
           </div>
 
-          <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-dashed border-[#FAF8F2]/20 pt-5 text-xs font-semibold text-[#D8D0E5] sm:flex-row sm:items-center">
+          <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-dashed border-[#CDE4E5]/20 pt-5 text-xs font-semibold text-[#CDE4E5] sm:flex-row sm:items-center">
             <p>© {new Date().getFullYear()} NIMBUS · AWS Student Builder Group, RGUKT Ongole.</p>
-            <p className="text-[#F5B700]">Pull. Quiz. Lead.</p>
+            <p className="text-[#FBBF24]">Think Fast. Compete Fair.</p>
           </div>
         </div>
       </footer>
