@@ -83,14 +83,29 @@ export class AdminAuthError extends Error {
   }
 }
 
+const hmacKeyCache = new Map<string, Promise<CryptoKey>>();
+
 async function importHmacKey(secret: string): Promise<CryptoKey> {
-  return crypto.subtle.importKey(
-    'raw',
-    textEncoder.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
+  let cached = hmacKeyCache.get(secret);
+  if (!cached) {
+    if (hmacKeyCache.size >= 8) {
+      hmacKeyCache.clear();
+    }
+    cached = crypto.subtle
+      .importKey(
+        'raw',
+        textEncoder.encode(secret),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign'],
+      )
+      .catch((err) => {
+        hmacKeyCache.delete(secret);
+        throw err;
+      });
+    hmacKeyCache.set(secret, cached);
+  }
+  return cached;
 }
 
 /**

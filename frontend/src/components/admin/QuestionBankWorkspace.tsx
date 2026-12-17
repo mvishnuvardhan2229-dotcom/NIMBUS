@@ -43,6 +43,8 @@ import { Input } from '../ui/Input';
 
 export interface QuestionBankWorkspaceProps {
   readonly api?: NimbusApiClient | null;
+  readonly initialPacks?: readonly LocalQuestionPack[];
+  readonly initialCloudSynced?: boolean;
   readonly onPacksChanged?: (packs: readonly LocalQuestionPack[]) => void;
   readonly onUsePackInMatch?: (pack: LocalQuestionPack) => void;
 }
@@ -131,6 +133,8 @@ function slugify(value: string): string {
 
 export function QuestionBankWorkspace({
   api: providedApi,
+  initialPacks,
+  initialCloudSynced = false,
   onPacksChanged,
   onUsePackInMatch,
 }: QuestionBankWorkspaceProps) {
@@ -153,6 +157,12 @@ export function QuestionBankWorkspace({
   );
   const [topic, setTopic] = useState<string>(
     () => packs[0]?.topic ?? initialDraft?.topic ?? 'General',
+  );
+  const [blockSubject, setBlockSubject] = useState<string>(
+    () => packs[0]?.questions[0]?.subject ?? initialDraft?.questions[0]?.subject ?? '',
+  );
+  const [blockChapter, setBlockChapter] = useState<string>(
+    () => packs[0]?.questions[0]?.chapter ?? initialDraft?.questions[0]?.chapter ?? '',
   );
   const [questions, setQuestions] = useState<MatchQuestionInput[]>(() =>
     packs[0]
@@ -299,8 +309,16 @@ export function QuestionBankWorkspace({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Sync saved question packs with QuestionBank Durable Object when admin token is active
+  // Sync saved question packs with QuestionBank Durable Object only when not supplied via dashboard bootstrap
   useEffect(() => {
+    if (initialCloudSynced && initialPacks) {
+      setCloudSynced(true);
+      setServerPackIds(new Set(initialPacks.map((p) => p.packId)));
+      if (initialPacks.length > 0) {
+        setPacks((prev) => (prev.length >= initialPacks.length ? prev : [...initialPacks]));
+      }
+      return;
+    }
     if (!apiClient) {
       setCloudSynced(false);
       return;
@@ -332,7 +350,7 @@ export function QuestionBankWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [apiClient, onPacksChanged]);
+  }, [apiClient, initialCloudSynced, initialPacks, onPacksChanged]);
 
   useEffect(() => {
     try {
@@ -655,6 +673,21 @@ export function QuestionBankWorkspace({
     });
   }
 
+  function insertQuestionAfter(index: number): void {
+    if (questions.length >= 500) return;
+    setQuestions((current) => {
+      const next = [...current];
+      const blank = createBlankQuestion(index + 1);
+      next.splice(index + 1, 0, {
+        ...blank,
+        ...(blockSubject.trim() ? { subject: blockSubject.trim() } : {}),
+        ...(topic.trim() ? { topic: topic.trim() } : {}),
+        ...(blockChapter.trim() ? { chapter: blockChapter.trim() } : {}),
+      });
+      return next.map((q, idx) => ({ ...q, orderIndex: idx }));
+    });
+  }
+
   function removeQuestion(index: number): void {
     if (questions.length <= 1) return;
     setQuestions((current) =>
@@ -671,6 +704,9 @@ export function QuestionBankWorkspace({
 
     const normalized = questions.map((q, index) => {
       const qType: QuestionType = q.questionType ?? 'MULTIPLE_CHOICE';
+      const effectiveSubject = blockSubject.trim() || q.subject?.trim() || '';
+      const effectiveTopic = topic.trim() || q.topic?.trim() || 'General';
+      const effectiveChapter = blockChapter.trim() || q.chapter?.trim() || '';
       const acceptedAnswers =
         qType === 'EXACT_MATCH'
           ? (q.acceptedAnswers && q.acceptedAnswers.length > 0
@@ -684,9 +720,9 @@ export function QuestionBankWorkspace({
         ...q,
         orderIndex: index,
         questionType: qType,
-        ...(q.subject?.trim() ? { subject: q.subject.trim() } : {}),
-        ...(q.topic?.trim() ? { topic: q.topic.trim() } : {}),
-        ...(q.chapter?.trim() ? { chapter: q.chapter.trim() } : {}),
+        ...(effectiveSubject ? { subject: effectiveSubject } : {}),
+        ...(effectiveTopic ? { topic: effectiveTopic } : {}),
+        ...(effectiveChapter ? { chapter: effectiveChapter } : {}),
         questionId: q.questionId.trim(),
         prompt: q.prompt.trim(),
         explanation: q.explanation.trim(),
@@ -1218,7 +1254,7 @@ export function QuestionBankWorkspace({
         {/* SUB-VIEW 1: EDITOR */}
         {subView === 'editor' && (
           <div className="mt-5 min-w-0 space-y-5">
-            <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+            <div className="grid min-w-0 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
               <Input
                 label="Pack title"
                 value={title}
@@ -1227,11 +1263,25 @@ export function QuestionBankWorkspace({
                 placeholder="e.g. Buildathon 2.0 CS Finals"
               />
               <Input
-                label="Topic / Subject"
+                label="Block Subject"
+                value={blockSubject}
+                onChange={(e) => setBlockSubject(e.target.value)}
+                maxLength={80}
+                placeholder="e.g. Operating Systems"
+              />
+              <Input
+                label="Block Topic"
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 maxLength={80}
                 placeholder="e.g. Distributed Systems"
+              />
+              <Input
+                label="Block Chapter"
+                value={blockChapter}
+                onChange={(e) => setBlockChapter(e.target.value)}
+                maxLength={80}
+                placeholder="e.g. Chapter 3"
               />
             </div>
 
@@ -1617,8 +1667,8 @@ export function QuestionBankWorkspace({
                       className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white p-3 text-sm font-medium text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]"
                     />
 
-                    <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                      <div className="min-w-0">
+                    <div className="mt-3 min-w-0">
+                      <div className="max-w-xs min-w-0">
                         <label className="mb-1 block text-[11px] font-bold text-[#544C63]">
                           Question type
                         </label>
@@ -1660,48 +1710,6 @@ export function QuestionBankWorkspace({
                           <option value="MULTIPLE_CHOICE">Multiple Choice (2–8 options)</option>
                           <option value="EXACT_MATCH">Exact-Match Blank Answer</option>
                         </select>
-                      </div>
-                      <div className="min-w-0">
-                        <label className="mb-1 block text-[11px] font-bold text-[#544C63]">
-                          Subject
-                        </label>
-                        <input
-                          value={q.subject ?? ''}
-                          maxLength={80}
-                          onChange={(e) =>
-                            updateQuestion(originalIndex, { subject: e.target.value })
-                          }
-                          placeholder="e.g. Operating Systems"
-                          className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 text-xs font-medium text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <label className="mb-1 block text-[11px] font-bold text-[#544C63]">
-                          Topic
-                        </label>
-                        <input
-                          value={q.topic ?? ''}
-                          maxLength={80}
-                          onChange={(e) =>
-                            updateQuestion(originalIndex, { topic: e.target.value })
-                          }
-                          placeholder={`Defaults to "${topic || 'General'}"`}
-                          className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 text-xs font-medium text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <label className="mb-1 block text-[11px] font-bold text-[#544C63]">
-                          Chapter
-                        </label>
-                        <input
-                          value={q.chapter ?? ''}
-                          maxLength={80}
-                          onChange={(e) =>
-                            updateQuestion(originalIndex, { chapter: e.target.value })
-                          }
-                          placeholder="e.g. Chapter 3"
-                          className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 text-xs font-medium text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]"
-                        />
                       </div>
                     </div>
 
@@ -1898,6 +1906,20 @@ export function QuestionBankWorkspace({
                         className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white p-2.5 text-xs font-medium text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]"
                       />
                     </div>
+
+                    {questions.length < 500 && (
+                      <div className="mt-3 flex justify-end border-t border-dashed border-[#DFD8C8] pt-3">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          leftIcon={<Plus className="h-3.5 w-3.5" />}
+                          onClick={() => insertQuestionAfter(originalIndex)}
+                        >
+                          Add Question Below
+                        </Button>
+                      </div>
+                    )}
                   </article>
                 );
               })}

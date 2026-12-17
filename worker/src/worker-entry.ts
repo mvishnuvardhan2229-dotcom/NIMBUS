@@ -410,6 +410,29 @@ async function handleHttpOrWsRoute(request: Request, env: WorkerEnv): Promise<Re
         });
       }
 
+      if (request.method === 'GET' && path === '/api/admin/bootstrap') {
+        assertAllowedOriginIfPresent(request, env);
+        const principal = await requireAdminPrincipal(request, env, coordinator);
+        const bank = env.QUESTION_BANK ? getQuestionBankStub(env) : null;
+        const [dashboard, packs] = await Promise.all([
+          coordinator.getDashboardSnapshot(100),
+          bank ? bank.listPacks().catch(() => []) : Promise.resolve([]),
+        ]);
+        return jsonResponse({
+          authenticated: true,
+          admin: {
+            adminId: principal.adminId,
+            role: principal.role,
+            issuedAtMs: principal.issuedAtMs,
+            expiresAtMs: principal.expiresAtMs,
+            sessionId: principal.sessionId ?? null,
+          },
+          matches: dashboard.matches,
+          activeMatch: dashboard.activeMatch,
+          packs,
+        });
+      }
+
       if (request.method === 'POST' && path === '/api/admin/change-password') {
         assertAllowedOriginIfPresent(request, env);
         const sessionCtx = await requireAdminSessionContext(request, env, coordinator);
@@ -1193,11 +1216,24 @@ export default {
       return withCorsHeaders(new Response(null, { status: 204 }), request, env);
     }
 
+    const tStart = Date.now();
     try {
       const response = await handleHttpOrWsRoute(request, env);
-      return withCorsHeaders(response, request, env);
+      const finalRes = withCorsHeaders(response, request, env);
+      if (env.NIMBUS_ENV !== 'production' && finalRes.status !== 101) {
+        const cloned = new Response(finalRes.body, finalRes);
+        cloned.headers.set('Server-Timing', `worker;dur=${Date.now() - tStart}`);
+        return cloned;
+      }
+      return finalRes;
     } catch (err) {
-      return withCorsHeaders(mapError(err), request, env);
+      const errRes = withCorsHeaders(mapError(err), request, env);
+      if (env.NIMBUS_ENV !== 'production') {
+        const cloned = new Response(errRes.body, errRes);
+        cloned.headers.set('Server-Timing', `worker;dur=${Date.now() - tStart}`);
+        return cloned;
+      }
+      return errRes;
     }
   },
 };

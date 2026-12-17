@@ -534,7 +534,7 @@ test('Live Quiz exposes only 3 approved scoring profiles, caps at 500 participan
   assert.ok(SCORING_PROFILES.some((p) => p.id === 'ACCURACY_PLUS_SPEED'));
 
   assert.equal(TEAM_IDENTITIES.A.name, 'Team Solaris');
-  assert.equal(TEAM_IDENTITIES.B.name, 'Team Cobalt');
+  assert.equal(TEAM_IDENTITIES.B.name, 'Team Meridian');
   assert.doesNotMatch(getTeamIdentity('A').name, /red/i);
   assert.doesNotMatch(getTeamIdentity('B').name, /blue/i);
 

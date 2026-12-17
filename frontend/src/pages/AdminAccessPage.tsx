@@ -25,7 +25,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { MatchCreationWizard } from '../components/admin/MatchCreationWizard';
 import { EditableWaitingRoomPanel } from '../components/admin/EditableWaitingRoomPanel';
@@ -64,7 +64,7 @@ import {
   saveAdminPrincipal,
   type AdminSessionPrincipal,
 } from '../lib/admin-session';
-import { ApiClientError, NimbusApiClient } from '../lib/api-client';
+import { ApiClientError, clearApiCache, NimbusApiClient } from '../lib/api-client';
 import {
   buildJoinLink,
   classifyAdminMatchResultsState,
@@ -207,29 +207,32 @@ export function AdminAccessPage() {
     }
   }, [location.pathname, navigate, returnTo]);
 
-  // Verify active admin session via HttpOnly session cookie across reloads
+  const bootstrappedRef = useRef(false);
+
+  // Verify active admin session + load initial dashboard data in ONE round-trip
   useEffect(() => {
+    if (bootstrappedRef.current && api) {
+      if (location.pathname === '/admin/login' || returnTo) {
+        continueToRequestedPage();
+      }
+      return;
+    }
     let cancelled = false;
     const candidate = new NimbusApiClient();
     setCheckingSession(true);
     void candidate
-      .adminMe()
-      .then(async (meRes) => {
+      .adminBootstrap()
+      .then((boot) => {
         if (cancelled) return;
-        saveAdminPrincipal(meRes.admin);
-        setAdminPrincipal(meRes.admin);
-        const [listRes, activeRes, packsRes] = await Promise.all([
-          candidate.listMatches<CoordinatorMatchSummary>(),
-          candidate.activeMatch<CoordinatorMatchSummary>().catch(() => ({ activeMatch: null })),
-          candidate.listQuestionPacks().catch(() => ({ packs: [] as LocalQuestionPack[] })),
-        ]);
-        if (cancelled) return;
+        bootstrappedRef.current = true;
+        saveAdminPrincipal(boot.admin);
+        setAdminPrincipal(boot.admin);
         setApi(candidate);
-        setMatches(listRes.matches);
-        setActiveMatchSummary(activeRes.activeMatch);
-        if (packsRes.packs.length > 0) {
+        setMatches([...boot.matches]);
+        setActiveMatchSummary(boot.activeMatch);
+        if (boot.packs.length > 0) {
           const byId = new Map<string, LocalQuestionPack>();
-          for (const p of packsRes.packs) byId.set(p.packId, p);
+          for (const p of boot.packs) byId.set(p.packId, p);
           for (const local of readStoredQuestionPacks()) {
             if (!byId.has(local.packId)) byId.set(local.packId, local);
           }
@@ -243,6 +246,7 @@ export function AdminAccessPage() {
       })
       .catch(() => {
         clearAdminSession();
+        bootstrappedRef.current = false;
         if (!cancelled) {
           setApi(null);
           setAdminPrincipal(null);
@@ -254,7 +258,7 @@ export function AdminAccessPage() {
     return () => {
       cancelled = true;
     };
-  }, [continueToRequestedPage, location.pathname, returnTo]);
+  }, [api, continueToRequestedPage, location.pathname, returnTo]);
 
   // Waiting-room elapsed reminder (never auto-starts per AGENTS.md)
   useEffect(() => {
@@ -413,15 +417,21 @@ export function AdminAccessPage() {
       setPendingConfirm(null);
       setHostCredential(null);
       try {
-        const details = await client.matchDetails<MatchDetails>(matchId);
+        const [details, rosterRes, archiveRes, hostRes] = await Promise.all([
+          client.matchDetails<MatchDetails>(matchId),
+          client.rosterStatus(matchId).catch(() => null),
+          client.archiveStatus(matchId).catch(() => ({ outbox: null })),
+          client.createHostSession<{ sessionToken: string }>(matchId).catch(() => null),
+        ]);
         setSelectedMatch(details);
+        setRosterStatus(rosterRes);
+        setArchiveOutbox(archiveRes.outbox ?? null);
         setParticipants([]);
         setLeaderboard([]);
         setResultQuestions([]);
         setLiveQuestion(null);
         setLiveDeadlineMs(details.engine.activeRound?.deadlineAtMs ?? null);
         setActiveTab(targetTab);
-        void client.rosterStatus(matchId).then(setRosterStatus).catch(() => setRosterStatus(null));
 
         if (['COMPLETED', 'CANCELLED'].includes(details.engine.status)) {
           setHostCredential(null);
@@ -432,16 +442,10 @@ export function AdminAccessPage() {
             setArchiveOutbox(results.outbox ?? null);
             setSelectedMatch((cur) => (cur ? { ...cur, engine: results.engine } : cur));
           } catch {
-            void loadArchiveStatus(matchId, client);
+            // Keep archive status loaded above.
           }
         } else {
-          try {
-            const host = await client.createHostSession<{ sessionToken: string }>(matchId);
-            setHostCredential({ type: 'session', token: host.sessionToken });
-          } catch {
-            setHostCredential(null);
-          }
-          void loadArchiveStatus(matchId, client);
+          setHostCredential(hostRes ? { type: 'session', token: hostRes.sessionToken } : null);
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Could not load match details.');
@@ -449,7 +453,7 @@ export function AdminAccessPage() {
         setBusy(false);
       }
     },
-    [api, loadArchiveStatus],
+    [api],
   );
 
   async function handleRetryArchive(): Promise<void> {
@@ -525,6 +529,8 @@ export function AdminAccessPage() {
 
   function resetLocalAdminState(nextNotice: string): void {
     clearAdminSession();
+    clearApiCache();
+    bootstrappedRef.current = false;
     setApi(null);
     setAdminPrincipal(null);
     setPasswordInput('');
@@ -563,9 +569,24 @@ export function AdminAccessPage() {
       const loginRes = await candidate.adminLogin(submittedPassword);
       setPasswordInput('');
       setShowPassword(false);
-      saveAdminPrincipal(loginRes.admin);
-      setAdminPrincipal(loginRes.admin);
+      clearApiCache();
+      const boot = await candidate.adminBootstrap();
+      bootstrappedRef.current = true;
+      saveAdminPrincipal(boot.admin ?? loginRes.admin);
+      setAdminPrincipal(boot.admin ?? loginRes.admin);
       setApi(candidate);
+      setMatches([...boot.matches]);
+      setActiveMatchSummary(boot.activeMatch);
+      if (boot.packs.length > 0) {
+        const byId = new Map<string, LocalQuestionPack>();
+        for (const p of boot.packs) byId.set(p.packId, p);
+        for (const local of readStoredQuestionPacks()) {
+          if (!byId.has(local.packId)) byId.set(local.packId, local);
+        }
+        const merged = [...byId.values()];
+        setPacks(merged);
+        writeStoredQuestionPacks(merged);
+      }
       if (returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//')) {
         navigate(returnTo, { replace: true });
         return;
@@ -573,23 +594,6 @@ export function AdminAccessPage() {
       if (location.pathname === '/admin/login') {
         navigate('/admin', { replace: true });
         return;
-      }
-      const [listRes, activeRes, packsRes] = await Promise.all([
-        candidate.listMatches<CoordinatorMatchSummary>(),
-        candidate.activeMatch<CoordinatorMatchSummary>().catch(() => ({ activeMatch: null })),
-        candidate.listQuestionPacks().catch(() => ({ packs: [] as LocalQuestionPack[] })),
-      ]);
-      setMatches(listRes.matches);
-      setActiveMatchSummary(activeRes.activeMatch);
-      if (packsRes.packs.length > 0) {
-        const byId = new Map<string, LocalQuestionPack>();
-        for (const p of packsRes.packs) byId.set(p.packId, p);
-        for (const local of readStoredQuestionPacks()) {
-          if (!byId.has(local.packId)) byId.set(local.packId, local);
-        }
-        const merged = [...byId.values()];
-        setPacks(merged);
-        writeStoredQuestionPacks(merged);
       }
       continueToRequestedPage();
     } catch (err) {
@@ -1914,6 +1918,8 @@ export function AdminAccessPage() {
         {activeTab === 'questions' && (
           <QuestionBankWorkspace
             api={api}
+            initialPacks={packs}
+            initialCloudSynced={false}
             onPacksChanged={(updated) => setPacks([...updated])}
             onUsePackInMatch={(pack) => {
               setWizardInitialPackId(pack.packId);

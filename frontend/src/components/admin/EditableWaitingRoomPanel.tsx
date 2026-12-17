@@ -361,6 +361,22 @@ export function EditableWaitingRoomPanel({
               </div>
             </div>
 
+            <p className="rounded-xl border border-[#DFD8C8] bg-white px-3.5 py-2 text-xs leading-relaxed text-[#544C63]">
+              {distributionMode === 'SHARED_SET' ? (
+                <>
+                  <strong className="text-[#1D1628]">Shared Question Set:</strong> Every player on
+                  both teams answers all selected questions. Example: 10 questions with 3 players
+                  each = 10 questions per player.
+                </>
+              ) : (
+                <>
+                  <strong className="text-[#1D1628]">Unique Per Player Split:</strong> Questions
+                  divide across squad slots without overlap. Example: 10 questions with 5 players
+                  each = 2 unique questions per player.
+                </>
+              )}
+            </p>
+
             {distributionMode === 'UNIQUE_PER_PLAYER' && (
               <div className="flex items-start gap-2 rounded-xl border border-[#0F4C5C]/20 bg-white px-3.5 py-2.5 text-xs text-[#544C63]">
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]" />

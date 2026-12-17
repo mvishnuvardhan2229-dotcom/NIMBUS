@@ -36,8 +36,8 @@ export function OpeningIntro() {
       // Ignore storage errors.
     }
 
-    const fadeTimer = window.setTimeout(() => setPhase('fading'), 820);
-    const doneTimer = window.setTimeout(() => setPhase('done'), 1120);
+    const fadeTimer = window.setTimeout(() => setPhase('fading'), 260);
+    const doneTimer = window.setTimeout(() => setPhase('done'), 420);
     return () => {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(doneTimer);
@@ -61,8 +61,8 @@ export function OpeningIntro() {
           className="animate-confetti-burst pointer-events-none absolute -top-10 h-28 w-56"
           fill="none"
         >
-          <circle cx="32" cy="40" r="6" fill="#E64946" stroke="#1D1628" strokeWidth="2.5" />
-          <circle cx="188" cy="38" r="6" fill="#2575FC" stroke="#1D1628" strokeWidth="2.5" />
+          <circle cx="32" cy="40" r="6" fill="#D97706" stroke="#1D1628" strokeWidth="2.5" />
+          <circle cx="188" cy="38" r="6" fill="#0F4C5C" stroke="#1D1628" strokeWidth="2.5" />
           <rect
             x="56"
             y="14"

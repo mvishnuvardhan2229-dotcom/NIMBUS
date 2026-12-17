@@ -6,18 +6,19 @@ import {
   CheckCircle2,
   Crown,
   Flag,
+  Flame,
   Lock,
   LogOut,
   Megaphone,
   PauseCircle,
   Save,
+  Sparkles,
   Swords,
   Trophy,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FinishAttemptDialog } from '../components/arena/FinishAttemptDialog';
 import { IndividualResultsView } from '../components/arena/IndividualResultsView';
-import { LeaderboardTable } from '../components/arena/LeaderboardTable';
 import { LiveQuizNavigator } from '../components/arena/LiveQuizNavigator';
 import { ParticipantEntryView } from '../components/arena/ParticipantEntryView';
 import { StudentQuestionTimerHeader } from '../components/arena/QuestionCountdown';
@@ -101,6 +102,14 @@ function mapConnectionHealth(status: RealtimeStatus): ConnectionHealthState {
       return 'READY';
   }
 }
+
+const TUG_LOSS_QUOTES = [
+  'No worry — loss is not permanent; it is simply a trying step toward winning.',
+  'Every strong team stumbled before taking the rope back. Keep pushing!',
+  'Defeat today builds sharper reflexes tomorrow. Come back stronger!',
+  'A close battle proves you showed up to fight. Never stop trying!',
+  'Champions are forged in the matches that pushed them hardest.',
+] as const;
 
 export function StudentArenaPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -192,6 +201,7 @@ export function StudentArenaPage() {
   const [myDetailedResults, setMyDetailedResults] =
     useState<ParticipantMyResultsResponse | null>(null);
   const [loadingMyResults, setLoadingMyResults] = useState(false);
+  const [lossQuoteIndex, setLossQuoteIndex] = useState(0);
 
   // Form / UI feedback
   const [busy, setBusy] = useState(false);
@@ -1526,6 +1536,50 @@ export function StudentArenaPage() {
                     </div>
                   </div>
                 )}
+
+                {/* Waiting-Room Realistic Rope & Avatar Lineup for Tug of War */}
+                {gameType === 'TUG_OF_WAR' && (
+                  <div className="mt-6">
+                    <TugOfWarRope3D
+                      tugState={
+                        tugState ?? {
+                          teams: {
+                            A: {
+                              teamId: 'A',
+                              playerCount: participants.filter((p) => p.teamId === 'A').length,
+                              finishedCount: 0,
+                              totalScoreMilli: 0,
+                              aggregateAnswerTimeMs: 0,
+                              totalCorrect: 0,
+                              totalWrong: 0,
+                              totalUnanswered: 0,
+                              stepsCompleted: 0,
+                            },
+                            B: {
+                              teamId: 'B',
+                              playerCount: participants.filter((p) => p.teamId === 'B').length,
+                              finishedCount: 0,
+                              totalScoreMilli: 0,
+                              aggregateAnswerTimeMs: 0,
+                              totalCorrect: 0,
+                              totalWrong: 0,
+                              totalUnanswered: 0,
+                              stepsCompleted: 0,
+                            },
+                          },
+                          leadingTeamId: 'TIE',
+                          ropePosition: 0,
+                          ropeRange: { min: -100, center: 0, max: 100 },
+                        }
+                      }
+                      participants={participants}
+                      myParticipantId={joined.participantId}
+                      matchStatus={matchStatus}
+                      reducedMotion={reducedMotion}
+                      customTeams={lobbyMeta}
+                    />
+                  </div>
+                )}
               </section>
             ) : (
               /* ================= LIVE / PAUSED / COMPLETED ARENA ================= */
@@ -1547,9 +1601,9 @@ export function StudentArenaPage() {
                       }
                     />
                     <StatTile
-                      label={isIndependentLiveQuiz && !globalPublished ? 'Answered' : 'Your Rank'}
+                      label={(isIndependentLiveQuiz || gameType === 'TUG_OF_WAR') && !globalPublished ? 'Answered' : 'Your Rank'}
                       value={
-                        isIndependentLiveQuiz && !globalPublished
+                        (isIndependentLiveQuiz || gameType === 'TUG_OF_WAR') && !globalPublished
                           ? `${answeredCount} / ${questionCount || '—'}`
                           : resolvedRankNumber
                             ? `#${resolvedRankNumber}`
@@ -1559,16 +1613,19 @@ export function StudentArenaPage() {
                     <StatTile
                       label="Your Score"
                       value={
-                        myParticipant?.scoreMilli !== null && myParticipant?.scoreMilli !== undefined
-                          ? `${formatScoreMilli(myParticipant.scoreMilli)} pts`
+                        (myParticipant?.scoreMilli ?? myDetailedResults?.myResult?.scoreMilli) !== null &&
+                        (myParticipant?.scoreMilli ?? myDetailedResults?.myResult?.scoreMilli) !== undefined
+                          ? `${formatScoreMilli(myParticipant?.scoreMilli ?? myDetailedResults?.myResult?.scoreMilli)} pts`
                           : participantCompleted
-                            ? 'Loading…'
+                            ? 'Calculating…'
                             : 'On finish'
                       }
                     />
                     <StatTile
                       label="Time Used"
-                      value={formatDurationMs(myParticipant?.totalAnswerTimeMs)}
+                      value={formatDurationMs(
+                        myParticipant?.totalAnswerTimeMs ?? myDetailedResults?.myResult?.totalAnswerTimeMs,
+                      )}
                     />
                   </div>
                 ) : (
@@ -1593,6 +1650,7 @@ export function StudentArenaPage() {
                     participants={participants}
                     myParticipantId={joined.participantId}
                     matchStatus={matchStatus}
+                    reducedMotion={reducedMotion}
                     customTeams={lobbyMeta}
                   />
                 ) : gameType === 'TUG_OF_WAR' && matchStatus === 'IN_PROGRESS' ? (
@@ -1601,7 +1659,7 @@ export function StudentArenaPage() {
                     className="tactile-card flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#FFF0D6] px-5 py-3.5 text-xs font-bold text-[#1D1628]"
                   >
                     <span className="flex items-center gap-2">
-                      <Swords className="h-4 w-4 shrink-0 text-[#E64946]" />
+                      <Swords className="h-4 w-4 shrink-0 text-[#D97706]" />
                       <span>
                         Watch the big screen for the live rope! Team totals unlock under{' '}
                         <strong>{formatRevealPolicy(revealPolicy)}</strong>.
@@ -1960,98 +2018,111 @@ export function StudentArenaPage() {
                   </section>
                 )}
 
-                {/* Individual Results & Post-Publish Podium / Global Leaderboard */}
-                {(matchStatus === 'COMPLETED' || participantCompleted) &&
-                  (gameType === 'LIVE_QUIZ' ? (
-                    <IndividualResultsView
-                      results={myDetailedResults}
-                      loading={loadingMyResults}
-                      fallbackDisplayName={displayName}
-                      fallbackStudentId={joined.studentId ?? studentId}
-                      myParticipantId={joined.participantId}
-                      liveLeaderboard={leaderboard}
-                      reducedMotion={reducedMotion}
-                      onRefresh={() => void fetchMyDetailedResults()}
-                    />
-                  ) : (
-                    <>
-                      <section className="tactile-card rounded-3xl bg-white p-6">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div className="min-w-0">
-                            <h3 className="font-display text-lg font-black text-[#1D1628]">
-                              Your Tug of War Stats
-                            </h3>
-                            <p className="mt-0.5 text-xs font-semibold text-[#544C63]">
-                              {myDetailedResults?.revealed
-                                ? `Reveal mode: ${formatRevealPolicy(revealPolicy)}`
-                                : 'Waiting for the host to reveal final scores.'}
-                            </p>
+                {/* Tug of War Win / Loss Celebration + Motivational Quotes */}
+                {gameType === 'TUG_OF_WAR' && globalPublished && tugState && joined.teamId && (
+                  (() => {
+                    const isTie = tugState.leadingTeamId === 'TIE';
+                    const won = tugState.leadingTeamId === joined.teamId;
+                    const myTeamMeta = getTeamIdentity(joined.teamId, lobbyMeta);
+                    const winTeamMeta = isTie
+                      ? null
+                      : getTeamIdentity(tugState.leadingTeamId as 'A' | 'B', lobbyMeta);
+                    const quote = TUG_LOSS_QUOTES[lossQuoteIndex % TUG_LOSS_QUOTES.length];
+
+                    if (won) {
+                      return (
+                        <section
+                          role="status"
+                          className="rounded-3xl border-2 border-[#D97706] bg-gradient-to-br from-[#FEF3C7] via-[#FDE68A]/70 to-[#DDF7EB] p-6 shadow-md"
+                        >
+                          <div className="flex flex-wrap items-center gap-4">
+                            <div
+                              className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#D97706] text-white ${!reducedMotion ? 'animate-bounce' : ''}`}
+                            >
+                              <Trophy className="h-7 w-7" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#92400E]">
+                                <Sparkles className="h-3.5 w-3.5" /> Official Squad Victory
+                              </p>
+                              <h3 className="mt-1 font-display text-2xl font-black text-[#78350F]">
+                                You Won! Congratulations, {myTeamMeta.name}!
+                              </h3>
+                              <p className="mt-1 text-xs font-semibold text-[#78350F]">
+                                Your squad pulled the rope home with{' '}
+                                <strong>{formatScoreMilli(tugState.teams[joined.teamId].totalScoreMilli)} pts</strong>!
+                              </p>
+                            </div>
+                          </div>
+                        </section>
+                      );
+                    }
+
+                    if (isTie) {
+                      return (
+                        <section
+                          role="status"
+                          className="rounded-3xl border-2 border-[#0F4C5C] bg-[#E6F4F5] p-6"
+                        >
+                          <h3 className="font-display text-xl font-black text-[#0B3B3C]">
+                            Honors Even — Dead Heat Tie!
+                          </h3>
+                          <p className="mt-1 text-xs font-semibold text-[#544C63]">
+                            Both squads finished dead locked on score and aggregate answer time.
+                          </p>
+                        </section>
+                      );
+                    }
+
+                    return (
+                      <section
+                        role="status"
+                        className="rounded-3xl border-2 border-[#0F4C5C]/40 bg-gradient-to-br from-[#F0F9FF] via-[#FFFBEB] to-[#FEF3C7]/70 p-6 shadow-sm"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                          <div className="flex items-start gap-4">
+                            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#0F4C5C] text-[#FBBF24]">
+                              <Flame className="h-6 w-6" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-extrabold uppercase tracking-wider text-[#0F4C5C]">
+                                {winTeamMeta?.name} Took This Match
+                              </p>
+                              <h3 className="mt-1 font-display text-xl font-black text-[#1D1628]">
+                                You Lost This Round — Keep Pushing!
+                              </h3>
+                              <blockquote className="mt-2 rounded-xl border border-[#DFD8C8] bg-white/90 px-4 py-2.5 text-xs font-bold italic text-[#0B3B3C]">
+                                &ldquo;{quote}&rdquo;
+                              </blockquote>
+                            </div>
                           </div>
                           <Button
+                            type="button"
                             size="sm"
                             variant="secondary"
-                            loading={loadingMyResults}
-                            onClick={() => void fetchMyDetailedResults()}
+                            onClick={() => setLossQuoteIndex((i) => (i + 1) % TUG_LOSS_QUOTES.length)}
                           >
-                            Refresh Stats
+                            Next Quote
                           </Button>
                         </div>
-
-                        {myDetailedResults?.revealed && myDetailedResults.myResult ? (
-                          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                            <div className="rounded-2xl border-2 border-[#1D1628] bg-[#FFF0D6] p-3.5">
-                              <p className="text-[11px] font-bold text-[#544C63]">Rank</p>
-                              <p className="mt-1 font-mono text-xl font-black text-[#1D1628] tabular-nums">
-                                #{myDetailedResults.myResult.rank ?? '—'} /{' '}
-                                {myDetailedResults.myResult.totalParticipants}
-                              </p>
-                            </div>
-                            <div className="rounded-2xl border-2 border-[#1D1628] bg-[#EDE6FF] p-3.5">
-                              <p className="text-[11px] font-bold text-[#4E23C4]">Your Score</p>
-                              <p className="mt-1 font-mono text-xl font-black text-[#6C3CE9] tabular-nums">
-                                {formatScoreMilli(myDetailedResults.myResult.scoreMilli)} pts
-                              </p>
-                            </div>
-                            <div className="rounded-2xl border-2 border-[#1D1628] bg-[#DDF7EB] p-3.5">
-                              <p className="text-[11px] font-bold text-[#116944]">Accuracy</p>
-                              <p className="mt-1 font-mono text-sm font-black text-[#116944] tabular-nums">
-                                {myDetailedResults.myResult.correctCount ?? 0} right ·{' '}
-                                {myDetailedResults.myResult.wrongCount ?? 0} wrong
-                              </p>
-                            </div>
-                            <div className="rounded-2xl border-2 border-[#1D1628] bg-[#FAF8F2] p-3.5">
-                              <p className="text-[11px] font-bold text-[#544C63]">Total Time</p>
-                              <p className="mt-1 font-mono text-lg font-black text-[#1D1628] tabular-nums">
-                                {formatDurationMs(myDetailedResults.myResult.totalAnswerTimeMs)}
-                              </p>
-                            </div>
-                          </div>
-                        ) : (
-                          <p className="mt-3 text-xs font-medium text-[#544C63]">
-                            Detailed scores unlock under{' '}
-                            <strong className="text-[#1D1628]">
-                              {formatRevealPolicy(revealPolicy)}
-                            </strong>
-                            .
-                          </p>
-                        )}
                       </section>
+                    );
+                  })()
+                )}
 
-                      {((myDetailedResults?.winners?.length ?? 0) > 0 || leaderboard.length > 0) && (
-                        <LeaderboardTable
-                          entries={
-                            leaderboard.length > 0
-                              ? leaderboard
-                              : [...(myDetailedResults?.winners ?? [])]
-                          }
-                          myParticipantId={joined.participantId}
-                          title={
-                            matchStatus === 'COMPLETED' ? 'Final Standings' : 'Live Standings'
-                          }
-                        />
-                      )}
-                    </>
-                  ))}
+                {/* Individual Score + Own Question-by-Question Review + Top 10 Leaderboard (ALL Modes) */}
+                {(matchStatus === 'COMPLETED' || participantCompleted) && (
+                  <IndividualResultsView
+                    results={myDetailedResults}
+                    loading={loadingMyResults}
+                    fallbackDisplayName={displayName}
+                    fallbackStudentId={joined.studentId ?? studentId}
+                    myParticipantId={joined.participantId}
+                    liveLeaderboard={leaderboard}
+                    reducedMotion={reducedMotion}
+                    onRefresh={() => void fetchMyDetailedResults()}
+                  />
+                )}
               </div>
             )}
 

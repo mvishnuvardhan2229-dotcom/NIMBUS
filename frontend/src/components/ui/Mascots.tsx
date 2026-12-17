@@ -76,39 +76,31 @@ export function TugOfWarMascot({
         strokeWidth="2.2"
         strokeLinecap="round"
       />
-      {/* Center Knot & Red/Marigold Pennant */}
-      <rect x="202" y="121" width="16" height="22" rx="5" fill="#6C3CE9" stroke="#1D1628" strokeWidth="3" />
-      <path d="M210 143 L201 163 L210 158 L219 163 Z" fill="#E64946" stroke="#1D1628" strokeWidth="2.5" strokeLinejoin="round" />
+      {/* Center Knot & Kinetic Crest */}
+      <rect x="202" y="121" width="16" height="22" rx="5" fill="#0F4C5C" stroke="#1D1628" strokeWidth="3" />
+      <path d="M210 143 L201 163 L210 158 L219 163 Z" fill="#D97706" stroke="#1D1628" strokeWidth="2.5" strokeLinejoin="round" />
 
-      {/* LEFT CHARACTER: TEAM SOLARIS (Headband, leaning back hard) */}
+      {/* LEFT CHARACTER: TEAM SOLARIS (Warm Amber Gold jersey + visor) */}
       <g transform="translate(38, 36)">
-        {/* Sweat Drops */}
-        <path d="M18 22 C13 28 15 35 19 35 C23 35 25 28 18 22 Z" fill="#5BC0FF" stroke="#1D1628" strokeWidth="2" />
-        <path d="M6 40 C1 45 3 51 7 51 C11 51 13 45 6 40 Z" fill="#5BC0FF" stroke="#1D1628" strokeWidth="2" />
-        {/* Legs braced forward */}
+        <path d="M18 22 C13 28 15 35 19 35 C23 35 25 28 18 22 Z" fill="#FBBF24" stroke="#1D1628" strokeWidth="2" />
         <path d="M52 114 L34 146 H48" stroke="#1D1628" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M52 114 L34 146 H48" stroke="#2D243C" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M66 114 L84 146 H98" stroke="#1D1628" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M66 114 L84 146 H98" stroke="#2D243C" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-        {/* Sneakers */}
-        <rect x="30" y="139" width="22" height="10" rx="5" fill="#E64946" stroke="#1D1628" strokeWidth="2.8" />
-        <rect x="79" y="139" width="24" height="10" rx="5" fill="#E64946" stroke="#1D1628" strokeWidth="2.8" />
-        {/* Hoodie Torso tilted left */}
+        <rect x="30" y="139" width="22" height="10" rx="5" fill="#D97706" stroke="#1D1628" strokeWidth="2.8" />
+        <rect x="79" y="139" width="24" height="10" rx="5" fill="#D97706" stroke="#1D1628" strokeWidth="2.8" />
         <path
           d="M36 68 C34 58 46 54 60 56 C74 58 78 68 74 114 L42 114 Z"
-          fill="#E64946"
+          fill="#D97706"
           stroke="#1D1628"
           strokeWidth="3.5"
           strokeLinejoin="round"
         />
-        {/* Team Badge A */}
-        <circle cx="57" cy="86" r="10" fill="#FAF8F2" stroke="#1D1628" strokeWidth="2.5" />
+        <circle cx="57" cy="86" r="10" fill="#FFFBEB" stroke="#1D1628" strokeWidth="2.5" />
         <text x="57" y="90" textAnchor="middle" fontSize="11" fontWeight="900" fill="#1D1628" fontFamily="Outfit, sans-serif">
           A
         </text>
-        {/* Head */}
         <circle cx="52" cy="36" r="22" fill="#F9C79F" stroke="#1D1628" strokeWidth="3.5" />
-        {/* Spiky Hair */}
         <path
           d="M30 28 C28 14 42 8 54 12 C62 8 74 14 73 28"
           fill="#1D1628"
@@ -116,58 +108,44 @@ export function TugOfWarMascot({
           strokeWidth="3"
           strokeLinejoin="round"
         />
-        {/* Red Headband + Flying Tails */}
-        <rect x="30" y="24" width="44" height="9" rx="4" fill="#E64946" stroke="#1D1628" strokeWidth="2.8" />
-        <path d="M30 26 L16 20 L20 29 L13 33 L29 31 Z" fill="#E64946" stroke="#1D1628" strokeWidth="2.5" strokeLinejoin="round" />
-        {/* Determined Squint Eyes & Gritted Mouth */}
+        <rect x="30" y="24" width="44" height="9" rx="4" fill="#F59E0B" stroke="#1D1628" strokeWidth="2.8" />
         <path d="M44 37 L52 40 L44 43" stroke="#1D1628" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M64 37 L57 40 L64 43" stroke="#1D1628" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
         <rect x="46" y="47" width="16" height="6" rx="3" fill="#FFFFFF" stroke="#1D1628" strokeWidth="2.2" />
-        {/* Arms gripping rope */}
-        <path d="M62 72 L96 96" stroke="#E64946" strokeWidth="11" strokeLinecap="round" />
+        <path d="M62 72 L96 96" stroke="#D97706" strokeWidth="11" strokeLinecap="round" />
         <path d="M62 72 L96 96" stroke="#1D1628" strokeWidth="3.5" strokeLinecap="round" />
         <circle cx="96" cy="96" r="7" fill="#F9C79F" stroke="#1D1628" strokeWidth="3" />
         <circle cx="80" cy="96" r="7" fill="#F9C79F" stroke="#1D1628" strokeWidth="3" />
       </g>
 
-      {/* RIGHT CHARACTER: TEAM COBALT (Backwards Cap, leaning right) */}
+      {/* RIGHT CHARACTER: TEAM MERIDIAN (Deep Teal jersey + athletic headband) */}
       <g transform="translate(268, 36)">
-        {/* Sweat Drops */}
-        <path d="M98 20 C103 26 101 33 97 33 C93 33 91 26 98 20 Z" fill="#5BC0FF" stroke="#1D1628" strokeWidth="2" />
-        <path d="M110 38 C115 43 113 49 109 49 C105 49 103 43 110 38 Z" fill="#5BC0FF" stroke="#1D1628" strokeWidth="2" />
-        {/* Legs braced */}
+        <path d="M98 20 C103 26 101 33 97 33 C93 33 91 26 98 20 Z" fill="#2DD4BF" stroke="#1D1628" strokeWidth="2" />
         <path d="M48 114 L30 146 H16" stroke="#1D1628" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M48 114 L30 146 H16" stroke="#2D243C" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M62 114 L80 146 H94" stroke="#1D1628" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
         <path d="M62 114 L80 146 H94" stroke="#2D243C" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-        {/* Sneakers */}
-        <rect x="11" y="139" width="24" height="10" rx="5" fill="#2575FC" stroke="#1D1628" strokeWidth="2.8" />
-        <rect x="72" y="139" width="22" height="10" rx="5" fill="#2575FC" stroke="#1D1628" strokeWidth="2.8" />
-        {/* Hoodie Torso */}
+        <rect x="11" y="139" width="24" height="10" rx="5" fill="#0F4C5C" stroke="#1D1628" strokeWidth="2.8" />
+        <rect x="72" y="139" width="22" height="10" rx="5" fill="#0F4C5C" stroke="#1D1628" strokeWidth="2.8" />
         <path
           d="M40 68 C38 58 52 54 66 56 C78 58 80 68 74 114 L40 114 Z"
-          fill="#2575FC"
+          fill="#0F4C5C"
           stroke="#1D1628"
           strokeWidth="3.5"
           strokeLinejoin="round"
         />
-        {/* Team Badge B */}
-        <circle cx="58" cy="86" r="10" fill="#FAF8F2" stroke="#1D1628" strokeWidth="2.5" />
+        <circle cx="58" cy="86" r="10" fill="#ECFEFF" stroke="#1D1628" strokeWidth="2.5" />
         <text x="58" y="90" textAnchor="middle" fontSize="11" fontWeight="900" fill="#1D1628" fontFamily="Outfit, sans-serif">
           B
         </text>
-        {/* Head */}
         <circle cx="62" cy="36" r="22" fill="#E8A97C" stroke="#1D1628" strokeWidth="3.5" />
-        {/* Backwards Blue Cap */}
-        <path d="M40 28 C40 13 84 13 84 28 Z" fill="#2575FC" stroke="#1D1628" strokeWidth="3.2" />
+        <path d="M40 28 C40 13 84 13 84 28 Z" fill="#0F4C5C" stroke="#1D1628" strokeWidth="3.2" />
         <path d="M78 24 L98 22 L97 29 L78 29 Z" fill="#1FA971" stroke="#1D1628" strokeWidth="2.8" strokeLinejoin="round" />
-        {/* Expressive Eyes & Effort Smile */}
         <circle cx="51" cy="39" r="3.2" fill="#1D1628" />
         <circle cx="66" cy="39" r="3.2" fill="#1D1628" />
         <path d="M47 33 L55 36 M69 33 L62 36" stroke="#1D1628" strokeWidth="2.6" strokeLinecap="round" />
         <path d="M51 48 Q58 53 66 47" stroke="#1D1628" strokeWidth="2.8" strokeLinecap="round" fill="none" />
-        {/* Arms gripping rope */}
-        <path d="M50 72 L16 96" stroke="#2575FC" strokeWidth="11" strokeLinecap="round" />
+        <path d="M50 72 L16 96" stroke="#0F4C5C" strokeWidth="11" strokeLinecap="round" />
         <path d="M50 72 L16 96" stroke="#1D1628" strokeWidth="3.5" strokeLinecap="round" />
         <circle cx="16" cy="96" r="7" fill="#E8A97C" stroke="#1D1628" strokeWidth="3" />
         <circle cx="32" cy="96" r="7" fill="#E8A97C" stroke="#1D1628" strokeWidth="3" />
@@ -201,7 +179,7 @@ export function LiveQuizMascot({
       {/* Confetti Stars */}
       <path d="M44 44 L48 52 L56 54 L49 59 L50 67 L44 63 L37 67 L39 59 L32 54 L40 52 Z" fill="#F5B700" stroke="#1D1628" strokeWidth="2" strokeLinejoin="round" />
       <circle cx="166" cy="36" r="6" fill="#1FA971" stroke="#1D1628" strokeWidth="2.2" />
-      <rect x="374" y="42" width="12" height="12" rx="3" transform="rotate(18 374 42)" fill="#E64946" stroke="#1D1628" strokeWidth="2.2" />
+      <rect x="374" y="42" width="12" height="12" rx="3" transform="rotate(18 374 42)" fill="#0F4C5C" stroke="#1D1628" strokeWidth="2.2" />
 
       {/* Tilted Playful Quiz Card */}
       <g transform="translate(186, 36) rotate(-3)">
@@ -242,7 +220,7 @@ export function LiveQuizMascot({
         <circle cx="25" cy="21" r="24" fill="#F5B700" stroke="#1D1628" strokeWidth="3.2" />
         <circle cx="25" cy="21" r="17" fill="#FAF8F2" stroke="#1D1628" strokeWidth="2.4" />
         <path d="M25 21 V11 M25 21 L32 25" stroke="#1D1628" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="25" cy="21" r="2.8" fill="#E64946" />
+        <circle cx="25" cy="21" r="2.8" fill="#D97706" />
       </g>
 
       {/* Cheering Student Mascot (Left) */}
@@ -298,61 +276,48 @@ export function WaitingRoomMascot({
       viewBox="0 0 340 150"
       fill="none"
       role="img"
-      aria-label="NIMBUS Red and Blue student mascots waiting together with a rope"
+      aria-label="NIMBUS Teal and Amber campus competitors shaking hands beside an arena crest"
       className={className}
       {...props}
     >
-      <rect x="4" y="4" width="332" height="142" rx="22" fill="#FAF8F2" stroke="#1D1628" strokeWidth="3" />
-      <circle cx="105" cy="78" r="46" fill="#FFE0DC" />
-      <circle cx="235" cy="78" r="46" fill="#DCEBFF" />
+      <rect x="4" y="4" width="332" height="142" rx="22" fill="#F8FAFC" stroke="#1D1628" strokeWidth="3" />
+      <circle cx="105" cy="78" r="46" fill="#FEF3C7" />
+      <circle cx="235" cy="78" r="46" fill="#E0F2F1" />
 
-      {/* Speech Bubble */}
-      <rect x="132" y="14" width="76" height="26" rx="13" fill="#F5B700" stroke="#1D1628" strokeWidth="2.5" />
-      <text x="170" y="31" textAnchor="middle" fontSize="11" fontWeight="900" fill="#1D1628" fontFamily="Outfit, sans-serif">
-        READY?!
+      {/* Center Stadium Pill Badge */}
+      <rect x="116" y="13" width="108" height="24" rx="12" fill="#0F4C5C" stroke="#1D1628" strokeWidth="2.2" />
+      <text x="170" y="29" textAnchor="middle" fontSize="10" fontWeight="900" fill="#FBBF24" fontFamily="Outfit, sans-serif">
+        FAIR PLAY · LIVE
       </text>
 
-      {/* Left Mascot (Red Headband Waving) */}
+      {/* Left Player (Solaris Amber Jacket) */}
       <g transform="translate(66, 38)">
-        <path d="M18 52 C16 44 26 42 36 42 C46 42 54 46 52 52 L54 88 H16 Z" fill="#E64946" stroke="#1D1628" strokeWidth="3" strokeLinejoin="round" />
-        <path d="M16 54 L2 36" stroke="#E64946" strokeWidth="9" strokeLinecap="round" />
-        <path d="M16 54 L2 36" stroke="#1D1628" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="2" cy="34" r="6" fill="#F9C79F" stroke="#1D1628" strokeWidth="2.5" />
+        <path d="M18 52 C16 44 26 42 36 42 C46 42 54 46 52 52 L54 88 H16 Z" fill="#D97706" stroke="#1D1628" strokeWidth="3" strokeLinejoin="round" />
+        <path d="M52 60 L96 70" stroke="#D97706" strokeWidth="9" strokeLinecap="round" />
+        <path d="M52 60 L96 70" stroke="#1D1628" strokeWidth="2.6" strokeLinecap="round" />
         <circle cx="35" cy="24" r="18" fill="#F9C79F" stroke="#1D1628" strokeWidth="3" />
         <path d="M17 19 C17 8 53 8 53 19" fill="#1D1628" />
-        <rect x="17" y="16" width="36" height="7" rx="3.5" fill="#E64946" stroke="#1D1628" strokeWidth="2.2" />
+        <rect x="17" y="15" width="36" height="6" rx="3" fill="#FBBF24" stroke="#1D1628" strokeWidth="2" />
         <circle cx="29" cy="26" r="2.4" fill="#1D1628" />
         <circle cx="41" cy="26" r="2.4" fill="#1D1628" />
         <path d="M29 33 Q35 38 41 33" stroke="#1D1628" strokeWidth="2.4" strokeLinecap="round" />
       </g>
 
-      {/* Right Mascot (Blue Cap Holding Rope) */}
+      {/* Right Player (Meridian Teal Jacket) */}
       <g transform="translate(198, 38)">
-        <path d="M18 52 C16 44 26 42 36 42 C46 42 54 46 52 52 L54 88 H16 Z" fill="#2575FC" stroke="#1D1628" strokeWidth="3" strokeLinejoin="round" />
-        <path d="M52 54 L68 38" stroke="#2575FC" strokeWidth="9" strokeLinecap="round" />
-        <path d="M52 54 L68 38" stroke="#1D1628" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="69" cy="36" r="6" fill="#E8A97C" stroke="#1D1628" strokeWidth="2.5" />
+        <path d="M18 52 C16 44 26 42 36 42 C46 42 54 46 52 52 L54 88 H16 Z" fill="#0F4C5C" stroke="#1D1628" strokeWidth="3" strokeLinejoin="round" />
+        <path d="M18 60 L-28 70" stroke="#0F4C5C" strokeWidth="9" strokeLinecap="round" />
+        <path d="M18 60 L-28 70" stroke="#1D1628" strokeWidth="2.6" strokeLinecap="round" />
         <circle cx="35" cy="24" r="18" fill="#E8A97C" stroke="#1D1628" strokeWidth="3" />
-        <path d="M17 18 C17 6 53 6 53 18 Z" fill="#2575FC" stroke="#1D1628" strokeWidth="2.6" />
-        <path d="M48 15 L63 14 L62 19 L48 19 Z" fill="#1FA971" stroke="#1D1628" strokeWidth="2.2" />
+        <path d="M17 18 C17 6 53 6 53 18 Z" fill="#0F4C5C" stroke="#1D1628" strokeWidth="2.6" />
         <circle cx="29" cy="26" r="2.4" fill="#1D1628" />
         <circle cx="41" cy="26" r="2.4" fill="#1D1628" />
         <path d="M29 33 Q35 38 41 33" stroke="#1D1628" strokeWidth="2.4" strokeLinecap="round" />
       </g>
 
-      {/* Playful Coiled Rope Between Them */}
-      <path
-        d="M118 98 Q170 116 218 98"
-        stroke="#1D1628"
-        strokeWidth="9"
-        strokeLinecap="round"
-      />
-      <path
-        d="M118 98 Q170 116 218 98"
-        stroke="#F5B700"
-        strokeWidth="5"
-        strokeLinecap="round"
-      />
+      {/* Center Fist-Bump / Spark */}
+      <circle cx="170" cy="108" r="10" fill="#FBBF24" stroke="#1D1628" strokeWidth="2.6" />
+      <path d="M170 84 L170 92 M156 94 L162 99 M184 94 L178 99" stroke="#1FA971" strokeWidth="3" strokeLinecap="round" />
       <rect x="163" y="99" width="12" height="16" rx="4" fill="#6C3CE9" stroke="#1D1628" strokeWidth="2.5" />
     </svg>
   );

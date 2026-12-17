@@ -56,6 +56,7 @@ function mapPackRow(row: QuestionPackRow): StoredQuestionPackView {
  */
 export class QuestionBank extends DurableObject<WorkerEnv> {
   private readonly sql: SqlStorageLike;
+  private packsCache: StoredQuestionPackView[] | null = null;
 
   constructor(ctx: DurableObjectState, env: WorkerEnv) {
     super(ctx, env);
@@ -71,12 +72,17 @@ export class QuestionBank extends DurableObject<WorkerEnv> {
   }
 
   public async listPacks(): Promise<StoredQuestionPackView[]> {
+    if (this.packsCache) {
+      return this.packsCache;
+    }
     const rows = this.sql
       .exec<QuestionPackRow>(
         'SELECT pack_id, title, topic, questions_json, question_count, created_by_admin_id, created_at_ms, updated_at_ms FROM question_packs ORDER BY updated_at_ms DESC LIMIT 200',
       )
       .toArray();
-    return rows.map(mapPackRow);
+    const mapped = rows.map(mapPackRow);
+    this.packsCache = mapped;
+    return mapped;
   }
 
   public async getPack(packId: string): Promise<StoredQuestionPackView | null> {
@@ -170,6 +176,7 @@ export class QuestionBank extends DurableObject<WorkerEnv> {
       );
     });
 
+    this.packsCache = null;
     const saved = await this.getPack(parsed.data.packId);
     return saved!;
   }
@@ -188,6 +195,7 @@ export class QuestionBank extends DurableObject<WorkerEnv> {
         this.sql.exec('DELETE FROM question_packs WHERE pack_id = ?', packId);
       }
     });
+    if (existed) this.packsCache = null;
     return { deleted: existed, packId };
   }
 
@@ -202,6 +210,7 @@ export class QuestionBank extends DurableObject<WorkerEnv> {
         this.sql.exec('DELETE FROM question_packs');
       }
     });
+    if (deletedCount > 0) this.packsCache = null;
     return { deletedCount };
   }
 }

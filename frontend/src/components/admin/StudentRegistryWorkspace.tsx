@@ -49,33 +49,51 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const loadStudents = useCallback(async () => {
-    setBusy(true);
-    setError('');
-    try {
-      const result = await client.listStudents({
-        q: query.trim() || undefined,
-        branch: branchFilter || undefined,
-        section: sectionFilter || undefined,
-        status: statusFilter,
-      });
-      setRows(result.students);
-      setTotalCount(result.total ?? result.students.length);
-      setActiveCount(
-        result.activeTotal ?? result.students.filter((student) => student.isActive).length,
-      );
-      if (result.branches) setBranches(result.branches);
-      if (result.sections) setSections(result.sections);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Student registry query failed.');
-    } finally {
-      setBusy(false);
-    }
-  }, [client, query, branchFilter, sectionFilter, statusFilter]);
+  const loadStudents = useCallback(
+    async (signal?: AbortSignal) => {
+      setBusy(true);
+      setError('');
+      try {
+        const result = await client.listStudents(
+          {
+            q: query.trim() || undefined,
+            branch: branchFilter || undefined,
+            section: sectionFilter || undefined,
+            status: statusFilter,
+          },
+          signal,
+        );
+        if (signal?.aborted) return;
+        setRows(result.students);
+        setTotalCount(result.total ?? result.students.length);
+        setActiveCount(
+          result.activeTotal ?? result.students.filter((student) => student.isActive).length,
+        );
+        if (result.branches) setBranches(result.branches);
+        if (result.sections) setSections(result.sections);
+      } catch (err) {
+        if ((err instanceof DOMException && err.name === 'AbortError') || signal?.aborted) {
+          return;
+        }
+        setError(err instanceof Error ? err.message : 'Student registry query failed.');
+      } finally {
+        if (!signal?.aborted) setBusy(false);
+      }
+    },
+    [client, query, branchFilter, sectionFilter, statusFilter],
+  );
 
   useEffect(() => {
-    void loadStudents();
-  }, [loadStudents]);
+    const controller = new AbortController();
+    const delayMs = query.trim().length > 0 ? 220 : 0;
+    const timerId = window.setTimeout(() => {
+      void loadStudents(controller.signal);
+    }, delayMs);
+    return () => {
+      window.clearTimeout(timerId);
+      controller.abort();
+    };
+  }, [loadStudents, query]);
 
   async function chooseFile(file?: File): Promise<void> {
     if (!file) return;

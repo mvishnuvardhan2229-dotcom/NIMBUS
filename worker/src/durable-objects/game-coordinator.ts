@@ -148,6 +148,7 @@ function mapRegistryRow(row: RegistryRow): CoordinatorMatchSummary {
 export class GameCoordinator extends DurableObject<WorkerEnv> {
   private readonly sql: SqlStorageLike;
   private revokedTokensCache: Map<string, number> | null = null;
+  private cachedPasswordVersion: number | null = null;
 
   constructor(ctx: DurableObjectState, env: WorkerEnv) {
     super(ctx, env);
@@ -366,6 +367,18 @@ export class GameCoordinator extends DurableObject<WorkerEnv> {
     return this.reconcileActiveMatch();
   }
 
+  /**
+   * Combined dashboard snapshot returning matches list and reconciled active match in a single DO RPC.
+   */
+  public async getDashboardSnapshot(limit = 100): Promise<{
+    readonly matches: CoordinatorMatchSummary[];
+    readonly activeMatch: CoordinatorMatchSummary | null;
+  }> {
+    const activeMatch = await this.reconcileActiveMatch();
+    const matches = await this.listMatches(limit);
+    return { matches, activeMatch };
+  }
+
   public async getMatchStatus(matchId: string): Promise<CoordinatorMatchSummary | null> {
     if (!SafeIdSchema.safeParse(matchId).success) {
       throw new CoordinatorError('INVALID_IDENTIFIER', 'Invalid matchId format', 400);
@@ -526,14 +539,15 @@ export class GameCoordinator extends DurableObject<WorkerEnv> {
     }
 
     const roomNamespace = this.env.GAME_ROOM as unknown as DurableObjectNamespace<GameRoom>;
-    for (const row of rows) {
-      const roomStub = roomNamespace.getByName(row.match_id);
-      try {
-        await roomStub.deleteMatchData();
-      } catch {
-        // Room may already be uninitialized or empty.
-      }
-    }
+    await Promise.allSettled(
+      rows.map(async (row) => {
+        try {
+          await roomNamespace.getByName(row.match_id).deleteMatchData();
+        } catch {
+          // Room may already be uninitialized or empty.
+        }
+      }),
+    );
 
     this.ctx.storage.transactionSync(() => {
       this.sql.exec('DELETE FROM coordinator_idempotency');
@@ -823,6 +837,8 @@ export class GameCoordinator extends DurableObject<WorkerEnv> {
       );
     });
 
+    this.cachedPasswordVersion = passwordVersion;
+
     return {
       ok: true,
       adminId,
@@ -843,6 +859,7 @@ export class GameCoordinator extends DurableObject<WorkerEnv> {
     readonly nowMs?: number;
   }): Promise<AdminSessionValidationOutcome> {
     const nowMs = params.nowMs ?? Date.now();
+
     const sessionRows = this.sql
       .exec<AdminSessionRow>(
         `SELECT session_id, session_token_hash, admin_id, password_version, created_at_ms, expires_at_ms, revoked_at_ms
@@ -862,12 +879,21 @@ export class GameCoordinator extends DurableObject<WorkerEnv> {
       return { valid: false };
     }
 
-    const credRows = this.sql
-      .exec<{ password_version: number }>(
-        'SELECT password_version FROM admin_credentials WHERE id = 1',
-      )
-      .toArray();
-    if (credRows.length === 0 || credRows[0].password_version !== session.password_version) {
+    let currentPasswordVersion = this.cachedPasswordVersion;
+    if (currentPasswordVersion === null) {
+      const credRows = this.sql
+        .exec<{ password_version: number }>(
+          'SELECT password_version FROM admin_credentials WHERE id = 1',
+        )
+        .toArray();
+      if (credRows.length === 0) {
+        return { valid: false };
+      }
+      currentPasswordVersion = credRows[0].password_version;
+      this.cachedPasswordVersion = currentPasswordVersion;
+    }
+
+    if (currentPasswordVersion !== session.password_version) {
       return { valid: false };
     }
 
@@ -1004,6 +1030,9 @@ export class GameCoordinator extends DurableObject<WorkerEnv> {
       );
       updated = true;
     });
+    if (updated) {
+      this.cachedPasswordVersion = cred.password_version + 1;
+    }
 
     if (!updated) {
       return {

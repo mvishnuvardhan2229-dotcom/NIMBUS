@@ -229,8 +229,8 @@ export function LandingPage() {
 
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#1D1628] bg-[#FFF0D6] px-3 py-1 text-xs font-extrabold text-[#1D1628]">
-                    <Swords className="h-3.5 w-3.5 text-[#E64946]" />
-                    Team Solaris vs Team Cobalt
+                    <Swords className="h-3.5 w-3.5 text-[#D97706]" />
+                    Team Solaris vs Team Meridian
                   </span>
                   <span className="font-mono text-xs font-bold text-[#544C63]">
                     1–5 per side
@@ -250,7 +250,7 @@ export function LandingPage() {
                 <span className="text-xs font-bold text-[#544C63]">
                   Ties broken by fastest team
                 </span>
-                <span className="inline-flex items-center gap-1.5 font-display text-sm font-black text-[#E64946]">
+                <span className="inline-flex items-center gap-1.5 font-display text-sm font-black text-[#0F4C5C]">
                   Pick a Team
                   <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </span>

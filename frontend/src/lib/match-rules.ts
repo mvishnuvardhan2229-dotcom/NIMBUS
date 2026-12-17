@@ -106,15 +106,15 @@ export const TEAM_IDENTITIES: Readonly<Record<'A' | 'B', TeamIdentityMeta>> = {
     shortName: 'Solaris',
     badgeLabel: 'Squad A',
     fullLabel: 'Team Solaris (A)',
-    color: '#E86A33',
+    color: '#D97706',
   },
   B: {
     teamId: 'B',
-    name: 'Team Cobalt',
-    shortName: 'Cobalt',
+    name: 'Team Meridian',
+    shortName: 'Meridian',
     badgeLabel: 'Squad B',
-    fullLabel: 'Team Cobalt (B)',
-    color: '#1D6FD1',
+    fullLabel: 'Team Meridian (B)',
+    color: '#0F4C5C',
   },
 };
 

@@ -5822,12 +5822,13 @@ export class GameRoom extends DurableObject<WorkerEnv> {
     const isIndepLive = this.isIndependentLiveQuiz(state, config);
     const participantAttemptDone = pRow.finished_at_ms !== null || state.status === 'COMPLETED';
     const globalPublished = this.canRevealScoresToPlayer(state);
+    const allowSelfBreakdownOnFinish = isIndepLive || state.game_type === 'TUG_OF_WAR';
     const individualRevealed =
-      globalPublished || (isIndepLive && participantAttemptDone);
+      globalPublished || (allowSelfBreakdownOnFinish && participantAttemptDone);
     const answersRevealed =
       state.result_reveal_policy === 'SCORE_ONLY'
         ? false
-        : this.canRevealAnswersToPlayer(state) || (isIndepLive && participantAttemptDone);
+        : this.canRevealAnswersToPlayer(state) || (allowSelfBreakdownOnFinish && participantAttemptDone);
 
     const fullLeaderboard = this.buildLeaderboard(true);
     const myRankEntry = fullLeaderboard.find((e) => e.participantId === participantId) ?? null;

@@ -5,6 +5,7 @@ import type {
   AdminParticipantsResponse,
   AdminSessionResponse,
   ApiErrorEnvelope,
+  CoordinatorMatchSummary,
   CreateMatchRequest,
   DeleteMatchResponse,
   EngineSnapshotView,
@@ -67,13 +68,41 @@ export function resolveApiBaseUrl(
   return candidate.trim().replace(/\/+$/, '');
 }
 
+export interface AdminBootstrapResponse extends AdminSessionResponse {
+  readonly matches: readonly CoordinatorMatchSummary[];
+  readonly activeMatch: CoordinatorMatchSummary | null;
+  readonly packs: readonly LocalQuestionPack[];
+}
+
+const inFlightGetCache = new Map<string, Promise<unknown>>();
+const shortResponseCache = new Map<string, { readonly expiresAtMs: number; readonly data: unknown }>();
+const SHORT_CACHE_TTL_MS = 2000;
+
+export function clearApiCache(): void {
+  inFlightGetCache.clear();
+  shortResponseCache.clear();
+}
+
+function isCacheableReadPath(path: string): boolean {
+  return (
+    path === '/api/admin/bootstrap' ||
+    path === '/api/admin/me' ||
+    path === '/api/matches' ||
+    path === '/api/matches/active' ||
+    path === '/api/question-packs' ||
+    path.startsWith('/api/admin/students?')
+  );
+}
+
 export class NimbusApiClient {
   private readonly baseUrl: string;
   private readonly fetchImpl: typeof fetch;
+  private readonly useSharedCache: boolean;
 
   constructor(options: ApiClientOptions = {}) {
     this.baseUrl = resolveApiBaseUrl(options.baseUrl);
     this.fetchImpl = options.fetchImpl ?? fetch.bind(globalThis);
+    this.useSharedCache = options.fetchImpl === undefined;
   }
 
   private async request<T>(
@@ -81,6 +110,36 @@ export class NimbusApiClient {
     init: RequestInit = {},
     _authenticated = false,
   ): Promise<T> {
+    const method = (init.method ?? 'GET').toUpperCase();
+    if (method !== 'GET') {
+      if (this.useSharedCache) {
+        clearApiCache();
+      }
+    } else if (this.useSharedCache && !init.signal && isCacheableReadPath(path)) {
+      const cacheKey = `${this.baseUrl}${path}`;
+      const cached = shortResponseCache.get(cacheKey);
+      if (cached && cached.expiresAtMs > Date.now()) {
+        return cached.data as T;
+      }
+      const inFlight = inFlightGetCache.get(cacheKey);
+      if (inFlight) {
+        return inFlight as Promise<T>;
+      }
+
+      const promise = this.executeFetch<T>(path, init).then((res) => {
+        shortResponseCache.set(cacheKey, { expiresAtMs: Date.now() + SHORT_CACHE_TTL_MS, data: res });
+        return res;
+      }).finally(() => {
+        inFlightGetCache.delete(cacheKey);
+      });
+      inFlightGetCache.set(cacheKey, promise);
+      return promise;
+    }
+
+    return this.executeFetch<T>(path, init);
+  }
+
+  private async executeFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
     const headers = new Headers(init.headers);
     headers.set('Accept', 'application/json');
     if (init.body !== undefined) headers.set('Content-Type', 'application/json');
@@ -93,7 +152,10 @@ export class NimbusApiClient {
         credentials: 'include',
         cache: 'no-store',
       });
-    } catch {
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        throw err;
+      }
       throw new ApiClientError('Cannot reach the NIMBUS server. Check your connection.', 0, 'NETWORK_ERROR');
     }
 
@@ -137,6 +199,10 @@ export class NimbusApiClient {
 
   adminMe(): Promise<AdminSessionResponse> {
     return this.request('/api/admin/me', {}, true);
+  }
+
+  adminBootstrap(): Promise<AdminBootstrapResponse> {
+    return this.request('/api/admin/bootstrap', {}, true);
   }
 
   changeAdminPassword(input: AdminChangePasswordRequest): Promise<AdminChangePasswordResponse> {
@@ -367,6 +433,7 @@ export class NimbusApiClient {
           readonly section?: string;
           readonly status?: 'all' | 'active' | 'inactive';
         } = '',
+    signal?: AbortSignal,
   ): Promise<StudentSearchResponse> {
     const search = new URLSearchParams();
     if (typeof params === 'string') {
@@ -377,7 +444,7 @@ export class NimbusApiClient {
       if (params.section) search.set('section', params.section);
       if (params.status && params.status !== 'all') search.set('status', params.status);
     }
-    return this.request(`/api/admin/students?${search.toString()}`, {}, true);
+    return this.request(`/api/admin/students?${search.toString()}`, { signal }, true);
   }
 
   createStudent(input: { readonly studentId: string; readonly fullName: string; readonly rollNumber?: string; readonly branch?: string; readonly section?: string }): Promise<{ readonly student: StudentRegistryRecord }> {

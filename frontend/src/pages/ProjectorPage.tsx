@@ -50,6 +50,7 @@ import {
   formatScoringProfile,
   formatTimerMode,
   getAvailableHostCommands,
+  getTeamIdentity,
 } from '../lib/match-rules';
 import type {
   FatalWsAuthError,
@@ -118,7 +119,10 @@ export function ProjectorPage() {
       setError('');
       setHostCredential(null);
       try {
-        const details = await api.matchDetails<MatchDetails>(matchId);
+        const [details, host] = await Promise.all([
+          api.matchDetails<MatchDetails>(matchId),
+          api.createHostSession<{ sessionToken: string }>(matchId).catch(() => null),
+        ]);
         serverClock.synchronize(details.engine.serverNowMs);
         setSelectedMatch(details);
         setParticipants([]);
@@ -127,12 +131,7 @@ export function ProjectorPage() {
         setRoundDeadlineMs(details.engine.activeRound?.deadlineAtMs ?? null);
 
         if (!['COMPLETED', 'CANCELLED'].includes(details.engine.status)) {
-          try {
-            const host = await api.createHostSession<{ sessionToken: string }>(matchId);
-            setHostCredential({ type: 'session', token: host.sessionToken });
-          } catch {
-            setHostCredential(null);
-          }
+          setHostCredential(host ? { type: 'session', token: host.sessionToken } : null);
         } else {
           setHostCredential(null);
           try {
@@ -152,22 +151,19 @@ export function ProjectorPage() {
     [api],
   );
 
-  // Initial load: resolve ?matchId= or activeMatch or latest match
+  // Initial load: resolve ?matchId= or bootstrap snapshot (1 HTTP call instead of 2)
   useEffect(() => {
     let cancelled = false;
     async function bootstrap(): Promise<void> {
       setLoading(true);
       try {
-        const [listRes, activeRes] = await Promise.all([
-          api.listMatches<CoordinatorMatchSummary>(),
-          api.activeMatch<CoordinatorMatchSummary>().catch(() => ({ activeMatch: null })),
-        ]);
+        const boot = await api.adminBootstrap();
         if (cancelled) return;
-        setMatches(listRes.matches);
+        setMatches([...boot.matches]);
 
         const paramId = searchParams.get('matchId');
         const targetId =
-          paramId || activeRes.activeMatch?.matchId || listRes.matches[0]?.matchId || null;
+          paramId || boot.activeMatch?.matchId || boot.matches[0]?.matchId || null;
         if (targetId) {
           await loadMatch(targetId);
         }
@@ -587,20 +583,21 @@ export function ProjectorPage() {
                     <div className="mt-6 grid gap-6 sm:grid-cols-2">
                       {(['A', 'B'] as const).map((team) => {
                         const members = participants.filter((p) => p.teamId === team);
-                        const accent =
-                          team === 'A'
-                            ? 'bg-[#FFE0DC] text-[#E64946]'
-                            : 'bg-[#DCEBFF] text-[#2575FC]';
+                        const meta = getTeamIdentity(team, selectedMatch.engine);
                         return (
                           <div
                             key={team}
-                            className={`rounded-3xl border-2 border-[#1D1628] p-6 shadow-[4px_4px_0px_#1D1628] ${accent}`}
+                            className="rounded-3xl border-2 border-[#1D1628] p-6 shadow-[4px_4px_0px_#1D1628]"
+                            style={{ backgroundColor: `${meta.color}18` }}
                           >
                             <div className="flex items-center justify-between">
                               <h3 className="font-display text-2xl font-black text-[#1D1628]">
-                                {team === 'A' ? 'Team Solaris (A)' : 'Team Cobalt (B)'}
+                                {meta.fullLabel}
                               </h3>
-                              <span className="font-mono text-lg font-black tabular-nums">
+                              <span
+                                className="font-mono text-lg font-black tabular-nums"
+                                style={{ color: meta.color }}
+                              >
                                 {members.length} / 5
                               </span>
                             </div>

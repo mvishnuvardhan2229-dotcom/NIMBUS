@@ -501,10 +501,10 @@ export function MatchCreationWizard({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 font-display text-base font-bold text-[#1D1628]">
-                    <Swords className="h-4 w-4 text-[#E64946]" />
+                    <Swords className="h-4 w-4 text-[#D97706]" />
                     Tug of War
                   </span>
-                  <span className="font-mono text-[11px] font-bold text-[#E64946]">
+                  <span className="font-mono text-[11px] font-bold text-[#D97706]">
                     {TEAM_IDENTITIES.A.shortName} vs {TEAM_IDENTITIES.B.shortName}
                   </span>
                 </div>
@@ -765,11 +765,11 @@ export function MatchCreationWizard({
             </label>
 
             {gameType === 'TUG_OF_WAR' ? (
-              <div className="calm-subpanel min-w-0 rounded-xl p-4">
+              <div className="calm-subpanel min-w-0 space-y-3 rounded-xl p-4">
                 <p className="font-display text-sm font-bold text-[#1D1628]">
                   Tug of War Question Distribution
                 </p>
-                <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
+                <div className="flex flex-col gap-2 sm:flex-row">
                   {(['SHARED_SET', 'UNIQUE_PER_PLAYER'] as const).map((mode) => (
                     <button
                       key={mode}
@@ -778,13 +778,39 @@ export function MatchCreationWizard({
                       className={[
                         'min-h-10 flex-1 rounded-xl border px-3 py-2 text-xs font-bold transition-colors cursor-pointer',
                         tugDistributionMode === mode
-                          ? 'border-[#6C3CE9] bg-[#EDE6FF] text-[#4E23C4]'
+                          ? 'border-[#0F4C5C] bg-[#E6F4F5] text-[#0B3B3C]'
                           : 'border-[#DFD8C8] bg-white text-[#544C63] hover:text-[#1D1628]',
                       ].join(' ')}
                     >
                       {mode === 'SHARED_SET' ? 'Shared Set (All Players)' : 'Unique Per Player'}
                     </button>
                   ))}
+                </div>
+                <div className="space-y-1.5 rounded-xl border border-[#DFD8C8] bg-white p-3 text-xs leading-relaxed text-[#544C63]">
+                  {tugDistributionMode === 'SHARED_SET' ? (
+                    <>
+                      <p>
+                        <strong className="text-[#1D1628]">Shared Set:</strong> Every player on both
+                        teams answers all selected questions (in their own shuffled order).
+                      </p>
+                      <p className="text-[11px]">
+                        <strong>Example:</strong> If you select 10 questions and each squad has 3
+                        players, every player answers all 10 questions for up to 30 total team pulls.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p>
+                        <strong className="text-[#1D1628]">Unique Per Player:</strong> The question
+                        pool is divided fairly across squad slots so teammates answer different questions
+                        matched 1-to-1 against the opposing team.
+                      </p>
+                      <p className="text-[11px]">
+                        <strong>Example:</strong> With 10 questions and 5 players per team, Player 1
+                        gets Q1–Q2, Player 2 gets Q3–Q4, and so on (2 unique questions per player).
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
             ) : (
