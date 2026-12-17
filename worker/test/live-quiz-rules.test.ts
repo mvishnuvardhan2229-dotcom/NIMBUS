@@ -519,5 +519,17 @@ describe('Phase 4 Live Quiz Rules (Competition Mode vs Custom Mode)', () => {
       ['p_skipper', 4, 65_000],
     ]);
   });
+
+  test('enforces 500 participant cap even in Custom Mode Live Quiz', () => {
+    expect(() =>
+      resolveLiveQuizMatchRules({
+        gameType: 'LIVE_QUIZ',
+        mode: 'CUSTOM',
+        resultRevealPolicy: 'AFTER_ADMIN_PUBLISH',
+        questions: makeOfficialQuestions(60, 2),
+        config: { maxParticipants: 501 },
+      }),
+    ).toThrow(RuleValidationError);
+  });
 });
 

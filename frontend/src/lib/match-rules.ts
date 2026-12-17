@@ -90,6 +90,35 @@ export function formatRevealPolicy(policy: ResultRevealPolicy): string {
   }
 }
 
+export interface TeamIdentityMeta {
+  readonly teamId: 'A' | 'B';
+  readonly name: string;
+  readonly shortName: string;
+  readonly badgeLabel: string;
+  readonly fullLabel: string;
+}
+
+export const TEAM_IDENTITIES: Readonly<Record<'A' | 'B', TeamIdentityMeta>> = {
+  A: {
+    teamId: 'A',
+    name: 'Team Solaris',
+    shortName: 'Solaris',
+    badgeLabel: 'Squad A',
+    fullLabel: 'Team Solaris (A)',
+  },
+  B: {
+    teamId: 'B',
+    name: 'Team Cobalt',
+    shortName: 'Cobalt',
+    badgeLabel: 'Squad B',
+    fullLabel: 'Team Cobalt (B)',
+  },
+};
+
+export function getTeamIdentity(teamId: 'A' | 'B'): TeamIdentityMeta {
+  return TEAM_IDENTITIES[teamId];
+}
+
 export type TimerMode = 'PER_QUESTION' | 'WHOLE_QUIZ';
 
 export interface ScoringProfileOption {
@@ -135,6 +164,13 @@ export const SCORING_PROFILES: readonly ScoringProfileOption[] = [
     supportsNegativeMarking: true,
   },
 ] as const;
+
+/**
+ * Live Quiz exposes strictly the 3 approved scoring profiles.
+ * ACCURACY_PLUS_SPEED remains available for Tug of War / legacy records.
+ */
+export const LIVE_QUIZ_SCORING_PROFILES: readonly ScoringProfileOption[] =
+  SCORING_PROFILES.filter((profile) => profile.id !== 'ACCURACY_PLUS_SPEED');
 
 export function formatScoringProfile(profile: ScoringProfile): string {
   switch (profile) {
@@ -324,7 +360,9 @@ export function buildCreateMatchPayload(input: BuildMatchConfigInput): CreateMat
       ...q,
       orderIndex: index,
       questionType: qType,
+      ...(q.subject?.trim() ? { subject: q.subject.trim() } : {}),
       ...(q.topic?.trim() ? { topic: q.topic.trim() } : {}),
+      ...(q.chapter?.trim() ? { chapter: q.chapter.trim() } : {}),
       prompt: q.prompt.trim(),
       explanation: q.explanation.trim(),
       options:
@@ -479,7 +517,7 @@ export function buildCreateMatchPayload(input: BuildMatchConfigInput): CreateMat
     resultRevealPolicy: input.resultRevealPolicy,
     questions: normalizedQuestions,
     config: {
-      maxParticipants: Math.max(1, Math.min(2000, input.maxParticipants)),
+      maxParticipants: Math.max(1, Math.min(500, input.maxParticipants)),
       progressionMode: 'INDEPENDENT',
       ...jumbleField,
       ...rosterFields,
@@ -495,7 +533,7 @@ export function buildCreateMatchPayload(input: BuildMatchConfigInput): CreateMat
             ? Boolean(input.customOptions.allowCustomNavigation)
             : isWholeQuiz,
         ...(wholeQuizTimerSec !== undefined ? { wholeQuizTimerSec } : {}),
-        maxParticipants: Math.max(1, Math.min(2000, input.maxParticipants)),
+        maxParticipants: Math.max(1, Math.min(500, input.maxParticipants)),
       },
     },
   });

@@ -36,7 +36,7 @@ export function NimbusBrandMark({
 }
 
 /**
- * Two funny, determined 2D cartoon students (Red headband Team A vs Blue cap Team B)
+ * Two funny, determined 2D cartoon students (Team Solaris A vs Team Cobalt B)
  * pulling a knotted rope with sweat drops and expressive eyes.
  */
 export function TugOfWarMascot({
@@ -48,7 +48,7 @@ export function TugOfWarMascot({
       viewBox="0 0 420 220"
       fill="none"
       role="img"
-      aria-label="Cartoon students playing Tug of War — Red Team A vs Blue Team B"
+      aria-label="Cartoon students playing Tug of War — Team Solaris (A) vs Team Cobalt (B)"
       className={className}
       {...props}
     >
@@ -86,7 +86,7 @@ export function TugOfWarMascot({
       <rect x="202" y="121" width="16" height="22" rx="5" fill="#6C3CE9" stroke="#1D1628" strokeWidth="3" />
       <path d="M210 143 L201 163 L210 158 L219 163 Z" fill="#E64946" stroke="#1D1628" strokeWidth="2.5" strokeLinejoin="round" />
 
-      {/* LEFT CHARACTER: TEAM RED (Headband, leaning back hard) */}
+      {/* LEFT CHARACTER: TEAM SOLARIS (Headband, leaning back hard) */}
       <g transform="translate(38, 36)">
         {/* Sweat Drops */}
         <path d="M18 22 C13 28 15 35 19 35 C23 35 25 28 18 22 Z" fill="#5BC0FF" stroke="#1D1628" strokeWidth="2" />
@@ -136,7 +136,7 @@ export function TugOfWarMascot({
         <circle cx="80" cy="96" r="7" fill="#F9C79F" stroke="#1D1628" strokeWidth="3" />
       </g>
 
-      {/* RIGHT CHARACTER: TEAM BLUE (Backwards Cap, leaning right) */}
+      {/* RIGHT CHARACTER: TEAM COBALT (Backwards Cap, leaning right) */}
       <g transform="translate(268, 36)">
         {/* Sweat Drops */}
         <path d="M98 20 C103 26 101 33 97 33 C93 33 91 26 98 20 Z" fill="#5BC0FF" stroke="#1D1628" strokeWidth="2" />

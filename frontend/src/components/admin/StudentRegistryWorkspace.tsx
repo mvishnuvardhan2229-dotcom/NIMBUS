@@ -226,6 +226,28 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
         </div>
       </div>
 
+      {message && (
+        <p
+          role="status"
+          className="rounded-xl border border-[#1FA971]/40 bg-[#DDF7EB] px-4 py-3 text-xs font-bold text-[#116944]"
+        >
+          {message}
+        </p>
+      )}
+      {error && (
+        <div
+          role="alert"
+          className="space-y-1 rounded-xl border border-[#E64946]/40 bg-[#FDE5E4] px-4 py-3 text-xs text-[#B32624]"
+        >
+          <p className="font-bold">{error}</p>
+          {error.toLowerCase().includes('provisioned') && (
+            <p className="font-medium text-[#8C1D1B]">
+              Local D1 note: apply D1 migrations locally with <code className="font-mono">npx wrangler d1 migrations apply nimbus-students --local</code> inside <code className="font-mono">worker/</code>.
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Staged Import Card */}
       <div className="calm-panel space-y-4 rounded-2xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -543,22 +565,6 @@ export function StudentRegistryWorkspace({ api }: { readonly api?: NimbusApiClie
         </div>
       )}
 
-      {message && (
-        <p
-          role="status"
-          className="rounded-xl border border-[#1FA971]/40 bg-[#DDF7EB] px-4 py-3 text-xs font-bold text-[#116944]"
-        >
-          {message}
-        </p>
-      )}
-      {error && (
-        <p
-          role="alert"
-          className="rounded-xl border border-[#E64946]/40 bg-[#FDE5E4] px-4 py-3 text-xs font-bold text-[#B32624]"
-        >
-          {error}
-        </p>
-      )}
     </section>
   );
 }

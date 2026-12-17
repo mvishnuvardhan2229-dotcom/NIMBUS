@@ -28,14 +28,18 @@ import {
   type ScoringProfile,
 } from '../../contracts/api';
 import {
+  LIVE_QUIZ_SCORING_PROFILES,
   SCORING_PROFILES,
+  TEAM_IDENTITIES,
   buildCreateMatchPayload,
+  formatRevealPolicy,
   formatScoringProfile,
   formatTimerMode,
   selectQuestionsForMatch,
   type TimerMode,
   type TugQuestionDistributionMode,
 } from '../../lib/match-rules';
+import type { ResultRevealPolicy } from '../../contracts/api';
 import { stageStudentRosterImport, type StagedRosterImportResult } from '../../lib/roster';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -75,14 +79,17 @@ export function MatchCreationWizard({
 }: MatchCreationWizardProps) {
   const [step, setStep] = useState<WizardStep>(1);
 
-  // Step 1: Configuration (Custom Mode only — no Competition Mode or Reveal Policy dropdown)
+  // Step 1: Configuration
   const [title, setTitle] = useState('NIMBUS Live Competition');
   const [gameType, setGameType] = useState<GameType>('LIVE_QUIZ');
   const [maxParticipants, setMaxParticipants] = useState<number>(100);
   const [timerMode, setTimerMode] = useState<TimerMode>('PER_QUESTION');
   const [uniformPerQuestionSec, setUniformPerQuestionSec] = useState<string>('');
+  const [wholeQuizHours, setWholeQuizHours] = useState<number>(0);
   const [wholeQuizMinutes, setWholeQuizMinutes] = useState<number>(15);
-  const [scoringProfile, setScoringProfile] = useState<ScoringProfile>('ACCURACY_PLUS_SPEED');
+  const [wholeQuizSeconds, setWholeQuizSeconds] = useState<number>(0);
+  const [scoringProfile, setScoringProfile] = useState<ScoringProfile>('OFFICIAL_PDF');
+  const [resultRevealPolicy, setResultRevealPolicy] = useState<ResultRevealPolicy>('AFTER_ADMIN_PUBLISH');
   const [negativeMarkingPoints, setNegativeMarkingPoints] = useState<number>(100);
   const [jumbleQuestions, setJumbleQuestions] = useState<boolean>(true);
   const [tugDistributionMode, setTugDistributionMode] = useState<TugQuestionDistributionMode>('SHARED_SET');
@@ -164,6 +171,9 @@ export function MatchCreationWizard({
   function handleGameTypeChange(nextType: GameType): void {
     setGameType(nextType);
     setMaxParticipants(nextType === 'TUG_OF_WAR' ? 10 : 100);
+    if (nextType === 'LIVE_QUIZ' && scoringProfile === 'ACCURACY_PLUS_SPEED') {
+      setScoringProfile('OFFICIAL_PDF');
+    }
     setStepError('');
     setRequestId(makeRequestId());
   }
@@ -199,16 +209,21 @@ export function MatchCreationWizard({
     }
   }
 
+  const wholeQuizTotalSec =
+    Math.max(0, Math.round(wholeQuizHours)) * 3600 +
+    Math.max(0, Math.round(wholeQuizMinutes)) * 60 +
+    Math.max(0, Math.round(wholeQuizSeconds));
+
   function validateStep1(): string | null {
     if (!title.trim()) return 'Enter a competition title.';
     if (gameType === 'TUG_OF_WAR' && (maxParticipants < 2 || maxParticipants > 10)) {
       return 'Tug of War supports between 2 and 10 total players (maximum 5 per team).';
     }
-    if (gameType === 'LIVE_QUIZ' && (maxParticipants < 1 || maxParticipants > 2000)) {
-      return 'Maximum participants must be between 1 and 2,000.';
+    if (gameType === 'LIVE_QUIZ' && (maxParticipants < 1 || maxParticipants > 500)) {
+      return 'Live Quiz supports between 1 and 500 concurrent participants.';
     }
-    if (timerMode === 'WHOLE_QUIZ' && (wholeQuizMinutes < 1 || wholeQuizMinutes > 240)) {
-      return 'Whole-quiz timer must be between 1 and 240 minutes.';
+    if (timerMode === 'WHOLE_QUIZ' && (wholeQuizTotalSec < 10 || wholeQuizTotalSec > 14_400)) {
+      return 'Whole-quiz timer must be between 10 seconds and 4 hours (04:00:00). Rejecting zero or out-of-range duration.';
     }
     if (timerMode === 'PER_QUESTION' && uniformPerQuestionSec.trim() !== '') {
       const parsed = Number(uniformPerQuestionSec);
@@ -275,7 +290,7 @@ export function MatchCreationWizard({
     }
 
     const wholeQuizTimerSec =
-      timerMode === 'WHOLE_QUIZ' ? Math.round(wholeQuizMinutes * 60) : null;
+      timerMode === 'WHOLE_QUIZ' ? wholeQuizTotalSec : null;
     const perQuestionOverride =
       timerMode === 'PER_QUESTION' && uniformPerQuestionSec.trim() !== ''
         ? Math.round(Number(uniformPerQuestionSec))
@@ -292,8 +307,7 @@ export function MatchCreationWizard({
         title: title.trim(),
         gameType,
         mode: 'CUSTOM',
-        // Always keep individual results private until Admin triggers global publish
-        resultRevealPolicy: 'AFTER_ADMIN_PUBLISH',
+        resultRevealPolicy,
         officialTimeLimitSec: 60,
         maxParticipants,
         questionDistributionMode: gameType === 'TUG_OF_WAR' ? tugDistributionMode : undefined,
@@ -439,7 +453,7 @@ export function MatchCreationWizard({
                 <input
                   type="number"
                   min={gameType === 'TUG_OF_WAR' ? 2 : 1}
-                  max={gameType === 'TUG_OF_WAR' ? 10 : 2000}
+                  max={gameType === 'TUG_OF_WAR' ? 10 : 500}
                   value={maxParticipants}
                   onChange={(e) => setMaxParticipants(Number(e.target.value) || 0)}
                   className="min-h-11 w-36 max-w-full box-border rounded-xl border border-[#DFD8C8] bg-[#FAF8F2] px-3.5 py-2.5 font-mono text-sm font-bold text-[#1D1628] tabular-nums outline-none focus:border-[#6C3CE9]"
@@ -447,7 +461,7 @@ export function MatchCreationWizard({
                 <p className="text-xs text-[#544C63]">
                   {gameType === 'TUG_OF_WAR'
                     ? 'Strict cap: up to 5 players per team (10 players total).'
-                    : 'Configured limit enforced by the GameRoom server.'}
+                    : 'Enforced by the GameRoom server (up to 500 concurrent participants).'}
                 </p>
               </div>
             </div>
@@ -475,8 +489,8 @@ export function MatchCreationWizard({
                   <span className="font-mono text-[11px] font-bold text-[#6C3CE9]">Individual</span>
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-[#544C63]">
-                  Synchronized individual competition with host-paced rounds, authoritative server
-                  timers, live leaderboard ranking, and private post-match review.
+                  Up to 500 concurrent participants with independent timers, authoritative scoring,
+                  live leaderboard ranking, and private post-match review.
                 </p>
               </button>
 
@@ -495,7 +509,9 @@ export function MatchCreationWizard({
                     <Swords className="h-4 w-4 text-[#E64946]" />
                     Tug of War
                   </span>
-                  <span className="font-mono text-[11px] font-bold text-[#E64946]">Team A vs Team B</span>
+                  <span className="font-mono text-[11px] font-bold text-[#E64946]">
+                    {TEAM_IDENTITIES.A.shortName} vs {TEAM_IDENTITIES.B.shortName}
+                  </span>
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-[#544C63]">
                   Two teams (1–5 players each, max 10 total). Backend scoring governs live rope
@@ -570,21 +586,86 @@ export function MatchCreationWizard({
                 </span>
               </div>
             ) : (
-              <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-[#6C3CE9]/35 bg-[#EDE6FF]/50 p-4">
-                <label className="text-xs font-semibold text-[#1D1628]">
-                  Total Competition Duration (minutes):
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={240}
-                  value={wholeQuizMinutes}
-                  onChange={(e) => setWholeQuizMinutes(Math.max(1, Number(e.target.value) || 1))}
-                  className="min-h-10 w-28 max-w-full box-border rounded-xl border border-[#6C3CE9]/40 bg-white px-3 py-1.5 font-mono text-xs font-bold text-[#1D1628] tabular-nums outline-none focus:border-[#6C3CE9]"
-                />
-                <span className="font-mono text-xs font-bold text-[#4E23C4] tabular-nums">
-                  = {wholeQuizMinutes * 60} seconds
-                </span>
+              <div className="mt-3 space-y-3 rounded-xl border border-[#6C3CE9]/35 bg-[#EDE6FF]/50 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#1D1628]">
+                    Whole-Quiz Duration (Hours : Minutes : Seconds)
+                  </span>
+                  <span className="rounded-lg border border-[#6C3CE9]/30 bg-white px-2.5 py-1 font-mono text-xs font-extrabold text-[#4E23C4] tabular-nums">
+                    Configured:{' '}
+                    {`${String(Math.floor(wholeQuizTotalSec / 3600)).padStart(2, '0')}:${String(
+                      Math.floor((wholeQuizTotalSec % 3600) / 60),
+                    ).padStart(2, '0')}:${String(wholeQuizTotalSec % 60).padStart(2, '0')}`}{' '}
+                    ({wholeQuizTotalSec.toLocaleString()}s)
+                  </span>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {(
+                    [
+                      {
+                        label: 'Hours',
+                        value: wholeQuizHours,
+                        min: 0,
+                        max: 4,
+                        onChange: (v: number) => setWholeQuizHours(Math.max(0, Math.min(4, v))),
+                      },
+                      {
+                        label: 'Minutes',
+                        value: wholeQuizMinutes,
+                        min: 0,
+                        max: 59,
+                        onChange: (v: number) => setWholeQuizMinutes(Math.max(0, Math.min(59, v))),
+                      },
+                      {
+                        label: 'Seconds',
+                        value: wholeQuizSeconds,
+                        min: 0,
+                        max: 59,
+                        onChange: (v: number) => setWholeQuizSeconds(Math.max(0, Math.min(59, v))),
+                      },
+                    ] as const
+                  ).map((unit) => (
+                    <div
+                      key={unit.label}
+                      className="flex flex-col items-center rounded-xl border border-[#DFD8C8] bg-white p-2.5"
+                    >
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#544C63]">
+                        {unit.label}
+                      </span>
+                      <div className="mt-1.5 flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-label={`Decrease ${unit.label}`}
+                          onClick={() => unit.onChange(unit.value - 1)}
+                          className="grid h-8 w-8 place-items-center rounded-lg border border-[#DFD8C8] bg-[#FAF8F2] text-sm font-black text-[#1D1628] hover:border-[#6C3CE9] cursor-pointer"
+                        >
+                          −
+                        </button>
+                        <input
+                          type="number"
+                          aria-label={`Whole quiz ${unit.label.toLowerCase()}`}
+                          min={unit.min}
+                          max={unit.max}
+                          value={unit.value}
+                          onChange={(e) => unit.onChange(Math.round(Number(e.target.value) || 0))}
+                          className="h-8 w-14 rounded-lg border border-[#DFD8C8] bg-[#FAF8F2] text-center font-mono text-sm font-bold text-[#1D1628] tabular-nums outline-none focus:border-[#6C3CE9]"
+                        />
+                        <button
+                          type="button"
+                          aria-label={`Increase ${unit.label}`}
+                          onClick={() => unit.onChange(unit.value + 1)}
+                          className="grid h-8 w-8 place-items-center rounded-lg border border-[#DFD8C8] bg-[#FAF8F2] text-sm font-black text-[#1D1628] hover:border-[#6C3CE9] cursor-pointer"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[11px] text-[#544C63]">
+                  Participants can move Previous / Next, Save &amp; Next, and Finish Quiz before the server deadline expires (10s min, 4h max).
+                </p>
               </div>
             )}
           </div>
@@ -598,13 +679,14 @@ export function MatchCreationWizard({
             <p className="mt-1 text-xs text-[#544C63]">
               {gameType === 'TUG_OF_WAR'
                 ? 'All four scoring profiles are enforced server-side and directly drive the authoritative Tug of War rope movement.'
-                : 'Enforced authoritatively by the GameRoom server for every accepted submission.'}
+                : 'Live Quiz exposes its three approved server-authoritative profiles: Accuracy Only, Official Standard, and Accuracy + Negative Marking.'}
             </p>
 
             <div className="mt-3 grid gap-3 md:grid-cols-2">
-              {SCORING_PROFILES.map((profile) => {
-                const selected = scoringProfile === profile.id;
-                return (
+              {(gameType === 'TUG_OF_WAR' ? SCORING_PROFILES : LIVE_QUIZ_SCORING_PROFILES).map(
+                (profile) => {
+                  const selected = scoringProfile === profile.id;
+                  return (
                   <button
                     key={profile.id}
                     type="button"
@@ -647,7 +729,7 @@ export function MatchCreationWizard({
               <p className="font-bold text-[#1D1628]">How to choose</p>
               <p className="mt-1">
                 {gameType === 'LIVE_QUIZ'
-                  ? 'Official PDF is the Buildathon Live Quiz rule: 500 base points plus the whole seconds remaining. Accuracy Only ignores speed; Accuracy + Speed uses each question’s base points plus remaining seconds; Negative Marking deducts your configured penalty for a wrong submitted answer.'
+                  ? 'Official PDF follows the competition rule (500 base points plus whole seconds remaining). Accuracy Only awards question base points regardless of speed; Accuracy + Negative Marking deducts your configured decimal penalty for wrong answers (0 for unanswered).'
                   : 'For Tug of War, Official PDF follows the document: each correct answer adds that question’s configured points to the team; wrong answers add zero. Accuracy + Speed and Negative Marking are optional custom variations. The rope moves from the server-calculated team score difference.'}
               </p>
               <p className="mt-2 font-medium text-[#1D1628]">
@@ -745,6 +827,58 @@ export function MatchCreationWizard({
                 </label>
               </div>
             )}
+          </div>
+
+          {/* Answer Visibility & Result Publication */}
+          <div className="border-t border-[#DFD8C8] pt-5">
+            <div className="flex items-center gap-2">
+              <Lock className="h-4 w-4 text-[#6C3CE9]" />
+              <h3 className="font-display text-sm font-bold text-[#1D1628]">
+                Answer Visibility &amp; Result Release
+              </h3>
+            </div>
+            <p className="mt-1 text-xs text-[#544C63]">
+              Enforced on the backend GameRoom Durable Object. The public leaderboard stays hidden until you click Publish Results.
+            </p>
+            <div className="mt-3 grid gap-3 md:grid-cols-3">
+              {(
+                [
+                  {
+                    policy: 'IMMEDIATE' as ResultRevealPolicy,
+                    title: 'Show Answers Immediately',
+                    desc: 'Students see right/wrong feedback right after each submitted answer.',
+                  },
+                  {
+                    policy: 'AFTER_ADMIN_PUBLISH' as ResultRevealPolicy,
+                    title: 'Show Answers After Quiz',
+                    desc: 'Hidden mid-quiz; unlocks in personal review once completed or published.',
+                  },
+                  {
+                    policy: 'SCORE_ONLY' as ResultRevealPolicy,
+                    title: 'Never Reveal Answers',
+                    desc: 'Final scores publish after Admin approval, but answer keys stay hidden forever.',
+                  },
+                ] as const
+              ).map((opt) => {
+                const active = resultRevealPolicy === opt.policy;
+                return (
+                  <button
+                    key={opt.policy}
+                    type="button"
+                    onClick={() => setResultRevealPolicy(opt.policy)}
+                    className={[
+                      'min-w-0 rounded-xl border p-3.5 text-left transition-all cursor-pointer',
+                      active
+                        ? 'border-[#6C3CE9] bg-[#EDE6FF]/70 text-[#1D1628]'
+                        : 'border-[#DFD8C8] bg-[#FAF8F2] text-[#544C63] hover:border-[#1D1628]/40',
+                    ].join(' ')}
+                  >
+                    <p className="font-display text-xs font-bold text-[#1D1628]">{opt.title}</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-[#544C63]">{opt.desc}</p>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Student Verification */}
@@ -1127,7 +1261,7 @@ export function MatchCreationWizard({
               <dd className="mt-1 font-display text-sm font-bold text-[#1D1628]">
                 {formatTimerMode(
                   timerMode,
-                  timerMode === 'WHOLE_QUIZ' ? wholeQuizMinutes * 60 : null,
+                  timerMode === 'WHOLE_QUIZ' ? wholeQuizTotalSec : null,
                 )}
               </dd>
               {timerMode === 'PER_QUESTION' && (
@@ -1179,12 +1313,12 @@ export function MatchCreationWizard({
             </div>
 
             <div className="calm-subpanel rounded-xl p-4">
-              <dt className="text-[11px] font-bold uppercase tracking-wider text-[#544C63]">Result Privacy</dt>
+              <dt className="text-[11px] font-bold uppercase tracking-wider text-[#544C63]">Answer &amp; Result Visibility</dt>
               <dd className="mt-1 font-display text-sm font-bold text-[#116944]">
-                Own Report Instant · Rank Published
+                {formatRevealPolicy(resultRevealPolicy)}
               </dd>
               <dd className="mt-0.5 text-[11px] text-[#544C63]">
-                Students see their own breakdown on finish; global rank, Top 3 winners, and leaderboard unlock only when Admin publishes.
+                Public leaderboard, Top 3 winners, and global rank stay private until Admin publishes.
               </dd>
             </div>
           </dl>

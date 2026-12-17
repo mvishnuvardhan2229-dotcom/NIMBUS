@@ -36,7 +36,9 @@ const CSV_HEADERS = [
   'basePoints',
   'explanation',
   'questionType',
+  'subject',
   'topic',
+  'chapter',
   'acceptedAnswers',
 ] as const;
 
@@ -137,7 +139,9 @@ export function serializeQuestionsToCsv(questions: readonly MatchQuestionInput[]
       q.basePoints,
       q.explanation,
       qType,
+      q.subject ?? '',
       q.topic ?? '',
+      q.chapter ?? '',
       accepted,
     ];
     lines.push(row.map(escapeCsvCell).join(','));
@@ -579,7 +583,9 @@ export function serializeQuestionsToXlsx(questions: readonly MatchQuestionInput[
         q.basePoints,
         q.explanation,
         qType,
+        q.subject ?? '',
         q.topic ?? '',
+        q.chapter ?? '',
         accepted,
       ];
     }),
@@ -675,14 +681,18 @@ function buildQuestionFromTabularRow(
             ? [rawCorrect]
             : [])
       : undefined;
-  const rawTopic = get('topic', 'subject', 'category');
+  const rawSubject = get('subject', 'course');
+  const rawTopic = get('topic', 'category') || rawSubject;
+  const rawChapter = get('chapter', 'unit', 'module');
   const rawId = get('questionid', 'id');
 
   return {
     questionId: rawId ? sanitizeId(rawId, rowIndex) : sanitizeId('', rowIndex),
     orderIndex: rowIndex,
     questionType,
+    ...(rawSubject ? { subject: rawSubject } : {}),
     ...(rawTopic ? { topic: rawTopic } : {}),
+    ...(rawChapter ? { chapter: rawChapter } : {}),
     prompt: get('prompt', 'question', 'text', 'title'),
     options,
     correctOptionId:

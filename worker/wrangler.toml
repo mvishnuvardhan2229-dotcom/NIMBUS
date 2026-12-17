@@ -30,6 +30,12 @@ new_sqlite_classes = ["GameCoordinator", "GameRoom"]
 tag = "v2"
 new_sqlite_classes = ["QuestionBank"]
 
+[[d1_databases]]
+binding = "STUDENT_REGISTRY"
+database_name = "nimbus-students"
+database_id = "c7d493d8-4e1f-4227-ab0c-30ac9116a7b8"
+migrations_dir = "migrations"
+
 # Non-secret local/dev defaults only.
 # Secrets (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, ADMIN_AUTH_SECRET) must ONLY
 # be supplied via `wrangler secret put` or gitignored `.dev.vars` for local dev.

@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  LIVE_QUIZ_SCORING_PROFILES,
+  SCORING_PROFILES,
+  TEAM_IDENTITIES,
   buildCreateMatchPayload,
   buildJoinLink,
   canStudentChangeAnswer,
@@ -9,6 +12,7 @@ import {
   formatScoreMilli,
   formatTimerMode,
   getAvailableHostCommands,
+  getTeamIdentity,
   ropePositionToLeftPercent,
   selectQuestionsForMatch,
 } from './match-rules';
@@ -520,5 +524,50 @@ test('selectQuestionsForMatch enforces exact admin question count and never sile
   assert.equal(formatTimerMode('PER_QUESTION'), 'Per-Question Timer');
   assert.equal(formatTimerMode('WHOLE_QUIZ'), 'Whole-Quiz Timer');
   assert.equal(formatTimerMode('WHOLE_QUIZ', 300), 'Whole-Quiz Timer (5m)');
+});
+
+test('Live Quiz exposes only 3 approved scoring profiles, caps at 500 participants, and uses neutral team names', () => {
+  assert.deepEqual(
+    LIVE_QUIZ_SCORING_PROFILES.map((p) => p.id),
+    ['ACCURACY_ONLY', 'OFFICIAL_PDF', 'ACCURACY_NEGATIVE'],
+  );
+  assert.ok(SCORING_PROFILES.some((p) => p.id === 'ACCURACY_PLUS_SPEED'));
+
+  assert.equal(TEAM_IDENTITIES.A.name, 'Team Solaris');
+  assert.equal(TEAM_IDENTITIES.B.name, 'Team Cobalt');
+  assert.doesNotMatch(getTeamIdentity('A').name, /red/i);
+  assert.doesNotMatch(getTeamIdentity('B').name, /blue/i);
+
+  const capped = buildCreateMatchPayload({
+    requestId: 'req_cap_500_01',
+    title: '500 Player Cap Check',
+    gameType: 'LIVE_QUIZ',
+    mode: 'CUSTOM',
+    resultRevealPolicy: 'SCORE_ONLY',
+    officialTimeLimitSec: 60,
+    maxParticipants: 900,
+    questions: [
+      {
+        questionId: 'q_001',
+        orderIndex: 0,
+        subject: 'Networks',
+        topic: 'TCP',
+        chapter: 'Ch 4',
+        prompt: 'What layer routes packets?',
+        options: [
+          { optionId: 'a', label: 'Network' },
+          { optionId: 'b', label: 'Session' },
+        ],
+        correctOptionId: 'a',
+        explanation: '',
+        timeLimitSec: 60,
+        basePoints: 500,
+      },
+    ],
+  });
+  assert.equal(capped.config?.maxParticipants, 500);
+  assert.equal(capped.config?.customConfig?.maxParticipants, 500);
+  assert.equal(capped.questions[0].subject, 'Networks');
+  assert.equal(capped.questions[0].chapter, 'Ch 4');
 });
 

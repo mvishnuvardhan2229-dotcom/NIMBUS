@@ -53,7 +53,7 @@ export function LiveQuizNavigator({
             onClick={() => onNavigate(currentIndex - 1)}
             leftIcon={<ChevronLeft className="h-4 w-4" />}
           >
-            Prev
+            Save &amp; Prev
           </Button>
           <Button
             type="button"
@@ -63,7 +63,7 @@ export function LiveQuizNavigator({
             onClick={() => onNavigate(currentIndex + 1)}
             rightIcon={<ChevronRight className="h-4 w-4" />}
           >
-            Next
+            Save &amp; Next
           </Button>
         </div>
       </div>

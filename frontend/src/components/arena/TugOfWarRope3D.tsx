@@ -4,6 +4,7 @@ import type { PublicParticipant } from '../../contracts/ws';
 import {
   formatDurationMs,
   formatScoreMilli,
+  getTeamIdentity,
   ropePositionToLeftPercent,
 } from '../../lib/match-rules';
 
@@ -30,6 +31,9 @@ export function TugOfWarRope3D({
   const teamAMembers = participants.filter((p) => p.teamId === 'A');
   const teamBMembers = participants.filter((p) => p.teamId === 'B');
 
+  const teamAMeta = getTeamIdentity('A');
+  const teamBMeta = getTeamIdentity('B');
+
   const isCompleted = matchStatus === 'COMPLETED';
   const winnerLabel =
     tugState.leadingTeamId === 'TIE'
@@ -37,8 +41,8 @@ export function TugOfWarRope3D({
         ? 'Dead Heat Tie!'
         : 'Tied in the Middle!'
       : isCompleted
-        ? `Team ${tugState.leadingTeamId} Wins!`
-        : `Team ${tugState.leadingTeamId} is Pulling Ahead!`;
+        ? `${getTeamIdentity(tugState.leadingTeamId).name} Wins!`
+        : `${getTeamIdentity(tugState.leadingTeamId).name} is Pulling Ahead!`;
 
   return (
     <section
@@ -47,7 +51,7 @@ export function TugOfWarRope3D({
     >
       {/* Top Team Scoreboard Bar */}
       <div className="grid grid-cols-1 gap-4 border-b-2 border-[#1D1628] bg-white px-5 py-5 sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:px-7">
-        {/* Team A (Left — Team Red #E64946) */}
+        {/* Team A (Left — Team Solaris #E64946) */}
         <div className="flex min-w-0 items-center justify-between gap-3 sm:justify-start">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-2 border-[#1D1628] bg-[#E64946] font-display text-xl font-black text-white shadow-[2px_2px_0px_#1D1628]">
             A
@@ -57,7 +61,7 @@ export function TugOfWarRope3D({
               <h3
                 className={`font-display font-black text-[#1D1628] ${projectorScale ? 'text-2xl' : 'text-lg'}`}
               >
-                Team Red (A)
+                {teamAMeta.fullLabel}
               </h3>
               <span className="text-xs font-bold text-[#544C63]">
                 {teamA.playerCount} {teamA.playerCount === 1 ? 'player' : 'players'}
@@ -96,14 +100,14 @@ export function TugOfWarRope3D({
           <p className="mt-0.5 font-mono text-xs font-bold text-[#544C63] tabular-nums">
             Rope:{' '}
             {tugState.ropePosition > 0
-              ? `+${tugState.ropePosition} Red`
+              ? `+${tugState.ropePosition} ${teamAMeta.shortName}`
               : tugState.ropePosition < 0
-                ? `${Math.abs(tugState.ropePosition)} Blue`
+                ? `${Math.abs(tugState.ropePosition)} ${teamBMeta.shortName}`
                 : '0 Center'}
           </p>
         </div>
 
-        {/* Team B (Right — Team Blue #2575FC) */}
+        {/* Team B (Right — Team Cobalt #2575FC) */}
         <div className="flex min-w-0 items-center justify-between gap-3 sm:flex-row-reverse sm:justify-start">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-2 border-[#1D1628] bg-[#2575FC] font-display text-xl font-black text-white shadow-[2px_2px_0px_#1D1628]">
             B
@@ -113,7 +117,7 @@ export function TugOfWarRope3D({
               <h3
                 className={`font-display font-black text-[#1D1628] ${projectorScale ? 'text-2xl' : 'text-lg'}`}
               >
-                Team Blue (B)
+                {teamBMeta.fullLabel}
               </h3>
               <span className="text-xs font-bold text-[#544C63]">
                 {teamB.playerCount} {teamB.playerCount === 1 ? 'player' : 'players'}
@@ -145,18 +149,18 @@ export function TugOfWarRope3D({
         className={`tug-pit-floor relative px-5 ${projectorScale ? 'py-14 sm:px-10' : 'py-9 sm:px-8'}`}
       >
         <div className="mb-3 flex items-center justify-between text-xs font-extrabold">
-          <span className="text-[#E64946]">← Team Red Pull Zone</span>
+          <span className="text-[#E64946]">← {teamAMeta.name} Pull Zone</span>
           <span className="text-[#544C63]">Center Chalk Line</span>
-          <span className="text-[#2575FC]">Team Blue Pull Zone →</span>
+          <span className="text-[#2575FC]">{teamBMeta.name} Pull Zone →</span>
         </div>
 
         <div className="relative h-20 w-full select-none">
-          {/* Team Red Zone Highlight */}
+          {/* Team Solaris Zone Highlight */}
           <div
             aria-hidden="true"
             className="absolute inset-y-3 left-0 w-1/2 rounded-l-2xl border-y-2 border-l-2 border-[#1D1628] bg-[#FFE0DC]/75"
           />
-          {/* Team Blue Zone Highlight */}
+          {/* Team Cobalt Zone Highlight */}
           <div
             aria-hidden="true"
             className="absolute inset-y-3 right-0 w-1/2 rounded-r-2xl border-y-2 border-r-2 border-[#1D1628] bg-[#DCEBFF]/75"
@@ -261,7 +265,7 @@ export function TugOfWarRope3D({
         <div className="grid gap-4 border-t-2 border-[#1D1628] bg-[#FAF8F2] px-5 py-4 sm:grid-cols-2 sm:px-7">
           <div className="min-w-0">
             <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-[#E64946]">
-              <Users className="h-3.5 w-3.5" /> Team Red Squad ({teamAMembers.length}/5)
+              <Users className="h-3.5 w-3.5" /> {teamAMeta.name} Squad ({teamAMembers.length}/5)
             </p>
             <div className="space-y-1.5">
               {teamAMembers.map((p) => (
@@ -293,7 +297,7 @@ export function TugOfWarRope3D({
 
           <div className="min-w-0">
             <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold text-[#2575FC]">
-              <Users className="h-3.5 w-3.5" /> Team Blue Squad ({teamBMembers.length}/5)
+              <Users className="h-3.5 w-3.5" /> {teamBMeta.name} Squad ({teamBMembers.length}/5)
             </p>
             <div className="space-y-1.5">
               {teamBMembers.map((p) => (

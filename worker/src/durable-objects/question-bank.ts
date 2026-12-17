@@ -127,7 +127,9 @@ export class QuestionBank extends DurableObject<WorkerEnv> {
         questionId: q.questionId,
         orderIndex: idx,
         questionType: q.questionType,
+        ...(q.subject?.trim() ? { subject: q.subject.trim() } : {}),
         ...(q.topic?.trim() ? { topic: q.topic.trim() } : {}),
+        ...(q.chapter?.trim() ? { chapter: q.chapter.trim() } : {}),
         prompt: q.prompt.trim(),
         options:
           q.questionType === 'EXACT_MATCH'
@@ -187,5 +189,19 @@ export class QuestionBank extends DurableObject<WorkerEnv> {
       }
     });
     return { deleted: existed, packId };
+  }
+
+  public async deleteAllPacks(): Promise<{ readonly deletedCount: number }> {
+    let deletedCount = 0;
+    this.ctx.storage.transactionSync(() => {
+      const countRow = this.sql
+        .exec<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM question_packs')
+        .one();
+      deletedCount = countRow.cnt;
+      if (deletedCount > 0) {
+        this.sql.exec('DELETE FROM question_packs');
+      }
+    });
+    return { deletedCount };
   }
 }

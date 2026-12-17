@@ -226,6 +226,10 @@ export class NimbusApiClient {
     );
   }
 
+  deleteAllMatches(): Promise<{ readonly deletedCount: number }> {
+    return this.request('/api/matches', { method: 'DELETE' }, true);
+  }
+
   matchParticipants(matchId: string): Promise<AdminParticipantsResponse> {
     return this.request(
       `/api/matches/${encodeURIComponent(matchId)}/participants`,
@@ -395,6 +399,10 @@ export class NimbusApiClient {
       { method: 'DELETE' },
       true,
     );
+  }
+
+  deleteAllQuestionPacks(): Promise<{ readonly deletedCount: number }> {
+    return this.request('/api/question-packs', { method: 'DELETE' }, true);
   }
 }
 

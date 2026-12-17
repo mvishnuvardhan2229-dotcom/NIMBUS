@@ -78,7 +78,9 @@ export const MatchQuestionSchema = z
     questionId: SafeIdSchema,
     orderIndex: z.number().int().min(0).max(10_000),
     questionType: QuestionTypeSchema.default('MULTIPLE_CHOICE'),
+    subject: z.string().trim().max(80).optional(),
     topic: z.string().trim().max(80).optional(),
+    chapter: z.string().trim().max(80).optional(),
     prompt: z.string().min(1).max(4_000),
     options: z
       .array(

@@ -28,7 +28,6 @@ import {
 import { NimbusApiClient } from '../../lib/api-client';
 import {
   DRAFT_STORAGE_KEY,
-  STARTER_QUESTIONS,
   readStoredQuestionPacks,
   writeStoredQuestionPacks,
 } from '../../lib/question-packs-store';
@@ -58,6 +57,9 @@ function createBlankQuestion(orderIndex: number): MatchQuestionInput {
     questionId: `q_${makeId().slice(0, 10)}`,
     orderIndex,
     questionType: 'MULTIPLE_CHOICE',
+    subject: '',
+    topic: '',
+    chapter: '',
     prompt: '',
     options: [
       { optionId: 'a', label: '' },
@@ -140,19 +142,21 @@ export function QuestionBankWorkspace({
   const [cloudSynced, setCloudSynced] = useState(false);
   const [serverPackIds, setServerPackIds] = useState<ReadonlySet<string>>(() => new Set());
   const [confirmDeletePackId, setConfirmDeletePackId] = useState<string | null>(null);
+  const [confirmDeleteAllPacks, setConfirmDeleteAllPacks] = useState(false);
+  const [deleteAllBusy, setDeleteAllBusy] = useState(false);
   const initialDraft = useRef(readDraft()).current;
 
   const [activePackId, setActivePackId] = useState<string | null>(() => packs[0]?.packId ?? null);
   const [title, setTitle] = useState<string>(
-    () => packs[0]?.title ?? initialDraft?.title ?? 'NIMBUS Buildathon Qualifier Pack',
+    () => packs[0]?.title ?? initialDraft?.title ?? 'Untitled Question Pack',
   );
   const [topic, setTopic] = useState<string>(
-    () => packs[0]?.topic ?? initialDraft?.topic ?? 'Computer Science',
+    () => packs[0]?.topic ?? initialDraft?.topic ?? 'General',
   );
   const [questions, setQuestions] = useState<MatchQuestionInput[]>(() =>
     packs[0]
       ? packs[0].questions.map((q) => ({ ...q, options: q.options.map((o) => ({ ...o })) }))
-      : initialDraft?.questions ?? STARTER_QUESTIONS.map((q) => ({ ...q, options: q.options.map((o) => ({ ...o })) })),
+      : initialDraft?.questions ?? [createBlankQuestion(0)],
   );
 
   const [subView, setSubView] = useState<'editor' | 'import' | 'preview'>('editor');
@@ -160,7 +164,10 @@ export function QuestionBankWorkspace({
   const [packTopicFilter, setPackTopicFilter] = useState('ALL');
   const [packCountFilter, setPackCountFilter] = useState<'ALL' | '1-5' | '6-15' | '16+'>('ALL');
   const [questionQuery, setQuestionQuery] = useState('');
+  const [questionSubjectFilter, setQuestionSubjectFilter] = useState('ALL');
   const [questionTopicFilter, setQuestionTopicFilter] = useState('ALL');
+  const [questionChapterFilter, setQuestionChapterFilter] = useState('ALL');
+  const [questionTypeFilter, setQuestionTypeFilter] = useState<'ALL' | QuestionType>('ALL');
   const [timeFilter, setTimeFilter] = useState<'ALL' | '60' | '120' | 'CUSTOM'>('ALL');
   const [previewIndex, setPreviewIndex] = useState(0);
   const [previewRevealAnswer, setPreviewRevealAnswer] = useState(true);
@@ -175,7 +182,9 @@ export function QuestionBankWorkspace({
   const [notice, setNotice] = useState('');
 
   // AI Question Generator Prompt Studio & Paste JSON state
-  const [aiTopic, setAiTopic] = useState('Distributed Systems & Computer Networks');
+  const [aiSubject, setAiSubject] = useState('Computer Science');
+  const [aiTopic, setAiTopic] = useState('Distributed Systems');
+  const [aiChapter, setAiChapter] = useState('Chapter 1');
   const [aiCount, setAiCount] = useState(10);
   const [aiTimeSec, setAiTimeSec] = useState(60);
   const [aiBasePoints, setAiBasePoints] = useState(500);
@@ -187,13 +196,18 @@ export function QuestionBankWorkspace({
     const safeCount = Math.max(1, Math.min(100, Math.round(aiCount) || 10));
     const safeTime = Math.max(5, Math.min(3600, Math.round(aiTimeSec) || 60));
     const safePoints = Math.max(1, Math.min(100_000, Math.round(aiBasePoints) || 500));
+    const safeSubject = aiSubject.trim() || 'General';
+    const safeTopic = aiTopic.trim() || 'General';
+    const safeChapter = aiChapter.trim() || 'Unit 1';
     const exampleQuestion =
       aiQuestionType === 'EXACT_MATCH'
         ? `    {
       "questionId": "q_001",
       "orderIndex": 0,
       "questionType": "EXACT_MATCH",
-      "topic": "${aiTopic.trim() || 'General'}",
+      "subject": "${safeSubject}",
+      "topic": "${safeTopic}",
+      "chapter": "${safeChapter}",
       "prompt": "Question text ending with a blank or concise short-answer prompt",
       "options": [],
       "correctOptionId": "primary exact answer",
@@ -206,7 +220,9 @@ export function QuestionBankWorkspace({
       "questionId": "q_001",
       "orderIndex": 0,
       "questionType": "MULTIPLE_CHOICE",
-      "topic": "${aiTopic.trim() || 'General'}",
+      "subject": "${safeSubject}",
+      "topic": "${safeTopic}",
+      "chapter": "${safeChapter}",
       "prompt": "Clear multiple-choice question text",
       "options": [
         { "optionId": "a", "label": "Option A" },
@@ -222,24 +238,26 @@ export function QuestionBankWorkspace({
 
     return [
       `Generate ${safeCount} original competition-grade ${aiQuestionType === 'MULTIPLE_CHOICE' ? 'multiple-choice (4 options a-d)' : 'exact-match short-answer'} questions for the RGUKT Ongole NIMBUS arena.`,
-      `Topic: ${aiTopic.trim() || 'Computer Science'}`,
+      `Subject: ${safeSubject}`,
+      `Topic: ${safeTopic}`,
+      `Chapter: ${safeChapter}`,
       `Requirements:`,
       `- Return ONLY raw valid JSON (no markdown commentary before or after).`,
       `- Use unique questionId values matching ^[a-zA-Z0-9_-]{4,64}$ (e.g., q_001, q_002, ...).`,
-      `- Set timeLimitSec = ${safeTime} and basePoints = ${safePoints}.`,
-      `- ${aiQuestionType === 'MULTIPLE_CHOICE' ? 'Use MULTIPLE_CHOICE with optionId a, b, c, d and exactly one valid correctOptionId.' : 'Provide acceptedAnswers array for whitespace/case-insensitive exact matching.'}`,
+      `- Include subject, topic, chapter, timeLimitSec (${safeTime}), and basePoints (${safePoints}) on every question.`,
+      `- Correct-answer format: ${aiQuestionType === 'MULTIPLE_CHOICE' ? 'MULTIPLE_CHOICE with optionId "a", "b", "c", "d" and exact matching correctOptionId.' : 'EXACT_MATCH with empty options [] and non-empty acceptedAnswers array for whitespace/case-insensitive matching.'}`,
       `- Avoid duplicate prompts, ambiguous answers, or difficulty labels.`,
       ``,
       `Strict JSON schema:`,
       `{`,
-      `  "title": "${aiTopic.trim() || 'NIMBUS Pack'} (${safeCount}Q)",`,
-      `  "topic": "${aiTopic.trim() || 'General'}",`,
+      `  "title": "${safeSubject} - ${safeTopic} (${safeCount}Q)",`,
+      `  "topic": "${safeTopic}",`,
       `  "questions": [`,
       exampleQuestion,
       `  ]`,
       `}`,
     ].join('\n');
-  }, [aiTopic, aiCount, aiTimeSec, aiBasePoints, aiQuestionType]);
+  }, [aiSubject, aiTopic, aiChapter, aiCount, aiTimeSec, aiBasePoints, aiQuestionType]);
 
   async function stagePastedJson(): Promise<void> {
     setImportError('');
@@ -347,6 +365,15 @@ export function QuestionBankWorkspace({
     [questions],
   );
 
+  const activePackSubjectCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const q of questions) {
+      const s = q.subject?.trim();
+      if (s) counts.set(s, (counts.get(s) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  }, [questions]);
+
   const activePackTopicCounts = useMemo(() => {
     const counts = new Map<string, number>();
     const fallbackTopic = topic.trim() || 'General';
@@ -356,6 +383,25 @@ export function QuestionBankWorkspace({
     }
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [questions, topic]);
+
+  const activePackChapterCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const q of questions) {
+      const c = q.chapter?.trim();
+      if (c) counts.set(c, (counts.get(c) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  }, [questions]);
+
+  const questionTypeCounts = useMemo(() => {
+    let mcq = 0;
+    let exact = 0;
+    for (const q of questions) {
+      if ((q.questionType ?? 'MULTIPLE_CHOICE') === 'EXACT_MATCH') exact += 1;
+      else mcq += 1;
+    }
+    return { mcq, exact };
+  }, [questions]);
 
   const timerCounts = useMemo(() => {
     let t60 = 0;
@@ -380,6 +426,12 @@ export function QuestionBankWorkspace({
         if (timeFilter === 'CUSTOM' && (item.timeLimitSec === 60 || item.timeLimitSec === 120)) {
           return false;
         }
+        const itemType = item.questionType ?? 'MULTIPLE_CHOICE';
+        if (questionTypeFilter !== 'ALL' && itemType !== questionTypeFilter) return false;
+        const itemSubject = item.subject?.trim() || '';
+        if (questionSubjectFilter !== 'ALL' && itemSubject !== questionSubjectFilter) return false;
+        const itemChapter = item.chapter?.trim() || '';
+        if (questionChapterFilter !== 'ALL' && itemChapter !== questionChapterFilter) return false;
         const itemTopic = item.topic?.trim() || fallbackTopic;
         if (questionTopicFilter !== 'ALL' && itemTopic !== questionTopicFilter) {
           return false;
@@ -388,11 +440,22 @@ export function QuestionBankWorkspace({
         return (
           item.prompt.toLowerCase().includes(qLower) ||
           item.questionId.toLowerCase().includes(qLower) ||
+          itemSubject.toLowerCase().includes(qLower) ||
           itemTopic.toLowerCase().includes(qLower) ||
+          itemChapter.toLowerCase().includes(qLower) ||
           item.options.some((o) => o.label.toLowerCase().includes(qLower))
         );
       });
-  }, [questions, questionQuery, questionTopicFilter, timeFilter, topic]);
+  }, [
+    questions,
+    questionQuery,
+    questionSubjectFilter,
+    questionTopicFilter,
+    questionChapterFilter,
+    questionTypeFilter,
+    timeFilter,
+    topic,
+  ]);
 
   function persistPacks(next: LocalQuestionPack[]): void {
     setPacks(next);
@@ -418,23 +481,6 @@ export function QuestionBankWorkspace({
     setQuestions([createBlankQuestion(0)]);
     setValidationErrors([]);
     setNotice('Created a fresh draft pack. Add questions and click Save Pack.');
-    setSubView('editor');
-  }
-
-  function loadStarterPack(): void {
-    setActivePackId(null);
-    setTitle('NIMBUS Buildathon Starter Pack');
-    setTopic('Systems & Engineering');
-    setQuestions(
-      STARTER_QUESTIONS.map((q, idx) => ({
-        ...q,
-        questionId: `starter_${idx + 1}_${makeId().slice(0, 6)}`,
-        orderIndex: idx,
-        options: q.options.map((o) => ({ ...o })),
-      })),
-    );
-    setValidationErrors([]);
-    setNotice('Loaded 4 competition-ready starter questions. Save the pack to store it in your library.');
     setSubView('editor');
   }
 
@@ -492,6 +538,26 @@ export function QuestionBankWorkspace({
       }
     }
     setNotice('Deleted question pack from Question Bank.');
+  }
+
+  async function deleteAllPacks(): Promise<void> {
+    setDeleteAllBusy(true);
+    setNotice('');
+    try {
+      if (apiClient && cloudSynced) {
+        await apiClient.deleteAllQuestionPacks();
+      }
+      setConfirmDeleteAllPacks(false);
+      setServerPackIds(new Set());
+      persistPacks([]);
+      createNewPack();
+      setNotice('Deleted all Question Packs from Question Bank safely.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown server error';
+      setNotice(`Could not delete all question packs: ${message}`);
+    } finally {
+      setDeleteAllBusy(false);
+    }
   }
 
   function updateQuestion(index: number, patch: Partial<MatchQuestionInput>): void {
@@ -603,7 +669,9 @@ export function QuestionBankWorkspace({
         ...q,
         orderIndex: index,
         questionType: qType,
+        ...(q.subject?.trim() ? { subject: q.subject.trim() } : {}),
         ...(q.topic?.trim() ? { topic: q.topic.trim() } : {}),
+        ...(q.chapter?.trim() ? { chapter: q.chapter.trim() } : {}),
         questionId: q.questionId.trim(),
         prompt: q.prompt.trim(),
         explanation: q.explanation.trim(),
@@ -709,11 +777,32 @@ export function QuestionBankWorkspace({
   }
 
   function downloadTemplate(format: 'csv' | 'xlsx'): void {
+    const templateRows: readonly MatchQuestionInput[] = [
+      {
+        questionId: 'q_001',
+        orderIndex: 0,
+        questionType: 'MULTIPLE_CHOICE',
+        subject: 'Subject Name',
+        topic: 'Topic Name',
+        chapter: 'Chapter 1',
+        prompt: 'Replace with your question prompt',
+        options: [
+          { optionId: 'a', label: 'Option A' },
+          { optionId: 'b', label: 'Option B' },
+          { optionId: 'c', label: 'Option C' },
+          { optionId: 'd', label: 'Option D' },
+        ],
+        correctOptionId: 'a',
+        explanation: 'Optional explanation',
+        timeLimitSec: 60,
+        basePoints: 500,
+      },
+    ];
     if (format === 'csv') {
-      const csv = serializeQuestionsToCsv(STARTER_QUESTIONS);
+      const csv = serializeQuestionsToCsv(templateRows);
       triggerDownload(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'nimbus-question-template.csv');
     } else {
-      const bytes = serializeQuestionsToXlsx(STARTER_QUESTIONS);
+      const bytes = serializeQuestionsToXlsx(templateRows);
       const copy = new Uint8Array(bytes.byteLength);
       copy.set(bytes);
       triggerDownload(
@@ -891,19 +980,18 @@ export function QuestionBankWorkspace({
             <div className="rounded-2xl border border-dashed border-[#DFD8C8] bg-[#FAF8F2] p-4 text-center">
               <p className="text-xs font-medium text-[#544C63]">
                 {packs.length === 0
-                  ? 'No saved question packs yet.'
+                  ? 'No saved question packs yet. Create a pack or import JSON, CSV, or XLSX questions.'
                   : 'No packs match your filter.'}
               </p>
               {packs.length === 0 && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="mt-3"
-                  onClick={loadStarterPack}
-                  leftIcon={<Sparkles className="h-3.5 w-3.5" />}
-                >
-                  Load starter pack
-                </Button>
+                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                  <Button size="sm" variant="secondary" onClick={createNewPack}>
+                    New Draft
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setSubView('import')}>
+                    Import File
+                  </Button>
+                </div>
               )}
             </div>
           ) : (
@@ -975,6 +1063,48 @@ export function QuestionBankWorkspace({
               ? 'Packs persist in Cloudflare Worker QuestionBank SQLite and sync across admin sessions. Export JSON, CSV, or XLSX anytime.'
               : 'Packs save to this device until synced with Worker QuestionBank. Export JSON, CSV, or XLSX to share packs across admin laptops.'}
           </p>
+          {packs.length > 0 && (
+            <div className="mt-3 border-t border-[#DFD8C8] pt-3">
+              {confirmDeleteAllPacks ? (
+                <div className="space-y-2 rounded-xl border border-[#E64946]/45 bg-[#FDE5E4] p-2.5 text-[#8C1D1B]">
+                  <p className="font-bold">
+                    Delete all {packs.length} Question Pack{packs.length === 1 ? '' : 's'}?
+                  </p>
+                  <p>
+                    Removes every saved Question Pack. Student Registry, active matches, and completed archives are preserved.
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      loading={deleteAllBusy}
+                      onClick={() => void deleteAllPacks()}
+                    >
+                      Confirm Delete All
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={deleteAllBusy}
+                      onClick={() => setConfirmDeleteAllPacks(false)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="danger"
+                  className="w-full"
+                  onClick={() => setConfirmDeleteAllPacks(true)}
+                  leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                >
+                  Delete All Packs
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       </aside>
 
@@ -1093,18 +1223,31 @@ export function QuestionBankWorkspace({
             {/* Filter & Summary Bar */}
             <div className="calm-subpanel min-w-0 space-y-3 rounded-2xl p-3.5">
               <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                <div className="grid min-w-0 flex-1 gap-2.5 sm:grid-cols-3">
+                <div className="grid min-w-0 flex-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                   <div className="relative min-w-0">
                     <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#544C63]" />
                     <input
                       type="search"
                       value={questionQuery}
                       onChange={(e) => setQuestionQuery(e.target.value)}
-                      placeholder="Search prompts or IDs…"
+                      placeholder="Search prompts, subject, chapter, ID…"
                       aria-label="Search questions"
                       className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white py-2 pr-3 pl-9 text-xs font-medium text-[#1D1628] placeholder:text-[#544C63]/65 outline-none focus:border-[#6C3CE9]"
                     />
                   </div>
+                  <select
+                    aria-label="Filter questions by subject"
+                    value={questionSubjectFilter}
+                    onChange={(e) => setQuestionSubjectFilter(e.target.value)}
+                    className="box-border w-full min-w-0 rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 text-xs font-medium text-[#1D1628] outline-none focus:border-[#6C3CE9]"
+                  >
+                    <option value="ALL">All subjects ({activePackSubjectCounts.length})</option>
+                    {activePackSubjectCounts.map(([s, cnt]) => (
+                      <option key={s} value={s}>
+                        {s} ({cnt})
+                      </option>
+                    ))}
+                  </select>
                   <select
                     aria-label="Filter questions by topic"
                     value={questionTopicFilter}
@@ -1117,6 +1260,29 @@ export function QuestionBankWorkspace({
                         {t} ({cnt})
                       </option>
                     ))}
+                  </select>
+                  <select
+                    aria-label="Filter questions by chapter"
+                    value={questionChapterFilter}
+                    onChange={(e) => setQuestionChapterFilter(e.target.value)}
+                    className="box-border w-full min-w-0 rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 text-xs font-medium text-[#1D1628] outline-none focus:border-[#6C3CE9]"
+                  >
+                    <option value="ALL">All chapters ({activePackChapterCounts.length})</option>
+                    {activePackChapterCounts.map(([c, cnt]) => (
+                      <option key={c} value={c}>
+                        {c} ({cnt})
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Filter questions by type"
+                    value={questionTypeFilter}
+                    onChange={(e) => setQuestionTypeFilter(e.target.value as 'ALL' | QuestionType)}
+                    className="box-border w-full min-w-0 rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 text-xs font-medium text-[#1D1628] outline-none focus:border-[#6C3CE9]"
+                  >
+                    <option value="ALL">All types ({questions.length})</option>
+                    <option value="MULTIPLE_CHOICE">Multiple Choice ({questionTypeCounts.mcq})</option>
+                    <option value="EXACT_MATCH">Fill in the Blank ({questionTypeCounts.exact})</option>
                   </select>
                   <select
                     aria-label="Filter by time limit"
@@ -1185,6 +1351,32 @@ export function QuestionBankWorkspace({
                 >
                   Custom: {timerCounts.tCustom}
                 </button>
+                <span className="ml-1 text-[#544C63]">Types:</span>
+                <span className="rounded-lg border border-[#DFD8C8] bg-white px-2 py-1 text-[#1D1628]">
+                  MCQ: {questionTypeCounts.mcq}
+                </span>
+                <span className="rounded-lg border border-[#DFD8C8] bg-white px-2 py-1 text-[#1D1628]">
+                  Blank: {questionTypeCounts.exact}
+                </span>
+                {activePackSubjectCounts.length > 0 && (
+                  <>
+                    <span className="ml-1 text-[#544C63]">Subjects:</span>
+                    {activePackSubjectCounts.map(([s, cnt]) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => setQuestionSubjectFilter((f) => (f === s ? 'ALL' : s))}
+                        className={`rounded-lg border px-2.5 py-1 transition-colors ${
+                          questionSubjectFilter === s
+                            ? 'border-[#6C3CE9] bg-[#EDE6FF] text-[#6C3CE9]'
+                            : 'border-[#DFD8C8] bg-white text-[#544C63] hover:text-[#1D1628]'
+                        }`}
+                      >
+                        {s}: {cnt}
+                      </button>
+                    ))}
+                  </>
+                )}
                 <span className="ml-1 text-[#544C63]">Topics:</span>
                 {activePackTopicCounts.map(([t, cnt]) => (
                   <button
@@ -1299,7 +1491,7 @@ export function QuestionBankWorkspace({
                       className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white p-3 text-sm font-medium text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]"
                     />
 
-                    <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
+                    <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                       <div className="min-w-0">
                         <label className="mb-1 block text-[11px] font-bold text-[#544C63]">
                           Question type
@@ -1345,7 +1537,21 @@ export function QuestionBankWorkspace({
                       </div>
                       <div className="min-w-0">
                         <label className="mb-1 block text-[11px] font-bold text-[#544C63]">
-                          Question topic (optional)
+                          Subject
+                        </label>
+                        <input
+                          value={q.subject ?? ''}
+                          maxLength={80}
+                          onChange={(e) =>
+                            updateQuestion(originalIndex, { subject: e.target.value })
+                          }
+                          placeholder="e.g. Operating Systems"
+                          className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 text-xs font-medium text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <label className="mb-1 block text-[11px] font-bold text-[#544C63]">
+                          Topic
                         </label>
                         <input
                           value={q.topic ?? ''}
@@ -1354,6 +1560,20 @@ export function QuestionBankWorkspace({
                             updateQuestion(originalIndex, { topic: e.target.value })
                           }
                           placeholder={`Defaults to "${topic || 'General'}"`}
+                          className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 text-xs font-medium text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <label className="mb-1 block text-[11px] font-bold text-[#544C63]">
+                          Chapter
+                        </label>
+                        <input
+                          value={q.chapter ?? ''}
+                          maxLength={80}
+                          onChange={(e) =>
+                            updateQuestion(originalIndex, { chapter: e.target.value })
+                          }
+                          placeholder="e.g. Chapter 3"
                           className="box-border w-full max-w-full rounded-xl border border-[#DFD8C8] bg-white px-3 py-2 text-xs font-medium text-[#1D1628] placeholder:text-[#544C63]/60 outline-none focus:border-[#6C3CE9]"
                         />
                       </div>
@@ -1692,7 +1912,27 @@ export function QuestionBankWorkspace({
                             {
                               title: title || 'NIMBUS Question Pack',
                               topic: topic || 'Computer Science',
-                              questions: STARTER_QUESTIONS,
+                              questions: [
+                                {
+                                  questionId: 'q_001',
+                                  orderIndex: 0,
+                                  questionType: 'MULTIPLE_CHOICE',
+                                  subject: 'Subject Name',
+                                  topic: topic || 'Topic Name',
+                                  chapter: 'Chapter 1',
+                                  prompt: 'Replace with your competition question prompt',
+                                  options: [
+                                    { optionId: 'a', label: 'Option A' },
+                                    { optionId: 'b', label: 'Option B' },
+                                    { optionId: 'c', label: 'Option C' },
+                                    { optionId: 'd', label: 'Option D' },
+                                  ],
+                                  correctOptionId: 'a',
+                                  explanation: 'Optional explanation shown according to reveal policy',
+                                  timeLimitSec: 60,
+                                  basePoints: 500,
+                                },
+                              ],
                             },
                             null,
                             2,
@@ -1727,14 +1967,26 @@ export function QuestionBankWorkspace({
 
                 <div className="grid min-w-0 gap-2.5 sm:grid-cols-2">
                   <Input
+                    label="Subject"
+                    value={aiSubject}
+                    onChange={(e) => setAiSubject(e.target.value)}
+                    placeholder="e.g. Computer Science"
+                  />
+                  <Input
                     label="Topic / Syllabus"
                     value={aiTopic}
                     onChange={(e) => setAiTopic(e.target.value)}
                     placeholder="e.g. Operating Systems"
                   />
+                  <Input
+                    label="Chapter"
+                    value={aiChapter}
+                    onChange={(e) => setAiChapter(e.target.value)}
+                    placeholder="e.g. Chapter 3"
+                  />
                   <div className="min-w-0">
                     <label className="mb-1.5 block text-xs font-bold text-[#1D1628]">
-                      Format
+                      Format &amp; Answer Style
                     </label>
                     <select
                       value={aiQuestionType}

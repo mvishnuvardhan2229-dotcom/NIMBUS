@@ -104,7 +104,9 @@ export const MatchQuestionSchema = z
     questionId: SafeIdSchema,
     orderIndex: z.number().int().min(0).max(10_000),
     questionType: QuestionTypeSchema.optional(),
+    subject: z.string().trim().max(80).optional(),
     topic: z.string().trim().max(80).optional(),
+    chapter: z.string().trim().max(80).optional(),
     prompt: z.string().min(1).max(4_000),
     options: z
       .array(
@@ -364,6 +366,7 @@ export interface PublicMatchStatusResponse {
   readonly progressionMode?: LiveQuizProgressionMode;
   readonly jumbleQuestions?: boolean;
   readonly timerMode?: 'PER_QUESTION' | 'WHOLE_QUIZ';
+  readonly wholeQuizTimerSec?: number | null;
   readonly matchDeadlineAtMs?: number | null;
   readonly scoringProfile?: ScoringProfile;
   readonly maxParticipants?: number;

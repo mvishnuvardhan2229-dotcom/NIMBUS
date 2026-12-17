@@ -172,6 +172,7 @@ export function AdminAccessPage() {
   const [liveDeadlineMs, setLiveDeadlineMs] = useState<number | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<HostControlDefinition | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CoordinatorMatchSummary | null>(null);
+  const [confirmDeleteAllMatches, setConfirmDeleteAllMatches] = useState(false);
   const [jumpQuestionIdx, setJumpQuestionIdx] = useState<number>(0);
   const [interruptReason, setInterruptReason] = useState('Network or stage interruption');
   const [lobbyOpenedAtMs, setLobbyOpenedAtMs] = useState<number | null>(null);
@@ -686,6 +687,30 @@ export function AdminAccessPage() {
     }
   }
 
+  async function handleConfirmDeleteAllMatches(): Promise<void> {
+    if (!api) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await api.deleteAllMatches();
+      setSelectedMatch(null);
+      setLeaderboard([]);
+      setResultQuestions([]);
+      setArchiveOutbox(null);
+      setHostCredential(null);
+      setConfirmDeleteAllMatches(false);
+      await refreshMatches(api);
+      setNotice(
+        `Deleted ${res.deletedCount} non-active competition record${res.deletedCount === 1 ? '' : 's'}. Student Registry, Question Bank, and permanent DynamoDB archives remain untouched.`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete all competitions.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function sendHostCommand(
     command: HostCommandName,
     extra: {
@@ -1153,17 +1178,35 @@ export function AdminAccessPage() {
                 <div className="min-w-0">
                   <h2 className="font-display text-lg font-bold text-[#1D1628]">Recent Competitions</h2>
                   <p className="text-xs text-[#544C63]">
-                    Up to 25 recent matches tracked by the Cloudflare GameCoordinator
+                    Competitions tracked by the Cloudflare GameCoordinator
                   </p>
                 </div>
-                <Button
-                  size="sm"
-                  variant="primary"
-                  onClick={() => setActiveTab('create')}
-                  leftIcon={<Plus className="h-4 w-4" />}
-                >
-                  New Competition
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {matches.length > 0 && (
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      disabled={busy || Boolean(activeMatchSummary)}
+                      title={
+                        activeMatchSummary
+                          ? 'End or cancel the active match before deleting all competition records'
+                          : 'Delete all completed or cancelled competitions'
+                      }
+                      onClick={() => setConfirmDeleteAllMatches(true)}
+                      leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                    >
+                      Delete All
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={() => setActiveTab('create')}
+                    leftIcon={<Plus className="h-4 w-4" />}
+                  >
+                    New Competition
+                  </Button>
+                </div>
               </div>
 
               {matches.length === 0 ? (
@@ -1302,6 +1345,54 @@ export function AdminAccessPage() {
                   leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                 >
                   Delete Permanently
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* BULK DELETE ALL COMPETITIONS CONFIRMATION MODAL */}
+        {confirmDeleteAllMatches && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-all-matches-title"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#1D1628]/55 p-4 backdrop-blur-xs"
+          >
+            <div className="calm-panel w-full max-w-md rounded-2xl border-2 border-[#1D1628] p-6 shadow-xl">
+              <div className="flex items-start gap-3">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#E64946]/35 bg-[#FDE5E4] text-[#B32624]">
+                  <Trash2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 id="delete-all-matches-title" className="font-display text-lg font-bold text-[#1D1628]">
+                    Delete All Competitions?
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[#544C63]">
+                    This permanently deletes all {matches.length} non-active competition records and their live
+                    GameRoom data. <strong className="text-[#1D1628]">Student Registry, Question Bank packs, and permanent DynamoDB archives are NOT deleted.</strong>
+                  </p>
+                </div>
+              </div>
+              <div className="mt-5 flex items-center justify-end gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => setConfirmDeleteAllMatches(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="danger"
+                  loading={busy}
+                  onClick={() => void handleConfirmDeleteAllMatches()}
+                  leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                >
+                  Delete All Competitions
                 </Button>
               </div>
             </div>

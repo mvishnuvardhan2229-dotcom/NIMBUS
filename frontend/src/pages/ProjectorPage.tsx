@@ -598,7 +598,7 @@ export function ProjectorPage() {
                           >
                             <div className="flex items-center justify-between">
                               <h3 className="font-display text-2xl font-black text-[#1D1628]">
-                                Team {team === 'A' ? 'Red (A)' : 'Blue (B)'}
+                                {team === 'A' ? 'Team Solaris (A)' : 'Team Cobalt (B)'}
                               </h3>
                               <span className="font-mono text-lg font-black tabular-nums">
                                 {members.length} / 5
@@ -791,7 +791,7 @@ export function ProjectorPage() {
                     selectedMatch.engine.tugState
                       ? selectedMatch.engine.tugState.leadingTeamId === 'TIE'
                         ? 'Dead Heat Tie!'
-                        : `Team ${selectedMatch.engine.tugState.leadingTeamId === 'A' ? 'Red (A)' : 'Blue (B)'} Takes the Trophy!`
+                        : `${selectedMatch.engine.tugState.leadingTeamId === 'A' ? 'Team Solaris (A)' : 'Team Cobalt (B)'} Takes the Trophy!`
                       : leaderboard[0]
                         ? `${leaderboard[0].displayName} Takes #1!`
                         : 'Match Complete!'}

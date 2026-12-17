@@ -37,7 +37,9 @@ export interface MatchQuestionInput {
   readonly questionId: string;
   readonly orderIndex: number;
   readonly questionType?: QuestionType;
+  readonly subject?: string;
   readonly topic?: string;
+  readonly chapter?: string;
   readonly prompt: string;
   readonly options: readonly { readonly optionId: string; readonly label: string }[];
   readonly correctOptionId: string;
@@ -185,6 +187,7 @@ export interface EngineSnapshotView {
   readonly progressionMode?: LiveQuizProgressionMode;
   readonly jumbleQuestions?: boolean;
   readonly timerMode?: 'PER_QUESTION' | 'WHOLE_QUIZ';
+  readonly wholeQuizTimerSec?: number | null;
   readonly scoringProfile?: ScoringProfile;
   readonly maxParticipants?: number;
   readonly uniqueAllocationSummary?: {

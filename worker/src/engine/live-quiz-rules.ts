@@ -152,6 +152,13 @@ export function resolveLiveQuizMatchRules(
 
   const maxParticipants =
     cfg?.maxParticipants ?? customInput?.maxParticipants ?? OFFICIAL_LIVE_QUIZ_MAX_PLAYERS;
+  if (payload.gameType === 'LIVE_QUIZ' && maxParticipants > OFFICIAL_LIVE_QUIZ_MAX_PLAYERS) {
+    throw new RuleValidationError(
+      'VALIDATION_ERROR',
+      `Live Quiz supports at most ${OFFICIAL_LIVE_QUIZ_MAX_PLAYERS} concurrent participants`,
+      400,
+    );
+  }
   const negMilli = customInput?.negativeMarkingMilli ?? 0;
   const resolvedProfile: ScoringProfile =
     customInput?.scoringProfile ?? (negMilli > 0 ? 'ACCURACY_NEGATIVE' : 'ACCURACY_ONLY');

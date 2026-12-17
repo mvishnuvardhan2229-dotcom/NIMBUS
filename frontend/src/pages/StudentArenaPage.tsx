@@ -51,6 +51,7 @@ import {
   formatMatchStatus,
   formatRevealPolicy,
   formatScoreMilli,
+  getTeamIdentity,
   type TimerMode,
 } from '../lib/match-rules';
 import {
@@ -725,7 +726,7 @@ export function StudentArenaPage() {
     ],
   );
 
-  // Whole-Quiz Timer navigation (Previous / Next / Question Number Navigator)
+  // Whole-Quiz Timer navigation (Save & Previous / Save & Next / Question Number Navigator)
   const navigateToQuestion = useCallback(
     (targetIndex: number) => {
       if (
@@ -767,6 +768,50 @@ export function StudentArenaPage() {
       }
     },
     [isWholeQuizLive, joined, matchStatus, participantCompleted, quizQuestions, realtime, savedAnswers],
+  );
+
+  // Saves non-empty edited response on the current question (without ever overwriting with blank) then navigates
+  const saveAndNavigateQuestion = useCallback(
+    (targetIndex: number) => {
+      if (
+        question &&
+        isWholeQuizLive &&
+        !participantCompleted &&
+        matchStatus === 'IN_PROGRESS' &&
+        !isDeadlineExpired &&
+        realtime.status === 'connected'
+      ) {
+        const qType = question.questionType ?? 'MULTIPLE_CHOICE';
+        if (qType === 'EXACT_MATCH') {
+          const trimmedBlank = blankAnswerText.trim();
+          const alreadySavedText = accepted?.selectedOptionId?.trim() ?? '';
+          if (trimmedBlank.length > 0 && trimmedBlank !== alreadySavedText && (!accepted || allowAnswerChangeActive)) {
+            submitAnswer(trimmedBlank);
+          }
+        } else if (
+          selectedOption &&
+          selectedOption !== accepted?.selectedOptionId &&
+          (!accepted || allowAnswerChangeActive)
+        ) {
+          submitAnswer(selectedOption);
+        }
+      }
+      navigateToQuestion(targetIndex);
+    },
+    [
+      accepted,
+      allowAnswerChangeActive,
+      blankAnswerText,
+      isDeadlineExpired,
+      isWholeQuizLive,
+      matchStatus,
+      navigateToQuestion,
+      participantCompleted,
+      question,
+      realtime.status,
+      selectedOption,
+      submitAnswer,
+    ],
   );
 
   // Fetch individual score, rank & question-by-question review once attempt finishes or results publish
@@ -964,7 +1009,7 @@ export function StudentArenaPage() {
         nextParams.set('matchId', cleanMatchId);
         setSearchParams(nextParams, { replace: true });
         setTeamPromptNotice(
-          'This match is Tug of War. Choose Team A or Team B below, then submit to join your squad.',
+          `This match is Tug of War. Choose ${getTeamIdentity('A').name} or ${getTeamIdentity('B').name} below, then submit to join your squad.`,
         );
         return;
       }
@@ -1237,7 +1282,7 @@ export function StudentArenaPage() {
                             : 'font-extrabold text-[#2575FC]'
                         }
                       >
-                        Team {joined.teamId === 'A' ? 'Red (A)' : 'Blue (B)'}
+                        {getTeamIdentity(joined.teamId).fullLabel}
                       </span>
                     </>
                   ) : null}
@@ -1370,7 +1415,7 @@ export function StudentArenaPage() {
                                   p.teamId === 'A' ? 'text-[#E64946]' : 'text-[#2575FC]'
                                 }
                               >
-                                Team {p.teamId === 'A' ? 'Red' : 'Blue'}
+                                {getTeamIdentity(p.teamId).name}
                               </span>
                             ) : p.connected ? (
                               <span className="text-[#1FA971]">Online</span>
@@ -1630,18 +1675,46 @@ export function StudentArenaPage() {
                             )}
                           </div>
 
-                          {isIndependentLiveQuiz && (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="amber"
-                              disabled={submittingAnswer || finishingAttempt}
-                              onClick={() => setFinishDialogOpen(true)}
-                              leftIcon={<Flag className="h-3.5 w-3.5" />}
-                            >
-                              Finish Attempt
-                            </Button>
-                          )}
+                          <div className="flex flex-wrap items-center gap-2">
+                            {isWholeQuizLive && quizQuestions.length > 1 && (
+                              <>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="secondary"
+                                  disabled={submittingAnswer || isDeadlineExpired || currentStepIndex <= 0}
+                                  onClick={() => saveAndNavigateQuestion(currentStepIndex - 1)}
+                                >
+                                  Save &amp; Previous
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="primary"
+                                  disabled={
+                                    submittingAnswer ||
+                                    isDeadlineExpired ||
+                                    currentStepIndex >= quizQuestions.length - 1
+                                  }
+                                  onClick={() => saveAndNavigateQuestion(currentStepIndex + 1)}
+                                >
+                                  Save &amp; Next
+                                </Button>
+                              </>
+                            )}
+                            {isIndependentLiveQuiz && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="amber"
+                                disabled={submittingAnswer || finishingAttempt}
+                                onClick={() => setFinishDialogOpen(true)}
+                                leftIcon={<Flag className="h-3.5 w-3.5" />}
+                              >
+                                {isWholeQuizLive ? 'Finish Quiz' : 'Finish Attempt'}
+                              </Button>
+                            )}
+                          </div>
                         </div>
 
                         {answerError ? (
@@ -1662,7 +1735,7 @@ export function StudentArenaPage() {
                         currentIndex={currentStepIndex}
                         answeredQuestionIds={answeredIdsSet}
                         disabled={submittingAnswer || isDeadlineExpired}
-                        onNavigate={navigateToQuestion}
+                        onNavigate={saveAndNavigateQuestion}
                       />
                     )}
                   </div>

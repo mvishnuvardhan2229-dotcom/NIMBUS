@@ -276,14 +276,58 @@ interface LeaderboardEntryView extends PublicParticipantView {
   readonly rank: number;
 }
 
-function toPublicQuestion(q: QuestionRow): PublicQuestionView {
+function hashStringFnv1a(value: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < value.length; i++) {
+    h ^= value.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function shuffleDeterministicSeed<T>(items: readonly T[], seed: string): T[] {
+  const out = [...items];
+  let state = hashStringFnv1a(seed);
+  const nextRand = (): number => {
+    state |= 0;
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(nextRand() * (i + 1));
+    const tmp = out[i];
+    out[i] = out[j];
+    out[j] = tmp;
+  }
+  return out;
+}
+
+function toPublicQuestion(
+  q: QuestionRow,
+  opts?: {
+    readonly questionIndexOverride?: number;
+    readonly matchId?: string;
+    readonly participantId?: string;
+    readonly jumbleOptions?: boolean;
+  },
+): PublicQuestionView {
+  const parsedOptions = JSON.parse(q.options_json) as Array<{ optionId: string; label: string }>;
+  const options =
+    opts?.jumbleOptions && opts.matchId && opts.participantId && parsedOptions.length > 1
+      ? shuffleDeterministicSeed(
+          parsedOptions,
+          `${opts.matchId}#${opts.participantId}#${q.question_id}#opts`,
+        )
+      : parsedOptions;
   return {
-    questionIndex: q.question_index,
+    questionIndex: opts?.questionIndexOverride ?? q.question_index,
     questionId: q.question_id,
     questionType: q.question_type ?? 'MULTIPLE_CHOICE',
     ...(q.topic ? { topic: q.topic } : {}),
     prompt: q.prompt,
-    options: JSON.parse(q.options_json) as Array<{ optionId: string; label: string }>,
+    options,
     timeLimitSec: q.time_limit_sec,
     basePoints: q.base_points,
   };
@@ -1042,12 +1086,28 @@ export class GameRoom extends DurableObject<WorkerEnv> {
           }
 
           if (isWholeQuiz) {
-            quizQuestions = allQuestions.map((q) => toPublicQuestion(q));
+            const questionOrder = participant.question_order_json
+              ? (JSON.parse(participant.question_order_json) as string[])
+              : allQuestions.map((q) => q.question_id);
+            const qById = new Map(allQuestions.map((q) => [q.question_id, q]));
+            const orderedRows = questionOrder
+              .map((qId) => qById.get(qId))
+              .filter((q): q is QuestionRow => q !== undefined);
+            const effectiveRows = orderedRows.length > 0 ? orderedRows : allQuestions;
+            const shouldJumbleOptions = Boolean(config.jumbleQuestions);
+            quizQuestions = effectiveRows.map((q, stepIdx) =>
+              toPublicQuestion(q, {
+                questionIndexOverride: stepIdx,
+                matchId: state.match_id,
+                participantId: principalId,
+                jumbleOptions: shouldJumbleOptions,
+              }),
+            );
             const targetIdx = Math.max(
               0,
-              Math.min(allQuestions.length - 1, participant.current_step_index),
+              Math.min(effectiveRows.length - 1, participant.current_step_index),
             );
-            currentQuestionRow = participantFinished ? null : (allQuestions[targetIdx] ?? null);
+            currentQuestionRow = participantFinished ? null : (effectiveRows[targetIdx] ?? null);
             const matchRemMs =
               state.status === 'PAUSED' || state.status === 'INTERRUPTED'
                 ? Math.max(0, state.match_remaining_ms_on_pause ?? 0)
@@ -1056,7 +1116,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
                   : 0;
             playerActiveRoundOverride = currentQuestionRow
               ? {
-                  questionIndex: currentQuestionRow.question_index,
+                  questionIndex: targetIdx,
                   questionId: currentQuestionRow.question_id,
                   roundStatus:
                     state.status === 'COMPLETED' || participantFinished ? 'CLOSED' : 'ACTIVE',
@@ -1081,7 +1141,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
                     ? computeRemainingMs(nowMs, participant.current_question_deadline_at_ms)
                     : 0;
               playerActiveRoundOverride = {
-                questionIndex: currentQuestionRow.question_index,
+                questionIndex: participant.current_step_index,
                 questionId: currentQuestionRow.question_id,
                 roundStatus:
                   state.status === 'COMPLETED' || participantFinished ? 'CLOSED' : 'ACTIVE',
@@ -1184,7 +1244,17 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       ...(currentStepIndex !== undefined ? { currentStepIndex } : {}),
       ...(quizQuestions ? { quizQuestions } : {}),
       ...(savedAnswers ? { savedAnswers } : {}),
-      currentQuestion: currentQuestionRow ? toPublicQuestion(currentQuestionRow) : null,
+      currentQuestion: currentQuestionRow
+        ? role === 'PLAYER' && state.game_type === 'LIVE_QUIZ'
+          ? toPublicQuestion(currentQuestionRow, {
+              questionIndexOverride:
+                playerActiveRoundOverride?.questionIndex ?? currentQuestionRow.question_index,
+              matchId: state.match_id,
+              participantId: principalId,
+              jumbleOptions: Boolean(config.jumbleQuestions),
+            })
+          : toPublicQuestion(currentQuestionRow)
+        : null,
       activeRound: activeRoundView,
       myParticipant,
       myAcceptedAnswerForActiveRound: myAcceptedAnswer,
@@ -3046,7 +3116,8 @@ export class GameRoom extends DurableObject<WorkerEnv> {
             );
 
             const orderedIds = allQuestions.map((q) => q.question_id);
-            const orderedIdsJson = JSON.stringify(orderedIds);
+            const qById = new Map(allQuestions.map((q) => [q.question_id, q]));
+            const shouldJumblePerParticipant = Boolean(config.jumbleQuestions);
             const firstPerQuestionDeadline = hasWholeQuizTimer
               ? null
               : computeDeadlineMs(nowMs, firstQuestion.time_limit_sec);
@@ -3061,6 +3132,18 @@ export class GameRoom extends DurableObject<WorkerEnv> {
               .toArray();
 
             for (const p of activeParticipants) {
+              const pOrder = shouldJumblePerParticipant
+                ? generateTugParticipantQuestionOrder({
+                    matchId: state.match_id,
+                    participantId: p.participant_id,
+                    orderedQuestionIds: orderedIds,
+                  })
+                : orderedIds;
+              const pFirstQ = qById.get(pOrder[0]) ?? firstQuestion;
+              const pFirstDeadline = hasWholeQuizTimer
+                ? null
+                : computeDeadlineMs(nowMs, pFirstQ.time_limit_sec);
+
               this.sql.exec(
                 `UPDATE participants
                  SET question_order_json = ?,
@@ -3071,9 +3154,9 @@ export class GameRoom extends DurableObject<WorkerEnv> {
                      finished_at_ms = NULL,
                      finish_reason = NULL
                  WHERE participant_id = ?`,
-                orderedIdsJson,
+                JSON.stringify(pOrder),
                 nowMs,
-                firstPerQuestionDeadline,
+                pFirstDeadline,
                 p.participant_id,
               );
               this.sql.exec(
@@ -3081,12 +3164,11 @@ export class GameRoom extends DurableObject<WorkerEnv> {
                   participant_id, question_id, first_delivered_at_ms
                 ) VALUES (?, ?, ?)`,
                 p.participant_id,
-                firstQuestion.question_id,
+                pFirstQ.question_id,
                 nowMs,
               );
             }
 
-            nextQuestionIndex = 0;
             shouldScheduleAlarm = true;
             shouldFlushLeaderboard = true;
             shouldFlushLeaderboardForce = true;
@@ -3104,8 +3186,24 @@ export class GameRoom extends DurableObject<WorkerEnv> {
               nowMs,
             );
 
-            const firstPublicQ = toPublicQuestion(firstQuestion);
             for (const p of activeParticipants) {
+              const pOrder = shouldJumblePerParticipant
+                ? generateTugParticipantQuestionOrder({
+                    matchId: state.match_id,
+                    participantId: p.participant_id,
+                    orderedQuestionIds: orderedIds,
+                  })
+                : orderedIds;
+              const pFirstQ = qById.get(pOrder[0]) ?? firstQuestion;
+              const pDeliveredDeadline = hasWholeQuizTimer
+                ? wholeQuizDeadline!
+                : computeDeadlineMs(nowMs, pFirstQ.time_limit_sec);
+              const pFirstPublicQ = toPublicQuestion(pFirstQ, {
+                questionIndexOverride: 0,
+                matchId: state.match_id,
+                participantId: p.participant_id,
+                jumbleOptions: shouldJumblePerParticipant,
+              });
               directMessages.push({
                 role: 'PLAYER',
                 principalId: p.participant_id,
@@ -3115,9 +3213,9 @@ export class GameRoom extends DurableObject<WorkerEnv> {
                   matchId: state.match_id,
                   type: 'question.delivered',
                   eventSeq: deliverySeq,
-                  question: firstPublicQ,
+                  question: pFirstPublicQ,
                   startedAtMs: nowMs,
-                  deadlineAtMs: deliveredDeadline,
+                  deadlineAtMs: pDeliveredDeadline,
                   serverNowMs: nowMs,
                 },
               });
@@ -3999,6 +4097,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
           },
           nowMs,
         );
+        const alarmConfig = this.getMatchConfig(state);
         directMessages.push({
           role: 'PLAYER',
           principalId: participant.participant_id,
@@ -4008,7 +4107,12 @@ export class GameRoom extends DurableObject<WorkerEnv> {
             matchId: state.match_id,
             type: 'question.delivered',
             eventSeq: seq,
-            question: toPublicQuestion(nextQRow),
+            question: toPublicQuestion(nextQRow, {
+              questionIndexOverride: nextStepIndex,
+              matchId: state.match_id,
+              participantId: participant.participant_id,
+              jumbleOptions: Boolean(alarmConfig.jumbleQuestions),
+            }),
             startedAtMs: nowMs,
             deadlineAtMs: nextDeadline,
             serverNowMs: nowMs,
@@ -4541,7 +4645,15 @@ export class GameRoom extends DurableObject<WorkerEnv> {
           durationMs - prev.answer_duration_ms,
           (isCorrect ? 1 : 0) - prevCorrect,
           (isCorrect ? 0 : 1) - prevWrong,
-          isIndepLive && isWholeQuiz ? question.question_index : participant.current_step_index,
+          isIndepLive && isWholeQuiz
+            ? (() => {
+                const order = participant.question_order_json
+                  ? (JSON.parse(participant.question_order_json) as string[])
+                  : [];
+                const idx = order.indexOf(question.question_id);
+                return idx >= 0 ? idx : question.question_index;
+              })()
+            : participant.current_step_index,
           params.participantId,
         );
       } else {
@@ -4601,7 +4713,14 @@ export class GameRoom extends DurableObject<WorkerEnv> {
             !isFinished && liveQuestionOrder[nextStepIndex]
               ? this.getQuestionById(liveQuestionOrder[nextStepIndex])
               : null;
-          nextQuestion = nextQRow ? toPublicQuestion(nextQRow) : null;
+          nextQuestion = nextQRow
+            ? toPublicQuestion(nextQRow, {
+                questionIndexOverride: nextStepIndex,
+                matchId: state.match_id,
+                participantId: params.participantId,
+                jumbleOptions: Boolean(config.jumbleQuestions),
+              })
+            : null;
           participantCompleted = isFinished;
           if (!isFinished && nextQRow) {
             nextQuestionStartedAtMs = nowMs;
@@ -4666,6 +4785,10 @@ export class GameRoom extends DurableObject<WorkerEnv> {
           }
           shouldRescheduleAlarm = true;
         } else if (isIndepLive && isWholeQuiz) {
+          const wholeOrder = participant.question_order_json
+            ? (JSON.parse(participant.question_order_json) as string[])
+            : [];
+          const wholeStepIdx = wholeOrder.indexOf(question.question_id);
           this.sql.exec(
             `UPDATE participants
              SET score_milli = score_milli + ?,
@@ -4678,7 +4801,7 @@ export class GameRoom extends DurableObject<WorkerEnv> {
             durationMs,
             isCorrect ? 1 : 0,
             isCorrect ? 0 : 1,
-            question.question_index,
+            wholeStepIdx >= 0 ? wholeStepIdx : question.question_index,
             params.participantId,
           );
         } else {
@@ -4826,7 +4949,17 @@ export class GameRoom extends DurableObject<WorkerEnv> {
           message: 'Your attempt has already been finished and locked',
         };
       }
-      const qRow = this.getQuestionByIndex(params.questionIndex);
+      const questionOrder = pRows[0].question_order_json
+        ? (JSON.parse(pRows[0].question_order_json) as string[])
+        : this.sql
+            .exec<{ question_id: string }>('SELECT question_id FROM match_questions ORDER BY question_index ASC')
+            .toArray()
+            .map((q) => q.question_id);
+      const targetQuestionId =
+        params.questionIndex >= 0 && params.questionIndex < questionOrder.length
+          ? questionOrder[params.questionIndex]
+          : null;
+      const qRow = targetQuestionId ? this.getQuestionById(targetQuestionId) : null;
       if (!qRow) {
         return {
           ok: false as const,
@@ -4850,7 +4983,12 @@ export class GameRoom extends DurableObject<WorkerEnv> {
       return {
         ok: true as const,
         eventSeq: state.event_seq,
-        question: toPublicQuestion(qRow),
+        question: toPublicQuestion(qRow, {
+          questionIndexOverride: params.questionIndex,
+          matchId: state.match_id,
+          participantId: params.participantId,
+          jumbleOptions: Boolean(config.jumbleQuestions),
+        }),
         startedAtMs: state.started_at_ms ?? nowMs,
         deadlineAtMs: state.match_deadline_at_ms,
         serverNowMs: nowMs,
@@ -5059,6 +5197,8 @@ export class GameRoom extends DurableObject<WorkerEnv> {
         state.mode === 'CUSTOM' && config.customConfig.wholeQuizTimerSec
           ? 'WHOLE_QUIZ'
           : 'PER_QUESTION',
+      wholeQuizTimerSec:
+        state.mode === 'CUSTOM' ? config.customConfig.wholeQuizTimerSec : null,
       scoringProfile: config.customConfig.scoringProfile,
       maxParticipants: config.maxParticipants,
       ...(state.game_type === 'TUG_OF_WAR'

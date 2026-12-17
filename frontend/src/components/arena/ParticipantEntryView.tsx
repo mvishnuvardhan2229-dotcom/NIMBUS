@@ -377,7 +377,7 @@ export function ParticipantEntryView({
         <p className="text-xs font-bold text-[#544C63]">
           {effectiveMode === 'arena'
             ? 'Solo Speed Run · Play against the hall'
-            : '5v5 Team Battle · Pick Red or Blue'}
+            : '5v5 Team Battle · Pick Solaris or Cobalt'}
         </p>
       </div>
 
@@ -560,7 +560,7 @@ export function ParticipantEntryView({
         </section>
       ) : (
         /* ==============================================================
-           JOIN TEAM — TUG OF WAR SQUAD DRAFT LOGIN (RED VS BLUE)
+           JOIN TEAM — TUG OF WAR SQUAD DRAFT LOGIN (SOLARIS VS COBALT)
            ============================================================== */
         <section
           aria-label="Tug of War team login"
@@ -594,13 +594,13 @@ export function ParticipantEntryView({
             <div className="mt-6 rounded-2xl border-2 border-[#1D1628] bg-white px-4 py-4 shadow-[3px_3px_0px_#1D1628] sm:px-6">
               <div className="flex items-center justify-between text-xs font-extrabold">
                 <span className={teamId === 'A' ? 'text-[#E64946]' : 'text-[#544C63]'}>
-                  Team Red (A) {teamId === 'A' ? '✓ Picked' : ''}
+                  Team Solaris (A) {teamId === 'A' ? '✓ Picked' : ''}
                 </span>
                 <span className="hidden text-[11px] font-bold text-[#544C63] sm:inline">
                   Center Line
                 </span>
                 <span className={teamId === 'B' ? 'text-[#2575FC]' : 'text-[#544C63]'}>
-                  {teamId === 'B' ? 'Picked ✓ ' : ''}Team Blue (B)
+                  {teamId === 'B' ? 'Picked ✓ ' : ''}Team Cobalt (B)
                 </span>
               </div>
 
@@ -624,7 +624,7 @@ export function ParticipantEntryView({
           </div>
 
           <form onSubmit={onSubmit} className="grid lg:grid-cols-[0.94fr_1.06fr]">
-            {/* Left Column: Team Red / Team Blue Selector */}
+            {/* Left Column: Team Solaris / Team Cobalt Selector */}
             <div className="flex min-w-0 flex-col justify-between border-b-2 border-[#1D1628] bg-[#FAF8F2] p-5 sm:p-8 lg:border-r-2 lg:border-b-0">
               <div>
                 <p className="font-display text-sm font-black text-[#1D1628]">
@@ -657,7 +657,7 @@ export function ParticipantEntryView({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-display text-lg font-black text-[#E64946]">
-                        Team Red (A)
+                        Team Solaris (A)
                       </span>
                       <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1D1628]">
                         {teamId === 'A' ? (
@@ -671,7 +671,7 @@ export function ParticipantEntryView({
                       </span>
                     </div>
                     <p className="mt-3 text-xs leading-relaxed font-semibold text-[#544C63]">
-                      Pulls the rope left toward Team Red on every right answer.
+                      Pulls the rope left toward Team Solaris on every right answer.
                     </p>
                   </button>
 
@@ -688,7 +688,7 @@ export function ParticipantEntryView({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-display text-lg font-black text-[#2575FC]">
-                        Team Blue (B)
+                        Team Cobalt (B)
                       </span>
                       <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1D1628]">
                         {teamId === 'B' ? (
@@ -702,7 +702,7 @@ export function ParticipantEntryView({
                       </span>
                     </div>
                     <p className="mt-3 text-xs leading-relaxed font-semibold text-[#544C63]">
-                      Pulls the rope right toward Team Blue on every right answer.
+                      Pulls the rope right toward Team Cobalt on every right answer.
                     </p>
                   </button>
                 </div>
@@ -819,7 +819,7 @@ export function ParticipantEntryView({
                         : '!bg-[#2575FC] hover:!bg-[#1C64E0] !text-white'
                     }
                   >
-                    {teamId === 'A' ? 'Join Team Red (A)' : 'Join Team Blue (B)'}
+                    {teamId === 'A' ? 'Join Team Solaris (A)' : 'Join Team Cobalt (B)'}
                   </Button>
                 </div>
               </div>

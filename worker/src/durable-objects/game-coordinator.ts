@@ -483,6 +483,53 @@ export class GameCoordinator extends DurableObject<WorkerEnv> {
     };
   }
 
+  /**
+   * Safely deletes all non-active competition records from the coordinator registry and cleans
+   * their GameRoom SQLite state while leaving permanent DynamoDB archives untouched.
+   * Rejects if an active competition is still in progress.
+   */
+  public async deleteAllMatches(): Promise<{ readonly deletedCount: number }> {
+    await this.reconcileActiveMatch();
+    const rows = this.sql
+      .exec<{ match_id: string; status: MatchStatus }>(
+        'SELECT match_id, status FROM matches_registry',
+      )
+      .toArray();
+
+    const activeRow = rows.find(
+      (r) =>
+        r.status === 'CREATED' ||
+        r.status === 'LOBBY' ||
+        r.status === 'IN_PROGRESS' ||
+        r.status === 'PAUSED' ||
+        r.status === 'INTERRUPTED',
+    );
+    if (activeRow) {
+      throw new CoordinatorError(
+        'ACTIVE_MATCH_DELETE_FORBIDDEN',
+        `Cannot delete all competitions while match "${activeRow.match_id}" is active (${activeRow.status}). End or cancel it first.`,
+        409,
+      );
+    }
+
+    const roomNamespace = this.env.GAME_ROOM as unknown as DurableObjectNamespace<GameRoom>;
+    for (const row of rows) {
+      const roomStub = roomNamespace.getByName(row.match_id);
+      try {
+        await roomStub.deleteMatchData();
+      } catch {
+        // Room may already be uninitialized or empty.
+      }
+    }
+
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec('DELETE FROM coordinator_idempotency');
+      this.sql.exec('DELETE FROM matches_registry');
+    });
+
+    return { deletedCount: rows.length };
+  }
+
   private ensureRevokedTokensCache(): Map<string, number> {
     if (this.revokedTokensCache) {
       return this.revokedTokensCache;

@@ -69,7 +69,7 @@ export function LeaderboardTable({
                         entry.teamId === 'A' ? 'text-[#E64946]' : 'text-[#2575FC]'
                       }
                     >
-                      Team {entry.teamId === 'A' ? 'Red' : 'Blue'}
+                      {entry.teamId === 'A' ? 'Team Solaris' : 'Team Cobalt'}
                     </span>
                   ) : null}
                 </div>

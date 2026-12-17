@@ -511,8 +511,15 @@ async function handleHttpOrWsRoute(request: Request, env: WorkerEnv): Promise<Re
       // GET /api/matches -> list matches (Admin only)
       if (request.method === 'GET' && path === '/api/matches') {
         await requireAdmin(request, env);
-        const matches = await coordinator.listMatches(25);
+        const matches = await coordinator.listMatches(100);
         return jsonResponse({ matches });
+      }
+
+      // DELETE /api/matches -> delete all non-active competitions safely (Admin only)
+      if (request.method === 'DELETE' && path === '/api/matches') {
+        await requireAdmin(request, env);
+        const result = await coordinator.deleteAllMatches();
+        return jsonResponse(result);
       }
 
       // Permanent campus student registry (D1; never stored in realtime Durable Objects).
@@ -686,6 +693,18 @@ async function handleHttpOrWsRoute(request: Request, env: WorkerEnv): Promise<Re
           const pack = await bank.upsertPack({ adminId, payload: body });
           return jsonResponse({ pack }, 201);
         }
+        if (request.method === 'DELETE') {
+          const active = await coordinator.getActiveMatch();
+          if (active) {
+            return errorResponse(
+              'ACTIVE_MATCH_EXISTS',
+              `Cannot delete all question packs while competition "${active.title}" (${active.status}) is active. End or cancel it first.`,
+              409,
+            );
+          }
+          const result = await bank.deleteAllPacks();
+          return jsonResponse(result);
+        }
       }
 
       const packRoute = /^\/api\/question-packs\/([^/]+)$/.exec(path);
@@ -767,6 +786,13 @@ async function handleHttpOrWsRoute(request: Request, env: WorkerEnv): Promise<Re
             usePermanentStudentRegistry: Boolean(snapshot.usePermanentStudentRegistry),
             verificationMode: snapshot.verificationMode ?? 'OPEN',
             timerMode: snapshot.timerMode ?? 'PER_QUESTION',
+            ...(snapshot.wholeQuizTimerSec != null
+              ? { wholeQuizTimerSec: snapshot.wholeQuizTimerSec }
+              : {}),
+            ...(snapshot.scoringProfile ? { scoringProfile: snapshot.scoringProfile } : {}),
+            ...(snapshot.maxParticipants !== undefined
+              ? { maxParticipants: snapshot.maxParticipants }
+              : {}),
             progressionMode: snapshot.progressionMode ?? 'INDEPENDENT',
             resultsPublished: snapshot.resultsPublished,
             resultRevealPolicy: snapshot.resultRevealPolicy,
