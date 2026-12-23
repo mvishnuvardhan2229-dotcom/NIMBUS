@@ -1,10 +1,10 @@
 # NIMBUS AWS IAM Principal & Worker Credential Operations
 
-Status: **Proposed local design only. No AWS IAM users, roles, policies, or access keys have been created.**
+Status (verified 2026-12-23): **Production AWS resources exist in `ap-southeast-2`.** The managed policy `production-nimbus-archive-policy` is deployed and attached to IAM user `nimbus-archive-worker-production`. The access-key status for that user and the presence/validity of Cloudflare Worker secrets have not yet been checked. Do not describe the production policy or user as merely proposed; do not claim the archive integration is operational until a real archive read/write is verified.
 
 ## 1. Selected Worker Authentication Decision
 
-NIMBUS uses **dedicated least-privilege IAM credentials stored as encrypted Cloudflare Worker secrets** (one isolated IAM principal and policy per environment: `dev`, `staging`, `production`) in **`ap-southeast-2`**.
+The intended production credential pattern is **dedicated least-privilege IAM credentials stored as encrypted Cloudflare Worker secrets** in **`ap-southeast-2`**. The AWS account confirms the production IAM user and attached policy, but the active key and Worker secret configuration are not yet verified. Separate `dev` and `staging` principals remain proposed, not confirmed deployed.
 
 - Live gameplay runs exclusively in Cloudflare Workers + Durable Objects (`GameRoom`, `QuestionBank`).
 - Workers sign DynamoDB requests via AWS SDK v3 (`@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`) using explicit Worker secret bindings (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) and `AWS_REGION=ap-southeast-2`.
@@ -33,13 +33,13 @@ Additional policy guardrails:
 
 ## 3. Proposed Dedicated IAM Principal Design (Per Environment)
 
-Create **separate** programmatic-only IAM users only after explicit deployment approval:
+The following is the intended per-environment principal design. Production is no longer merely proposed: AWS confirmed `nimbus-archive-worker-production` exists and has `production-nimbus-archive-policy` attached. The `dev` and `staging` rows remain proposed. Console-login and access-key properties still require direct verification:
 
 | Environment | Proposed IAM User Name | Attached Policy | Console Login |
 |---|---|---|---|
 | `dev` | `nimbus-archive-worker-dev` | `dev-nimbus-archive-policy` | Disabled (no password / no MFA profile) |
 | `staging` | `nimbus-archive-worker-staging` | `staging-nimbus-archive-policy` | Disabled |
-| `production` | `nimbus-archive-worker-production` | `production-nimbus-archive-policy` | Disabled |
+| `production` | `nimbus-archive-worker-production` | `production-nimbus-archive-policy` | Not yet verified |
 
 ### Separation Rules
 1. Never attach `production-nimbus-archive-policy` to `dev` or `staging` principals.
@@ -84,7 +84,7 @@ If a credential is suspected leaked, logged, or compromised:
 
 ## 6. CloudTrail & CloudWatch Monitoring
 
-Enable and monitor the following before production launch:
+The following production monitoring controls are recommended. Their current enablement has not been verified in the account:
 
 1. **AWS CloudTrail (Management + DynamoDB Data Events)**:
    - Log all IAM management events (`CreateAccessKey`, `DeleteAccessKey`, `UpdateAccessKey`, `AttachUserPolicy`, `PutUserPolicy`) with alerts on any change outside approved maintenance windows.
