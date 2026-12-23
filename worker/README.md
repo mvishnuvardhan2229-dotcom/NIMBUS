@@ -11,7 +11,7 @@ Local TypeScript implementation of the NIMBUS Cloudflare Worker (`worker/src/wor
 - `src/durable-objects/game-room.ts`: Authoritative SQLite match engine with WebSocket Hibernation, server-authoritative Alarms, reconnection recovery, and Phase 2 archive outbox integration.
 - `src/engine/`: Domain types, versioned SQLite migrations (`sqlite-migrations.ts`), and server timing/rate-limiting primitives (`timing.ts`).
 - `src/protocol/`: Versioned Zod schemas for HTTP endpoints (`http-schemas.ts`) and WebSocket messages (`ws-protocol.ts`).
-- `src/auth/`: CSPRNG opaque token hashing (`tokens.ts`) and HMAC-SHA256 admin verification (`admin-auth.ts`).
+- `src/auth/`: CSPRNG session/reconnect token utilities plus administrator password hashing, signed HttpOnly session cookies, and internal signed-token verification helpers.
 - `src/aws/` & `src/archive/`: Phase 2 Cloudflare Worker AWS SDK v3 DynamoDB client factory and fenced archive service.
 
 ## Admin Access
