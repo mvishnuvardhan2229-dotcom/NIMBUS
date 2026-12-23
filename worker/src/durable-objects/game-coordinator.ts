@@ -577,8 +577,8 @@ export class GameCoordinator extends DurableObject<WorkerEnv> {
   }
 
   /**
-   * Revokes an admin token key (jti or token digest) until its expiry so Logout immediately
-   * invalidates both Bearer header reuse and HttpOnly session cookies.
+   * Revokes an administrator session key until its expiry so Logout immediately invalidates
+   * reuse of the signed HttpOnly session cookie.
    */
   public async revokeAdminToken(params: {
     readonly tokenKey: string;
