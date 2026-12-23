@@ -1,10 +1,10 @@
 # NIMBUS AWS IAM Principal & Worker Credential Operations
 
-Status (verified 2026-12-23): **Production AWS resources exist in `ap-southeast-2`.** The managed policy `production-nimbus-archive-policy` is deployed and attached to IAM user `nimbus-archive-worker-production`. The access-key status for that user and the presence/validity of Cloudflare Worker secrets have not yet been checked. Do not describe the production policy or user as merely proposed; do not claim the archive integration is operational until a real archive read/write is verified.
+Status (verified 2026-12-23): **Production AWS resources exist in `ap-southeast-2`.** The managed policy `production-nimbus-archive-policy` is deployed and attached to IAM user `nimbus-archive-worker-production`. AWS IAM verification confirmed that the user has exactly one active access key (created 2026-12-14) and the expected managed policy attached, with no inline user policies. The presence and validity of matching Cloudflare Worker secrets have not yet been checked. Do not describe the production policy or user as merely proposed; do not claim the archive integration is operational until a real archive read/write is verified.
 
 ## 1. Selected Worker Authentication Decision
 
-The intended production credential pattern is **dedicated least-privilege IAM credentials stored as encrypted Cloudflare Worker secrets** in **`ap-southeast-2`**. The AWS account confirms the production IAM user and attached policy, but the active key and Worker secret configuration are not yet verified. Separate `dev` and `staging` principals remain proposed, not confirmed deployed.
+The intended production credential pattern is **dedicated least-privilege IAM credentials stored as encrypted Cloudflare Worker secrets** in **`ap-southeast-2`**. AWS IAM confirms the production user, attached policy, and one active access key. The matching Cloudflare Worker secret configuration and a successful end-to-end archive operation are not yet verified. Separate `dev` and `staging` principals remain proposed, not confirmed deployed.
 
 - Live gameplay runs exclusively in Cloudflare Workers + Durable Objects (`GameRoom`, `QuestionBank`).
 - Workers sign DynamoDB requests via AWS SDK v3 (`@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`) using explicit Worker secret bindings (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`) and `AWS_REGION=ap-southeast-2`.
