@@ -5,7 +5,7 @@ Status: Baseline plan; DynamoDB Local Phase 1 data-model tests (`tests/dynamodb/
 ## 1. Unit tests
 - Competition Mode settings match the official rules.
 - Custom Mode-only settings cannot alter Competition Mode.
-- Student ID format is exactly seven numeric digits.
+- Student ID format is seven numeric digits or O/N/S/R followed by six digits; lowercase prefixes are normalized to uppercase at input.
 - Question validation, option validation, import duplicate detection.
 - Score calculation using integer milliseconds/milli-points.
 - Tie-break ordering by total score then lower aggregate answer time.
