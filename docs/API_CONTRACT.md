@@ -1,6 +1,6 @@
 # NIMBUS API Contract
 
-Status: Initial contract outline. Exact request/response schemas and route names are to be finalized with implementation and tests.
+Status: Implementation-aligned contract overview. The executable request/response schemas and protocol definitions live in `frontend/src/contracts/api.ts`, `worker/src/protocol/http-schemas.ts`, and `worker/src/protocol/ws-protocol.ts`; use those files and their tests as the source of truth for exact field names and wire formats.
 
 ## Principles
 - All authoritative mutations are validated by the Worker/GameRoom.
@@ -24,7 +24,7 @@ Status: Initial contract outline. Exact request/response schemas and route names
 
 ## Student API groups
 - Resolve join link / match availability.
-- Join waiting room with display name and seven-digit numeric student ID.
+- Join the waiting room with a display name and a valid campus student ID: either seven numeric digits or one of `O`, `N`, `S`, or `R` followed by six digits. Input is normalized to uppercase.
 - Reconnect using a match-scoped session token.
 - Fetch current game state.
 - Submit an answer with question ID, selected option ID, and idempotency key.

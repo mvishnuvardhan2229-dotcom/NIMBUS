@@ -1,6 +1,6 @@
 # NIMBUS System Architecture
 
-Status: Initial architecture baseline; implementation details must be validated during development and load testing.
+Status: Implementation-aligned architecture overview. The repository contains the frontend, Worker, Durable Object, D1 registry, and AWS archive implementations. Deployment configuration must still be checked per environment, and the 500-participant target is not a verified load-test result.
 
 ## 1. Goals
 - Run Tug of War for two teams of 1–5 players each.
@@ -19,6 +19,7 @@ Status: Initial architecture baseline; implementation details must be validated 
 | API | Cloudflare Workers | Routing, validation, admin auth, session bootstrap |
 | Live match | GameRoom Durable Object + SQLite | Match state, timers, players, answers, scores, WebSockets |
 | Question library | QuestionBank Durable Object + SQLite | Topics, question CRUD, imports, versioned sets |
+| Student registry | Cloudflare D1 | Persistent student roster and lookup |
 | Archive | Amazon DynamoDB | Completed match snapshots and answer history |
 | Browser tests | Playwright | End-to-end and multi-user simulations |
 
