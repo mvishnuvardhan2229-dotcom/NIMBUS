@@ -44,7 +44,7 @@ All tables use `PAY_PER_REQUEST` (On-Demand) billing and `AWS_MANAGED` server-si
 2. **`${env}-nimbus-participants`**
    - Key: `matchId` (`S`, `HASH`), `participantId` (`S`, `RANGE`)
    - Multi-Attribute GSI `LeaderboardByScore`: `matchId` (`S`, `HASH`), `negScoreMilli` (`N`, `RANGE`), `totalAnswerTimeMs` (`N`, `RANGE`), `participantId` (`S`, `RANGE`), `INCLUDE` projection of leaderboard fields (`studentId` and `visibilityChangeCount` are excluded).
-   - **Student ID policy**: Stores the exact 7-digit `studentId` on the match-scoped participant item (not hashed or redacted), with no cross-match student profiles and per-match duplicate prevention enforced in the `GameRoom` / archive validation layer.
+   - **Student ID policy**: Stores the exact seven-character approved-format `studentId` (seven digits or O/N/S/R followed by six digits) on the match-scoped participant item (not hashed or redacted), with no cross-match student profiles and per-match duplicate prevention enforced in the `GameRoom` / archive validation layer.
 3. **`${env}-nimbus-answers`**
    - Key: `matchParticipantKey` (`S`, `HASH`), `chunkKey` (`S`, `RANGE`)
    - No GSIs.
