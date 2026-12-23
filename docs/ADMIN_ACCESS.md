@@ -60,7 +60,7 @@ For a first-time production bootstrap, ensure the bootstrap password is availabl
 - Logout: `POST /api/admin/logout` revokes the current session and clears the cookie.
 - Change password: `POST /api/admin/change-password` requires the current password and a confirmed new password. The Worker applies the password policy, updates the stored hash, invalidates sessions, and clears the current cookie.
 
-The browser does not need to display or store a bearer token. Do not use the old `npm run admin:token` workflow; it is not the current login process.
+The browser does not need to display or store a bearer token for administrator sign-in. The repository still contains a signed-token utility used by host-side authorization code, but it is separate from the browser Admin Login flow. Do not use `npm run admin:token` as a way to sign in to the Admin Login page.
 
 ## Implementation references
 
