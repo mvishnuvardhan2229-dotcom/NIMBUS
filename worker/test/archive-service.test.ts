@@ -5,6 +5,7 @@ import {
   GameRoomArchiveOutbox,
   computeBackoffDelayMs,
   projectParticipantHistoryForCaller,
+  validateUniqueParticipants,
   type AnswerRecord,
   type ArchiveMatchInput,
   type MatchSummaryInput,
@@ -200,7 +201,19 @@ describe('ArchiveService mocked unit tests', () => {
     expect(dup.batchWriteCalls).toBe(0);
   });
 
-  test('rejects duplicate 7-digit studentId or invalid studentId format before writing to DynamoDB', async () => {
+  test('archive validation accepts every approved student ID format and rejects unapproved prefixes', () => {
+    const participant = makeSampleArchiveInput().participants[0];
+    for (const studentId of ['1234567', 'O123456', 'N123456', 'S123456', 'R123456']) {
+      expect(() => validateUniqueParticipants([{ ...participant, studentId }])).not.toThrow();
+    }
+    for (const studentId of ['A123456', 'X123456', 'o123456', '123456', '12345678']) {
+      expect(() => validateUniqueParticipants([{ ...participant, studentId }])).toThrow(
+        expect.objectContaining({ code: 'INVALID_STUDENT_ID_FORMAT' }),
+      );
+    }
+  });
+
+  test('rejects duplicate studentId or invalid studentId format before writing to DynamoDB', async () => {
     let calls = 0;
     const client = createMockDocClient(async () => {
       calls += 1;
