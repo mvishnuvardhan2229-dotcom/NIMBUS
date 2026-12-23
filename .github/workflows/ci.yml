@@ -1,4 +1,3 @@
-
 name: NIMBUS CI
 
 on:
@@ -135,20 +134,38 @@ jobs:
           cache: npm
           cache-dependency-path: worker/package-lock.json
 
-      - name: Download DynamoDB Local
+      - name: Download DynamoDB Local 3.3.2
         run: |
+          docker pull amazon/dynamodb-local:3.3.2
+
+          docker create \
+            --name dynamodb-local-image \
+            amazon/dynamodb-local:3.3.2
+
+          trap 'docker rm -f dynamodb-local-image >/dev/null 2>&1 || true' EXIT
+
           mkdir -p /tmp/dynamodb-local-model-validation
-          curl -fsSL \
-            https://s3.us-west-2.amazonaws.com/dynamodb-local/dynamodb_local_latest.zip \
-            -o /tmp/dynamodb-local.zip
-          unzip -q /tmp/dynamodb-local.zip \
-            -d /tmp/dynamodb-local-model-validation
+
+          docker cp \
+            dynamodb-local-image:/home/dynamodblocal/DynamoDBLocal.jar \
+            /tmp/dynamodb-local-model-validation/DynamoDBLocal.jar
+
+          docker cp \
+            dynamodb-local-image:/home/dynamodblocal/DynamoDBLocal_lib \
+            /tmp/dynamodb-local-model-validation/DynamoDBLocal_lib
+
           test -f /tmp/dynamodb-local-model-validation/DynamoDBLocal.jar
           test -d /tmp/dynamodb-local-model-validation/DynamoDBLocal_lib
 
       - name: Verify DynamoDB Local version
         run: |
-          java -jar /tmp/dynamodb-local-model-validation/DynamoDBLocal.jar -version
+          VERSION=$(java \
+            -Djava.library.path=/tmp/dynamodb-local-model-validation/DynamoDBLocal_lib \
+            -jar /tmp/dynamodb-local-model-validation/DynamoDBLocal.jar \
+            -version)
+
+          echo "DynamoDB Local version: $VERSION"
+          test "$VERSION" = "3.3.2"
 
       - name: Install Worker dependencies
         working-directory: worker
