@@ -146,6 +146,10 @@ jobs:
           test -f /tmp/dynamodb-local-model-validation/DynamoDBLocal.jar
           test -d /tmp/dynamodb-local-model-validation/DynamoDBLocal_lib
 
+      - name: Verify DynamoDB Local version
+        run: |
+          java -jar /tmp/dynamodb-local-model-validation/DynamoDBLocal.jar -version
+
       - name: Install Worker dependencies
         working-directory: worker
         run: npm ci
