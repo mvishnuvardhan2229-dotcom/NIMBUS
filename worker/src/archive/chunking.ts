@@ -18,7 +18,7 @@ export const MAX_BATCH_GET_KEYS = 100;
 export const MAX_CHUNK_INDEX = 999_999;
 
 const SAFE_ID_PATTERN = /^[a-zA-Z0-9_-]{4,64}$/;
-const STUDENT_ID_PATTERN = /^(\d{7}|[A-Za-z]\d{6})$/;
+const STUDENT_ID_PATTERN = /^(?:\d{7}|[ONSR]\d{6})$/;
 
 const textEncoder = new TextEncoder();
 
@@ -41,13 +41,13 @@ export function validateSafeId(value: string, label: string): void {
 }
 
 /**
- * Validates exact 7-digit numeric student IDs per NIMBUS policy.
+ * Validates canonical NIMBUS student IDs: seven digits or O/N/S/R plus six digits.
  */
 export function validateStudentId(studentId: string): void {
   if (!STUDENT_ID_PATTERN.test(studentId)) {
     throw new ArchiveError({
       code: 'INVALID_STUDENT_ID_FORMAT',
-      message: 'studentId must be exactly seven numeric digits',
+      message: 'studentId must be seven digits or O/N/S/R followed by six digits',
       category: 'PERMANENT_VALIDATION',
       retryable: false,
     });
@@ -80,7 +80,7 @@ export function validateUniqueParticipants(
       if (seenStudentIds.has(p.studentId)) {
         throw new ArchiveError({
           code: 'DUPLICATE_STUDENT_ID',
-          message: `Duplicate 7-digit studentId detected within match "${p.matchId}"`,
+          message: `Duplicate studentId detected within match "${p.matchId}"`,
           category: 'PERMANENT_VALIDATION',
           retryable: false,
         });
