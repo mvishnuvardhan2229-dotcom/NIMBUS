@@ -7,7 +7,7 @@ Status: **Implemented locally in `worker/` (`GameCoordinator` + `GameRoom` Durab
 - **Cloudflare Worker Entry (`worker/src/worker-entry.ts`)**:
   - Routes HTTP APIs (`/health`, `/api/matches`, `/api/matches/:matchId/*`, including `POST /api/matches/:matchId/sessions/revoke`) and WebSocket upgrades (`/api/matches/:matchId/ws`).
   - Enforces bounded JSON request body sizes (`16 KB` public endpoints, `512 KB` admin endpoints -> `413 PAYLOAD_TOO_LARGE`), `ALLOWED_ORIGINS` validation on WebSocket upgrades (`403 ORIGIN_NOT_ALLOWED`), and rejects query-parameter tokens (`400 QUERY_TOKEN_FORBIDDEN`).
-  - Verifies HMAC-SHA256 admin tokens (`ADMIN_AUTH_SECRET`, minimum 16 chars) for all coordinator and host endpoints.
+  - Authenticates the administrator with a password, then validates an HttpOnly signed session cookie (`ADMIN_AUTH_SECRET`, minimum 16 chars) against the server-side session stored by `GameCoordinator`.
   - Enforces `Cache-Control: no-store` on all API responses.
 - **`GameCoordinator` Durable Object (`worker/src/durable-objects/game-coordinator.ts`)**:
   - Global singleton (`idFromName('global')`) backed by Durable Object SQLite (`COORDINATOR_MIGRATIONS`).
@@ -32,7 +32,7 @@ Both Durable Objects run `runSqliteMigrations(...)` inside `ctx.blockConcurrency
 1. `schema_migrations`: Schema version log (`v1` base tables + `v2` security/sync columns).
 2. `match_state`: Singleton (`id = 1`) storing `match_id`, `title`, `game_type`, `mode`, `status`, `result_reveal_policy`, `results_published`, `published_version`, `event_seq`, `current_question_index`, `interrupted_reason`, `coordinator_sync_pending`, `leaderboard_dirty`, and `config_json`.
 3. `match_questions`: Immutable per-match question snapshot (`question_index`, `question_id`, `prompt`, `options_json`, `correct_option_id`, `explanation`, `time_limit_sec`, `base_points`).
-4. `participants`: Match-scoped participants (`participant_id`, `display_name`, unique 7-digit `student_id`, `team_id`, `score_milli`, `total_answer_time_ms`, counts including finalized `unanswered_count`, `visibility_change_count`, `ready`).
+4. `participants`: Match-scoped participants (`participant_id`, `display_name`, unique canonical `student_id` (seven digits or O/N/S/R followed by six digits), `team_id`, `score_milli`, `total_answer_time_ms`, counts including finalized `unanswered_count`, `visibility_change_count`, `ready`).
 5. `sessions`: Host and player sessions storing **only SHA-256 hashes** (`session_token_hash`, `reconnect_token_hash`), `reconnect_token_expires_at_ms`, `session_token_expires_at_ms`, `connected`, `last_seen_at_ms`, and `revoked_at_ms`.
 6. `active_round`: Singleton (`id = 1`) holding `question_index`, `question_id`, `round_status` (`PENDING | ACTIVE | CLOSED`), `started_at_ms`, `deadline_at_ms`, `remaining_ms_on_pause`, and `round_version`.
 7. `accepted_answers`: Persists accepted answers with `UNIQUE(participant_id, question_id)` and FKs to `participants` and `match_questions`.
