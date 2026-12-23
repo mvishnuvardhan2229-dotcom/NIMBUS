@@ -59,7 +59,7 @@ All tables use `PAY_PER_REQUEST` (On-Demand) billing and `AWS_MANAGED` server-si
 - `LeaderboardByScore` index: `dynamodb:Query`
 - `${env}-nimbus-answers` table: `dynamodb:BatchGetItem`, `dynamodb:BatchWriteItem`, `dynamodb:Query`
 
-Explicitly excluded: `dynamodb:*`, `dynamodb:Scan`, `dynamodb:DeleteTable`, `dynamodb:UpdateTable`, `dynamodb:DeleteItem`, and account-wide `*` resources. Every statement enforces `"aws:RequestedRegion": "ap-southeast-2"`. The CDK construct creates only the managed policy; the production IAM user `nimbus-archive-worker-production` was separately observed with this policy attached. Its access-key status and the Worker secret configuration have not yet been verified.
+Explicitly excluded: `dynamodb:*`, `dynamodb:Scan`, `dynamodb:DeleteTable`, `dynamodb:UpdateTable`, `dynamodb:DeleteItem`, and account-wide `*` resources. Every statement enforces `"aws:RequestedRegion": "ap-southeast-2"`. The CDK construct creates only the managed policy; the production IAM user `nimbus-archive-worker-production` was separately observed with this policy attached. AWS confirmed that this user has one active access key and no inline user policies. The presence and validity of matching Cloudflare Worker secrets have not yet been verified.
 
 For the full proposed per-environment IAM principal design, key rotation procedure, Cloudflare `wrangler secret` workflow, emergency revocation runbook, and CloudTrail monitoring plan, see [docs/AWS_CREDENTIALS_AND_IAM.md](../docs/AWS_CREDENTIALS_AND_IAM.md).
 
