@@ -208,7 +208,7 @@ describe('ArchiveService mocked unit tests', () => {
     }
     for (const studentId of ['A123456', 'X123456', 'o123456', '123456', '12345678']) {
       expect(() => validateUniqueParticipants([{ ...participant, studentId }])).toThrow(
-        expect.objectContaining({ code: 'INVALID_STUDENT_ID_FORMAT' }),
+        'studentId must be seven digits or O/N/S/R followed by six digits',
       );
     }
   });
