@@ -84,7 +84,7 @@ export function LandingPage() {
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-bold text-[#544C63]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full border border-[#1D1628] bg-[#1FA971]" />
-                7-digit Student ID check-in
+                7-character Student ID check-in
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full border border-[#1D1628] bg-[#F5B700]" />
