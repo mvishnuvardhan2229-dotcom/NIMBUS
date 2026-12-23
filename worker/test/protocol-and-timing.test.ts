@@ -51,7 +51,7 @@ describe('Phase 3 protocol, auth, and timing unit tests', () => {
     expect(oversized).toMatchObject({ ok: false, code: 'MESSAGE_TOO_LARGE' });
   });
 
-  test('validates HTTP join and create-match schemas (7-digit studentId)', () => {
+  test('validates HTTP join and create-match schemas (approved student ID formats)', () => {
     expect(
       JoinMatchRequestSchema.safeParse({
         displayName: 'Student A',
