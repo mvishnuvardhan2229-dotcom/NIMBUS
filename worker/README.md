@@ -14,7 +14,11 @@ Local TypeScript implementation of the NIMBUS Cloudflare Worker (`worker/src/wor
 - `src/auth/`: CSPRNG opaque token hashing (`tokens.ts`) and HMAC-SHA256 admin verification (`admin-auth.ts`).
 - `src/aws/` & `src/archive/`: Phase 2 Cloudflare Worker AWS SDK v3 DynamoDB client factory and fenced archive service.
 
-## Admin Access\n\nSee [docs/ADMIN_ACCESS.md](../docs/ADMIN_ACCESS.md) for the project-operator role, local signing-secret setup, token generation, expiry and production handling. Generate local tokens with `npm run admin:token -- nimbus_operator 12` from this directory after creating `worker/.dev.vars`.\n\n## Local Setup & Validation
+## Admin Access
+
+See [docs/ADMIN_ACCESS.md](../docs/ADMIN_ACCESS.md) for the current single-administrator password login, one-time bootstrap password, PBKDF2 password hashing, HttpOnly signed session cookie, logout, and password-change flow. The previous operator-issued bearer-token generator is not the current authentication workflow.
+
+## Local Setup & Validation
 
 1. Copy `.env.example` to `.dev.vars` (gitignored) only if running `wrangler dev` locally; never commit `.dev.vars` or real credentials.
 2. Run local checks:
