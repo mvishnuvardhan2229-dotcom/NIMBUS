@@ -87,7 +87,7 @@ export class ArchiveTables extends Construct {
       ],
     });
 
-    // 2. nimbus-participants: match-scoped participant summaries (exact 7-digit studentId stored on base item only).
+    // 2. nimbus-participants: match-scoped participant summaries (exact approved-format seven-character studentId stored on base item only).
     this.participantsTable = new dynamodb.Table(this, 'ParticipantsTable', {
       ...sharedTableDefaults,
       tableName: `${props.tableNamePrefix}nimbus-participants`,
