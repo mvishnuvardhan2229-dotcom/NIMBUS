@@ -113,7 +113,7 @@ export const COORDINATOR_MIGRATIONS: readonly SqlMigration[] = [
  * - schema_migrations: Applied schema version log.
  * - match_state: Singleton match metadata, lifecycle status, reveal policy, and monotonic event_seq.
  * - match_questions: Immutable question snapshot copied at match initialization.
- * - participants: Match-scoped participant profiles, 7-digit studentId uniqueness, and aggregate scores.
+ * - participants: Match-scoped participant profiles, canonical studentId uniqueness, and aggregate scores.
  * - sessions: Host and student authentication/reconnect token hashes and connection flags.
  * - active_round: Authoritative server deadline, round status, and pause remainder for the current question.
  * - accepted_answers: Idempotent, uniquely constrained (participant_id, question_id) answer records.
