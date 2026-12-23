@@ -2,7 +2,7 @@
 
 Local AWS CDK v2 TypeScript project for the **NIMBUS** completed-match archive in **`ap-southeast-2`** (Asia Pacific — Sydney).
 
-> **Local-only status**: This project synthesizes and validates CloudFormation templates locally. **Do not run `cdk deploy` or `cdk bootstrap`** and **do not create any AWS resources or credentials** without explicit project approval.
+> **Deployment status (verified 2026-12-23)**: The production archive is deployed in `ap-southeast-2` (Sydney) as CloudFormation stack `NimbusArchive-production`. The stack contains the three `production-nimbus-*` DynamoDB tables and the `production-nimbus-archive-policy` managed policy. The tables were observed `ACTIVE` with on-demand billing, AWS-managed encryption, deletion protection, and 35-day point-in-time recovery enabled. Do not run another production deployment or create duplicate resources. The `dev` and `staging` CDK environments remain definitions that have not been verified as deployed. These observations are a point-in-time account check, not a continuous health guarantee.
 
 ## Architecture Boundary
 
@@ -21,7 +21,7 @@ Live gameplay never queries or writes to DynamoDB synchronously. No EC2, Nginx, 
 - `bin/nimbus.ts`: CDK app entry point; defaults strictly to `dev` (`NimbusArchive-dev`) in `ap-southeast-2`.
 - `lib/nimbus-stack.ts`: Stack definition, environment configuration (`dev`, `staging`, `production`), region guardrails, tags, and outputs.
 - `lib/constructs/archive-tables.ts`: Reusable `ArchiveTables` construct defining the three DynamoDB tables and two multi-attribute GSIs from [docs/DATA_MODEL.md](../docs/DATA_MODEL.md).
-- `lib/constructs/archive-iam.ts`: Reusable `ArchiveIamPolicy` construct synthesizing a standalone least-privilege `AWS::IAM::ManagedPolicy` definition (no IAM users, access keys, or roles created).
+- `lib/constructs/archive-iam.ts`: Reusable `ArchiveIamPolicy` construct synthesizing a standalone least-privilege `AWS::IAM::ManagedPolicy` definition. The construct does not create IAM users, access keys, or roles; the deployed production policy is attached to the separately managed IAM user `nimbus-archive-worker-production`.
 - `test/nimbus-stack.test.ts`: Jest + `aws-cdk-lib/assertions` test suite.
 
 ## Environments
@@ -59,13 +59,13 @@ All tables use `PAY_PER_REQUEST` (On-Demand) billing and `AWS_MANAGED` server-si
 - `LeaderboardByScore` index: `dynamodb:Query`
 - `${env}-nimbus-answers` table: `dynamodb:BatchGetItem`, `dynamodb:BatchWriteItem`, `dynamodb:Query`
 
-Explicitly excluded: `dynamodb:*`, `dynamodb:Scan`, `dynamodb:DeleteTable`, `dynamodb:UpdateTable`, `dynamodb:DeleteItem`, and account-wide `*` resources. Every statement enforces `"aws:RequestedRegion": "ap-southeast-2"`. No IAM users, access keys, or roles are created.
+Explicitly excluded: `dynamodb:*`, `dynamodb:Scan`, `dynamodb:DeleteTable`, `dynamodb:UpdateTable`, `dynamodb:DeleteItem`, and account-wide `*` resources. Every statement enforces `"aws:RequestedRegion": "ap-southeast-2"`. The CDK construct creates only the managed policy; the production IAM user `nimbus-archive-worker-production` was separately observed with this policy attached. Its access-key status and the Worker secret configuration have not yet been verified.
 
 For the full proposed per-environment IAM principal design, key rotation procedure, Cloudflare `wrangler secret` workflow, emergency revocation runbook, and CloudTrail monitoring plan, see [docs/AWS_CREDENTIALS_AND_IAM.md](../docs/AWS_CREDENTIALS_AND_IAM.md).
 
 ## Cloudflare Worker Credential Strategy
 
-Cloudflare Workers run on Cloudflare's V8 isolate network outside AWS, so they **cannot** directly use an AWS IAM execution role or EC2/ECS instance metadata (IMDS) to obtain AWS credentials. Requests from the Cloudflare Worker archive consumer to DynamoDB (`dynamodb.ap-southeast-2.amazonaws.com`) must be SigV4-signed using one of the following approved strategies (no real credentials or secrets have been generated):
+Cloudflare Workers run on Cloudflare's V8 isolate network outside AWS, so they **cannot** directly use an AWS IAM execution role or EC2/ECS instance metadata (IMDS) to obtain AWS credentials. Requests from the Cloudflare Worker archive consumer to DynamoDB (`dynamodb.ap-southeast-2.amazonaws.com`) must be SigV4-signed. The repository describes two credential strategies below. The AWS account check confirmed the production IAM user and policy attachment, but did not establish whether an access key is active or whether matching Cloudflare Worker secrets are configured. Verify those before claiming end-to-end archive connectivity:
 
 ### Option 1 — Short-Lived AWS STS Credentials via Approved Federation / Credential Broker
 - **Mechanism**: A dedicated, access-controlled federation broker (for example, an audited OIDC/mTLS exchange endpoint or AWS IAM Roles Anywhere / API Gateway + Lambda STS broker) verifies the Cloudflare Worker's signed service assertion and calls AWS STS (`AssumeRole` or `AssumeRoleWithWebIdentity`) for an environment-scoped IAM role that attaches only `${env}-nimbus-archive-policy`. The Worker caches the short-lived `AccessKeyId`, `SecretAccessKey`, and `SessionToken` (15–60 min TTL) in isolate memory and refreshes before expiry.
@@ -102,4 +102,4 @@ AWS CDK v2 requires an account/region bootstrap stack (`CDKToolkit`) before runn
 # npx cdk bootstrap aws://<ACCOUNT_ID>/ap-southeast-2
 ```
 
-Bootstrap provisions an S3 staging bucket, ECR repository, and CloudFormation execution/lookup IAM roles in `ap-southeast-2`. Because this stage is local-only, **do not run `cdk bootstrap` or `cdk deploy`**.
+Bootstrap provisions CDK support resources in the target account and region. The production stack already exists in `ap-southeast-2`; do not bootstrap or redeploy that existing environment merely to verify it. Bootstrap is relevant only if a separately approved deployment target genuinely requires it.
