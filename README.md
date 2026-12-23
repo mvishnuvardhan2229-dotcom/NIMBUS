@@ -1,7 +1,33 @@
 # NIMBUS
 ## Real-Time Multiplayer Competition Platform
 
-NIMBUS is a browser-based, installable Progressive Web App (PWA) for conducting live campus competitions. It is designed for the NIMBUS Buildathon 2.0 at RGUKT Ongole.
+<p align="center">
+  <img src="frontend/public/images/nimbus-hero-arena.jpg" alt="NIMBUS live competition arena" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://aws-nimbus-quiz-game.pages.dev/"><img src="https://img.shields.io/badge/Live%20Demo-Open%20NIMBUS-16a36a?style=for-the-badge" alt="Open live NIMBUS demo"></a>
+  <a href="https://github.com/mvishnuvardhan2229-dotcom/NIMBUS/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mvishnuvardhan2229-dotcom/NIMBUS/ci.yml?branch=main&label=CI&style=for-the-badge" alt="GitHub Actions CI"></a>
+  <img src="https://img.shields.io/badge/Node.js-22-43853d?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js 22">
+  <img src="https://img.shields.io/badge/TypeScript-5.x-3178c6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Cloudflare-Workers%20%2B%20DO-F38020?style=for-the-badge&logo=cloudflare&logoColor=white" alt="Cloudflare Workers and Durable Objects">
+  <img src="https://img.shields.io/badge/AWS-DynamoDB-232f3e?style=for-the-badge&logo=amazonaws&logoColor=white" alt="Amazon DynamoDB">
+</p>
+
+<p align="center">
+  <strong>A single installable PWA for fast, live campus competitions.</strong><br>
+  Built for NIMBUS Buildathon 2.0 · RGUKT Ongole
+</p>
+
+<p align="center">
+  <a href="#table-of-contents">Explore the project</a> ·
+  <a href="https://aws-nimbus-quiz-game.pages.dev/">Open the live application</a> ·
+  <a href="docs/ARCHITECTURE.md">Technical architecture</a>
+</p>
+
+---
+
+NIMBUS is a browser-based, installable Progressive Web App (PWA) for conducting live campus competitions. It is built for the NIMBUS Buildathon 2.0 at RGUKT Ongole and is delivered as one installable Progressive Web App.
 
 It provides two competition modes in one application:
 
@@ -17,6 +43,104 @@ The application has three main experiences:
 NIMBUS is designed around a Cloudflare-first serverless architecture. Amazon DynamoDB is used for completed-match archival, not for synchronous answer processing.
 
 > **Capacity statement:** 300 concurrent participants is the primary planning and documentation example in this repository. It is not a claim that a 300-client production load test has passed. Actual capacity must be established through repeatable load tests and real campus-network measurements.
+
+
+<p align="center">
+  <img src="frontend/public/images/nimbus-live-quiz.jpg" alt="NIMBUS Live Quiz experience" width="31%">
+  <img src="frontend/public/images/nimbus-tug-of-war.jpg" alt="NIMBUS Tug of War experience" width="31%">
+  <img src="frontend/public/images/nimbus-projector-stage.jpg" alt="NIMBUS projector experience" width="31%">
+</p>
+
+**At a glance**
+
+| Experience | What it does |
+|---|---|
+| Live Quiz | Individual real-time quiz with server-authoritative scoring and rankings |
+| Tug of War | Two-team competition with a live rope visualization |
+| Admin console | Match setup, question bank, student registry and match controls |
+| Projector | Large-screen match view, timers and live standings |
+| Live backend | Cloudflare Workers, Durable Objects, SQLite and D1 |
+| Result archive | Asynchronous completed-match archival to Amazon DynamoDB |
+
+> **Capacity and test status:** The repository documents a 300-participant planning example. A successful 300- or 500-client production load test is not established by the current repository evidence. Capacity must be demonstrated with repeatable load tests on representative campus Wi-Fi and devices. The system's 500-participant target must not be presented as a measured result.
+
+## Table of contents
+
+- [1. What NIMBUS offers](#1-what-nimbus-offers)
+  - [1.1 Live Quiz](#11-live-quiz)
+  - [1.2 Tug of War](#12-tug-of-war)
+  - [1.3 Administration](#13-administration)
+  - [1.4 Projector experience](#14-projector-experience)
+- [2. Technology stack](#2-technology-stack)
+  - [2.1 Why this architecture?](#21-why-this-architecture)
+- [3. Architecture and data ownership](#3-architecture-and-data-ownership)
+  - [3.1 Frontend](#31-frontend)
+  - [3.2 Cloudflare Worker](#32-cloudflare-worker)
+  - [3.3 GameCoordinator Durable Object](#33-gamecoordinator-durable-object)
+  - [3.4 GameRoom Durable Object](#34-gameroom-durable-object)
+  - [3.5 QuestionBank Durable Object](#35-questionbank-durable-object)
+  - [3.6 Cloudflare D1 student registry](#36-cloudflare-d1-student-registry)
+  - [3.7 Amazon DynamoDB archive](#37-amazon-dynamodb-archive)
+- [4. How one answer travels through NIMBUS](#4-how-one-answer-travels-through-nimbus)
+  - [4.1 Timers](#41-timers)
+  - [4.2 Reconnection](#42-reconnection)
+  - [4.3 Result reveal](#43-result-reveal)
+- [5. Latency and real-time performance](#5-latency-and-real-time-performance)
+  - [5.1 Latency management techniques](#51-latency-management-techniques)
+  - [5.2 Latency measurement](#52-latency-measurement)
+- [6. Capacity model: 300 concurrent participants](#6-capacity-model-300-concurrent-participants)
+  - [6.1 Standard planning example](#61-standard-planning-example)
+  - [6.2 Higher traffic scenario](#62-higher-traffic-scenario)
+  - [6.3 Capacity statement](#63-capacity-statement)
+- [7. Cost efficiency and service limits](#7-cost-efficiency-and-service-limits)
+  - [7.1 Cost principles](#71-cost-principles)
+  - [7.2 Cloudflare Workers pricing reference](#72-cloudflare-workers-pricing-reference)
+  - [7.3 Durable Objects pricing reference](#73-durable-objects-pricing-reference)
+  - [7.4 Durable Object limits](#74-durable-object-limits)
+  - [7.5 D1 pricing reference](#75-d1-pricing-reference)
+  - [7.6 AWS DynamoDB pricing model](#76-aws-dynamodb-pricing-model)
+  - [7.7 Example archive workload](#77-example-archive-workload)
+  - [7.8 Example monthly event volume](#78-example-monthly-event-volume)
+  - [7.9 Cost disclaimer](#79-cost-disclaimer)
+- [8. Repository structure](#8-repository-structure)
+- [9. Requirements](#9-requirements)
+  - [9.1 Software](#91-software)
+  - [9.2 Clone the repository](#92-clone-the-repository)
+  - [9.3 Install dependencies](#93-install-dependencies)
+- [10. Run locally](#10-run-locally)
+  - [10.1 Configure local Worker secrets](#101-configure-local-worker-secrets)
+  - [10.2 Start the Worker](#102-start-the-worker)
+  - [10.3 Start the frontend](#103-start-the-frontend)
+  - [10.4 Check Worker health](#104-check-worker-health)
+  - [10.5 Local D1 migrations](#105-local-d1-migrations)
+- [11. Run checks and tests](#11-run-checks-and-tests)
+- [12. Functional acceptance checklist](#12-functional-acceptance-checklist)
+  - [Admin](#admin)
+  - [Competition management](#competition-management)
+  - [Question bank](#question-bank)
+  - [Student registry](#student-registry)
+  - [Live Quiz](#live-quiz)
+  - [Tug of War](#tug-of-war)
+  - [Projector and archive](#projector-and-archive)
+  - [Performance](#performance)
+- [13. Deployment overview](#13-deployment-overview)
+- [14. Environment and configuration](#14-environment-and-configuration)
+- [15. Cross-platform setup](#15-cross-platform-setup)
+  - [15.1 Linux](#151-linux)
+  - [15.2 Windows](#152-windows)
+  - [15.3 macOS](#153-macos)
+  - [15.4 Running on another laptop](#154-running-on-another-laptop)
+- [16. Security and privacy](#16-security-and-privacy)
+- [17. Monitoring and troubleshooting](#17-monitoring-and-troubleshooting)
+  - [Frontend cannot reach Worker](#frontend-cannot-reach-worker)
+  - [Worker reports missing bindings](#worker-reports-missing-bindings)
+  - [D1 query fails](#d1-query-fails)
+  - [WebSocket disconnects](#websocket-disconnects)
+  - [Slow leaderboard](#slow-leaderboard)
+  - [Archive failure](#archive-failure)
+- [18. Known limitations and honest status](#18-known-limitations-and-honest-status)
+- [19. Official references](#19-official-references)
+- [20. Project status](#20-project-status)
 
 ---
 
@@ -81,6 +205,9 @@ The projector interface is designed for a large display. It presents the live ma
 
 The projector is a display client. It does not own match state.
 
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
+
 ---
 
 # 2. Technology stack
@@ -112,52 +239,79 @@ D1 stores the permanent student registry. DynamoDB stores completed-match archiv
 
 This avoids putting an external database round trip on every live answer submission.
 
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
+
 ---
 
 # 3. Architecture and data ownership
 
-```text
-                   STUDENT / ADMIN / PROJECTOR
-                              |
-                              v
-                       Cloudflare Pages
-                       React + Vite PWA
-                              |
-                   HTTPS / WebSocket
-                              |
-                              v
-                       Cloudflare Worker
-                   API / Auth / Validation
-                              |
-             +----------------+----------------+
-             |                |                |
-             v                v                v
-       GameCoordinator    GameRoom        QuestionBank
-       Durable Object     Durable Object  Durable Object
-             |                |                |
-             v                v                v
-        Match registry    SQLite state      SQLite library
-                          Answers
-                          Sessions
-                          Scores
-                          Events
-                          Archive outbox
-             |
-             +-----------------------+
-                                     |
-                                     v
-                              Cloudflare D1
-                              Student registry
+```mermaid
+flowchart TB
+  subgraph Clients["People and devices"]
+    Student["Student phones<br/>PWA"]
+    Admin["Admin console"]
+    Host["Host / projector"]
+  end
 
-        Completed-match archive (asynchronous)
-                         |
-                         v
-                   Worker archive path
-                         |
-                         v
-                 Amazon DynamoDB
-               Matches / Participants /
-                      Answers
+  Pages["Cloudflare Pages<br/>React + Vite PWA"]
+  Worker["Cloudflare Worker<br/>HTTP API · Auth · Validation · WebSocket upgrade"]
+
+  subgraph Live["Cloudflare Durable Objects"]
+    Coordinator["GameCoordinator<br/>Match coordination"]
+    Room["GameRoom<br/>Authoritative live match"]
+    Questions["QuestionBank<br/>Reusable question sets"]
+    RoomDB[("Durable Object SQLite<br/>Sessions · Answers · Scores · Events · Outbox")]
+    QuestionDB[("Durable Object SQLite<br/>Topics · Questions · Sets")]
+  end
+
+  Registry[("Cloudflare D1<br/>Student registry")]
+  ArchiveWorker["Archive processing<br/>Retryable asynchronous writes"]
+  Dynamo[("Amazon DynamoDB<br/>Completed match archive")]
+
+  Student --> Pages
+  Admin --> Pages
+  Host --> Pages
+  Pages <-->|"HTTPS + WebSocket"| Worker
+  Worker --> Coordinator
+  Worker --> Room
+  Worker --> Questions
+  Coordinator --> Room
+  Room --> RoomDB
+  Questions --> QuestionDB
+  Worker --> Registry
+  RoomDB -->|"Completed-match outbox"| ArchiveWorker
+  ArchiveWorker --> Dynamo
+
+  classDef client fill:#e8f2ff,stroke:#3974b8,color:#17365d
+  classDef edge fill:#e8f7f1,stroke:#27845c,color:#124b35
+  classDef state fill:#fff4df,stroke:#bd8429,color:#62400d
+  classDef archive fill:#f2eaff,stroke:#8054b5,color:#43276a
+  class Student,Admin,Host client
+  class Pages,Worker edge
+  class Coordinator,Room,Questions,RoomDB,QuestionDB,Registry state
+  class ArchiveWorker,Dynamo archive
+```
+
+**Answer-submission path**
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant P as Player PWA
+  participant W as Cloudflare Worker
+  participant G as GameRoom Durable Object
+  participant S as Durable Object SQLite
+  participant H as Host / other clients
+
+  P->>W: Submit answer + session + idempotency key
+  W->>G: Route to authoritative match room
+  G->>G: Validate session, question, deadline and duplicate
+  G->>S: Persist accepted answer and score transition
+  S-->>G: Transaction committed
+  G-->>P: Answer accepted
+  G-->>H: Broadcast authoritative match update
+  Note over G,S: Rejected or duplicate submissions do not award points twice.
 ```
 
 ## 3.1 Frontend
@@ -271,6 +425,9 @@ The intended archive design uses separate logical tables for:
 
 The archive process should be idempotent and retryable. A temporary AWS failure must not delete the authoritative completed result held by the live system.
 
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
+
 ---
 
 # 4. How one answer travels through NIMBUS
@@ -312,6 +469,9 @@ The configured reveal policy controls which score, correctness and leaderboard f
 
 A hidden result must not be leaked through an alternative API or WebSocket message.
 
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
+
 ---
 
 # 5. Latency and real-time performance
@@ -351,6 +511,9 @@ Record results from real Android devices and the actual campus Wi-Fi network.
 Do not report a latency number without recording the environment, sample count, network, region and test date.
 
 Cloudflare edge ingress does not guarantee that a Durable Object is placed in Mumbai. Location hints are best-effort. Measure the actual round trip from the campus.
+
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
 
 ---
 
@@ -421,6 +584,9 @@ The application must not be advertised as proven for 300 simultaneous participan
 - Recovery behaviour.
 
 The previous 500-participant test timed out. That timeout does not prove that 500 participants are impossible, but it is not a successful capacity result either.
+
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
 
 ---
 
@@ -560,6 +726,9 @@ A real estimate needs:
 
 Use dashboard usage and invoices after load testing. Configure spending alerts and limits where available.
 
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
+
 ---
 
 # 8. Repository structure
@@ -619,6 +788,9 @@ Important directories:
 - `infra/`: AWS CDK definitions.
 - `docs/`: architecture and operational documentation.
 
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
+
 ---
 
 # 9. Requirements
@@ -647,13 +819,13 @@ git --version
 The following example clones the Playful UI development branch:
 
 ```bash
-git clone --branch feat/nimbus-playful-light-ui \
+git clone --branch main \
   https://github.com/mvishnuvardhan2229-dotcom/NIMBUS.git
 
 cd NIMBUS
 ```
 
-If the final stable branch is selected later, replace the branch name with `main`.
+Use `main` for the stable, deployed project state.
 
 ## 9.3 Install dependencies
 
@@ -674,6 +846,9 @@ cd ..
 The root npm workspace installs the frontend workspace. Worker and infrastructure dependencies are installed separately.
 
 Do not use `npm install` casually on a release checkout when reproducibility matters. Prefer `npm ci` with committed lockfiles.
+
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
 
 ---
 
@@ -760,6 +935,9 @@ XDG_CONFIG_HOME=/tmp npx wrangler \
 
 Do not use `--remote` for local testing.
 
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
+
 ---
 
 # 11. Run checks and tests
@@ -794,6 +972,9 @@ npm test
 Some Durable Object tests can be resource-intensive. Run focused tests while developing and reserve the full suite for a deliberate validation run.
 
 A passing TypeScript build does not prove runtime correctness. A passing unit test does not prove real-network latency or concurrent capacity.
+
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
 
 ---
 
@@ -877,6 +1058,9 @@ Before a production release, verify:
 - [ ] Test on campus Wi-Fi and representative Android devices.
 - [ ] Record test date, region, client count and errors.
 
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
+
 ---
 
 # 13. Deployment overview
@@ -901,6 +1085,9 @@ Production deployment is a controlled sequence, not a single build command.
 Never run production migrations or deploy a Worker from a dirty working tree without reviewing the exact code being deployed.
 
 Never use production student records for load tests.
+
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
 
 ---
 
@@ -951,6 +1138,9 @@ Secrets must be supplied through Cloudflare encrypted secrets or gitignored loca
 - Session tokens.
 - Private student roster data.
 
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
+
 ---
 
 # 15. Cross-platform setup
@@ -964,7 +1154,7 @@ Install Git and Node.js 22.x using a trusted package manager or Node version man
 Then:
 
 ```bash
-git clone --branch feat/nimbus-playful-light-ui \
+git clone --branch main \
   https://github.com/mvishnuvardhan2229-dotcom/NIMBUS.git
 
 cd NIMBUS
@@ -986,7 +1176,7 @@ Install:
 Clone:
 
 ```powershell
-git clone --branch feat/nimbus-playful-light-ui https://github.com/mvishnuvardhan2229-dotcom/NIMBUS.git
+git clone --branch main https://github.com/mvishnuvardhan2229-dotcom/NIMBUS.git
 
 cd NIMBUS
 npm ci
@@ -1024,7 +1214,7 @@ Install Git and Node.js 22.x.
 Clone and install:
 
 ```bash
-git clone --branch feat/nimbus-playful-light-ui \
+git clone --branch main \
   https://github.com/mvishnuvardhan2229-dotcom/NIMBUS.git
 
 cd NIMBUS
@@ -1042,6 +1232,9 @@ For a second laptop to access a developer's local frontend, the developer must i
 Do not expose an unauthenticated development Worker to the public internet.
 
 For a real event, use the deployed Cloudflare Pages URL and production Worker. Participants should not depend on the developer's laptop remaining online.
+
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
 
 ---
 
@@ -1063,6 +1256,9 @@ For a real event, use the deployed Cloudflare Pages URL and production Worker. P
 - Use synthetic test data for automated tests.
 - Keep production and development resources separate.
 - Review dependency advisories before each release.
+
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
 
 ---
 
@@ -1133,6 +1329,9 @@ Check:
 
 The live result must remain recoverable if the archive is temporarily unavailable.
 
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
+
 ---
 
 # 18. Known limitations and honest status
@@ -1151,6 +1350,9 @@ The following statements must remain accurate:
 
 Update this section when new load tests and production evidence are available.
 
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
+
 ---
 
 # 19. Official references
@@ -1168,6 +1370,9 @@ Always verify current prices and limits from the provider documentation.
 - DynamoDB on-demand capacity: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/on-demand-capacity-mode.html
 - AWS Pricing Calculator: https://calculator.aws/
 
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
+
 ---
 
 # 20. Project status
@@ -1177,3 +1382,5 @@ NIMBUS is an actively developed real-time competition platform.
 The repository contains the frontend, Worker, Durable Object game engine, D1 student registry integration, DynamoDB archive implementation and AWS CDK infrastructure.
 
 For a release, use the validated Git commit and the deployment checklist above. Do not infer production readiness from the existence of code or infrastructure definitions alone.
+
+<p align="right"><a href="#table-of-contents">Back to top ↑</a></p>
