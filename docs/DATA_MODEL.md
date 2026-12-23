@@ -12,7 +12,7 @@ NIMBUS uses a **Cloudflare-first** architecture with **Amazon DynamoDB (`ap-sout
 |---|---|---|
 | Frontend | React + Vite + TypeScript + Tailwind PWA (Cloudflare Pages) | Ephemeral UI state only; PWA caches static shell only, never private APIs or game state |
 | API & Auth | Cloudflare Worker | Request validation, admin auth, match-scoped student token checks, privacy/result-reveal DTO projection |
-| Live Match Authority | `GameRoom` Durable Object + SQLite + WebSocket Hibernation | Active match config snapshot, waiting room, 7-digit student ID match-scoped deduplication, live deadlines, accepted answers, scores (milli-points), answer times (ms), leaderboard state, and durable archive outbox |
+| Live Match Authority | `GameRoom` Durable Object + SQLite + WebSocket Hibernation | Active match config snapshot, waiting room, approved-format student ID match-scoped deduplication, live deadlines, accepted answers, scores (milli-points), answer times (ms), leaderboard state, and durable archive outbox |
 | Question Library | `QuestionBank` Durable Object + SQLite | Topics, questions, options, explanations, difficulty, time limits, draft/versioned sets, staged import previews |
 | Completed Match Archive | Amazon DynamoDB (`ap-southeast-2`) | Immutable completed match summaries, Tug of War team outcomes, chunked question snapshots, match-scoped participant summaries, and chunked answer history |
 
@@ -24,7 +24,59 @@ DynamoDB is **never** on the synchronous live answer-submission path.
 
 1. **Three-table Option A preserved**: `nimbus-matches`, `nimbus-participants`, and `nimbus-answers` cleanly separate match/snapshot lifecycles, ranked leaderboard queries, and write-sharded answer bundles.
 2. **No cross-match participant history in v1**: Students do not create mandatory accounts, so there is no global `studentId` GSI or cross-match history query in the first release.
-3. **Match-scoped participant IDs**: Join validates 7-digit numeric `studentId` (`^\d{7}$`) and prevents duplicates *within a single match* inside `GameRoom` SQLite, then issues a match-scoped `participantId` (`^[a-zA-Z0-9_-]{4,64}$`, no `#` delimiter). `studentId` is omitted from leaderboard GSIs and cross-student APIs.
+3. **Match-scoped participant IDs**: Join validates a canonical seven-character `studentId`: either seven numeric digits or `O`, `N`, `S`, or `R` followed by six digits (`^(?:\d{7}|[ONSR]\d{6})# NIMBUS Data Model — Final Candidate Design (Phase 1)
+
+Status: **FINAL CANDIDATE DESIGN (Validated on DynamoDB Local v3.3.2 via `tests/dynamodb/` with fake data only; awaiting explicit approval before any AWS resource creation or application implementation).**
+
+---
+
+## 1. Selected Architecture & Data Ownership
+
+NIMBUS uses a **Cloudflare-first** architecture with **Amazon DynamoDB (`ap-southeast-2`)** strictly for completed match archives:
+
+| Layer | Technology | Data Ownership |
+|---|---|---|
+| Frontend | React + Vite + TypeScript + Tailwind PWA (Cloudflare Pages) | Ephemeral UI state only; PWA caches static shell only, never private APIs or game state |
+| API & Auth | Cloudflare Worker | Request validation, admin auth, match-scoped student token checks, privacy/result-reveal DTO projection |
+| Live Match Authority | `GameRoom` Durable Object + SQLite + WebSocket Hibernation | Active match config snapshot, waiting room, approved-format student ID match-scoped deduplication, live deadlines, accepted answers, scores (milli-points), answer times (ms), leaderboard state, and durable archive outbox |
+| Question Library | `QuestionBank` Durable Object + SQLite | Topics, questions, options, explanations, difficulty, time limits, draft/versioned sets, staged import previews |
+| Completed Match Archive | Amazon DynamoDB (`ap-southeast-2`) | Immutable completed match summaries, Tug of War team outcomes, chunked question snapshots, match-scoped participant summaries, and chunked answer history |
+
+DynamoDB is **never** on the synchronous live answer-submission path.
+
+---
+
+## 2. Design Principles & Phase 1 Refinements
+
+1. **Three-table Option A preserved**: `nimbus-matches`, `nimbus-participants`, and `nimbus-answers` cleanly separate match/snapshot lifecycles, ranked leaderboard queries, and write-sharded answer bundles.
+2. **No cross-match participant history in v1**: Students do not create mandatory accounts, so there is no global `studentId` GSI or cross-match history query in the first release.
+3. **Match-scoped participant IDs**: ; input is normalized to uppercase). It prevents duplicates *within a single match* inside `GameRoom` SQLite, then issues a match-scoped `participantId` (`^[a-zA-Z0-9_-]{4,64}# NIMBUS Data Model — Final Candidate Design (Phase 1)
+
+Status: **FINAL CANDIDATE DESIGN (Validated on DynamoDB Local v3.3.2 via `tests/dynamodb/` with fake data only; awaiting explicit approval before any AWS resource creation or application implementation).**
+
+---
+
+## 1. Selected Architecture & Data Ownership
+
+NIMBUS uses a **Cloudflare-first** architecture with **Amazon DynamoDB (`ap-southeast-2`)** strictly for completed match archives:
+
+| Layer | Technology | Data Ownership |
+|---|---|---|
+| Frontend | React + Vite + TypeScript + Tailwind PWA (Cloudflare Pages) | Ephemeral UI state only; PWA caches static shell only, never private APIs or game state |
+| API & Auth | Cloudflare Worker | Request validation, admin auth, match-scoped student token checks, privacy/result-reveal DTO projection |
+| Live Match Authority | `GameRoom` Durable Object + SQLite + WebSocket Hibernation | Active match config snapshot, waiting room, approved-format student ID match-scoped deduplication, live deadlines, accepted answers, scores (milli-points), answer times (ms), leaderboard state, and durable archive outbox |
+| Question Library | `QuestionBank` Durable Object + SQLite | Topics, questions, options, explanations, difficulty, time limits, draft/versioned sets, staged import previews |
+| Completed Match Archive | Amazon DynamoDB (`ap-southeast-2`) | Immutable completed match summaries, Tug of War team outcomes, chunked question snapshots, match-scoped participant summaries, and chunked answer history |
+
+DynamoDB is **never** on the synchronous live answer-submission path.
+
+---
+
+## 2. Design Principles & Phase 1 Refinements
+
+1. **Three-table Option A preserved**: `nimbus-matches`, `nimbus-participants`, and `nimbus-answers` cleanly separate match/snapshot lifecycles, ranked leaderboard queries, and write-sharded answer bundles.
+2. **No cross-match participant history in v1**: Students do not create mandatory accounts, so there is no global `studentId` GSI or cross-match history query in the first release.
+3. **Match-scoped participant IDs**: , no `#` delimiter). `studentId` is omitted from leaderboard GSIs and cross-student APIs.
 4. **Collision-safe & deterministic chunk identifiers**:
    - All IDs entering composite keys (`matchId`, `participantId`) must match `^[a-zA-Z0-9_-]{4,64}$` so the `#` separator in `matchId#participantId` can never collide.
    - Question snapshots use 6-digit zero-padded sort keys (`SNAPSHOT#000000`, `SNAPSHOT#000001`, ...), canonically ordered by `(orderIndex ASC, questionId ASC)`.
@@ -51,7 +103,7 @@ DynamoDB is **never** on the synchronous live answer-submission path.
 
 - Persist durations in integer milliseconds (`totalAnswerTimeMs`, `answerDurationMs`).
 - Persist scores in integer milli-points (`scoreMilli`, `scoreDeltaMilli`); format decimals only in the UI.
-- Never store phone numbers, emails, or passwords for students. Store 7-digit `studentId` only if approved by retention policy, and never project it into `LeaderboardByScore`.
+- Never store phone numbers, emails, or passwords for students. Store the seven-character approved-format `studentId` only if approved by retention policy, and never project it into `LeaderboardByScore`.
 
 ---
 
@@ -149,7 +201,7 @@ Automated tests and reproducible fake-data fixtures live in [tests/dynamodb/](fi
 
 ## 9. Remaining Decisions Before Resource Creation / Implementation
 
-1. **`studentId` archival retention policy**: Confirm retaining vs redacting/hashing 7-digit `studentId` on `nimbus-participants` after match completion, and confirm TTL vs indefinite retention.
+1. **`studentId` archival retention policy**: Confirm retaining vs redacting/hashing the seven-character approved-format `studentId` on `nimbus-participants` after match completion, and confirm TTL vs indefinite retention.
 2. **Production PITR & deletion protection**: Confirm enabling PITR and `DeletionProtectionEnabled` on production tables.
 3. **IAM least-privilege scope & Worker secret strategy**: Confirm table-ARN-scoped IAM policy (`GetItem`, `PutItem`, `UpdateItem`, `BatchWriteItem`, `BatchGetItem`, `Query` — no `Scan`, no `DeleteTable`) and Cloudflare Worker secret delivery.
 4. **IaC tool selection**: Confirm AWS CDK (`v2.226.0+`), Terraform (`hashicorp/aws v6.29.0+`), or CloudFormation before provisioning or implementation.
