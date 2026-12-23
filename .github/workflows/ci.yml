@@ -1,3 +1,4 @@
+
 name: NIMBUS CI
 
 on:
@@ -16,47 +17,155 @@ concurrency:
 
 jobs:
   frontend:
-    name: Frontend typecheck, tests, and production build
+    name: Frontend typecheck, tests, and build
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: frontend
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+
       - name: Install dependencies
         run: npm ci
-      - name: Run unit tests
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run frontend tests
         run: npm test
+
       - name: Build frontend
         run: npm run build
 
   worker:
-    name: Worker typecheck, unit tests, and Durable Object tests
+    name: Worker build, unit tests, and Durable Object tests
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: worker
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: worker/package-lock.json
+
       - name: Install dependencies
         run: npm ci
-      - name: Build Worker TypeScript
+
+      - name: Build Worker
         run: npm run build
-      - name: Run unit tests
+
+      - name: Run Worker unit tests
         run: npm run test:unit
+
       - name: Run Durable Object tests
         run: npm run test:do
+
+  infrastructure:
+    name: AWS CDK infrastructure build, tests, and synthesis
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build infrastructure
+        run: npm run build
+
+      - name: Run infrastructure tests
+        run: npm test -- --runInBand
+
+      - name: Synthesize development stack
+        run: npx cdk synth
+
+      - name: Synthesize all environment stacks
+        run: npx cdk synth -c env=all
+
+  dynamodb-local:
+    name: DynamoDB Local Python and Worker integration tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+
+      - name: Download DynamoDB Local
+        run: |
+          mkdir -p /tmp/dynamodb-local-model-validation
+          curl -fsSL \
+            https://s3.us-west-2.amazonaws.com/dynamodb-local/dynamodb_local_latest.zip \
+            -o /tmp/dynamodb-local.zip
+          unzip -q /tmp/dynamodb-local.zip \
+            -d /tmp/dynamodb-local-model-validation
+          test -f /tmp/dynamodb-local-model-validation/DynamoDBLocal.jar
+          test -d /tmp/dynamodb-local-model-validation/DynamoDBLocal_lib
+
+      - name: Install Worker dependencies
+        working-directory: worker
+        run: npm ci
+
+      - name: Run Python DynamoDB Local tests
+        env:
+          DYNAMODB_LOCAL_JAR: /tmp/dynamodb-local-model-validation/DynamoDBLocal.jar
+          DYNAMODB_LOCAL_LIB: /tmp/dynamodb-local-model-validation/DynamoDBLocal_lib
+          DYNAMODB_LOCAL_PORT: "18007"
+        run: |
+          python -m unittest discover \
+            -s tests/dynamodb \
+            -p "test_*.py" \
+            -v
+
+      - name: Run Worker DynamoDB Local integration test
+        working-directory: worker
+        env:
+          DYNAMODB_LOCAL_JAR: /tmp/dynamodb-local-model-validation/DynamoDBLocal.jar
+          DYNAMODB_LOCAL_LIB: /tmp/dynamodb-local-model-validation/DynamoDBLocal_lib
+          DYNAMODB_LOCAL_PORT: "18008"
+        run: |
+          npx jest test/dynamodb-local.integration.test.ts --runInBand
